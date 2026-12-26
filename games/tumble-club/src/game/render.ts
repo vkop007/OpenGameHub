@@ -30,6 +30,7 @@ import { FestivalArt, type FestivalIsland } from "./festivalArt";
 import { MechanicalArt } from "./mechanicalArt";
 import { DeckFinish } from "./deckFinish";
 import { contactShadowProfile } from "./contactShadow";
+import { practiceOptions, placePracticeRunner, PracticeSession, type PracticeOption } from "./practice";
 import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
 
 const FIXED = 1 / 60;
@@ -388,6 +389,7 @@ export class Game {
   private progression = browserProgression();
   private currentResult: FinishSummary | null = null;
   private raceSerial = 0;
+  private practice:PracticeSession|null=null;
   private ghostRuns = new GhostLibrary();
   private splitLibrary = new SessionSplitLibrary();
   private splitRecorder = new SplitRecorder();
@@ -819,6 +821,7 @@ export class Game {
     this.scene.remove(old);
     this.sim.balls.forEach((b) => this.scene.remove(b.mesh));
     this.levelIndex = i;
+    this.practice=null;
     this.sim = new RaceSim(LEVELS[i]);
     this.stageArt.dress(this.sim.course);
     this.mechanical.dress(this.sim.course);
@@ -827,6 +830,7 @@ export class Game {
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
     this.beans.forEach(b=>b.resetPose());
+    this.setSoloVisuals(false);
     this.applyTheme(LEVELS[i].theme);
     this.buildScenery();
     this.mode = "title";
@@ -911,7 +915,7 @@ export class Game {
 
   /** Freeze the fixed-step clock as well as visual animation; never bank time or input. */
   setPaused(value: boolean) {
-    this.paused = value && this.mode === "playing" && this.sim.phase !== "finished";
+    this.paused = value && this.mode === "playing" && this.sim.phase !== "finished"&&!this.practice?.complete;
     this.resetInput();
     this.acc = 0;
     this.last = performance.now();
@@ -942,15 +946,58 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   play() {
+    // Practice may advance cumulative hazard phases (the existing
+    // spinner angle deliberately evolves across an ordinary reset).
+    // Returning to ranked mode uses the same fresh-course boundary as
+    // Course Select; never inherit the solo practice world. Existing
+    // ordinary ranked replays continue their original reset behavior.
+    if(this.practice)this.setLevel(this.levelIndex);
+    this.beginRun(null);
+  }
+
+  startPractice(startIndex:number):boolean {
+    if(this.mode!=="title"&&!this.practice)return false;
+    const options=practiceOptions(this.sim.course),option=options.find(o=>o.startIndex===startIndex);
+    if(!option)return false;
+    this.beginRun(option,options);
+    return this.practice!==null;
+  }
+
+  restartRun(){
+    if(this.practice)this.startPractice(this.practice.option.startIndex);
+    else this.play();
+  }
+
+  private setSoloVisuals(solo:boolean){
+    this.beans.forEach((b,i)=>{
+      b.root.visible=!solo||i===0;b.shadow.visible=!solo||i===0;
+      if(b.ring)b.ring.visible=!solo||i===0;
+    });
+  }
+
+  private beginRun(option:PracticeOption|null,options:readonly PracticeOption[]=[]) {
     sfx.unlock();
     sfx.countdown(3);
+    const wasPractice=!!this.practice;
+    this.practice=null;
     this.sim.reset();
+    if(wasPractice)this.sim.autoPlay=false;
+    if(option){
+      if(!placePracticeRunner(this.sim,option)){
+        // A stale/unavailable option must never unexpectedly start a
+        // ranked race. Keep the course menu and allow another selection.
+        this.mode="title";this.paused=false;this.setSoloVisuals(false);
+        this.resetInput();this.pushHud();return;
+      }
+      this.practice=new PracticeSession(option,options);
+    }
     this.beans.forEach(b=>b.resetPose());
+    this.setSoloVisuals(!!this.practice);
     this.raceSerial++;
     this.currentResult = null;
     this.ghostRecorder.reset();
     this.splitRecorder.reset(this.sim.course.checkpoints.length);
-    this.splitReference=this.splitLibrary.get(this.level.id,this.sim.course.checkpoints.length);
+    this.splitReference=this.practice?null:this.splitLibrary.get(this.level.id,this.sim.course.checkpoints.length);
     this.finishedSplits=null;this.splitResult=null;
     this.finishedClip = null;
     this.recordedFinish = false;
@@ -990,7 +1037,7 @@ export class Game {
   }
 
   private completeRace() {
-    if(this.currentResult||this.mode!=="playing"||this.sim.phase!=="finished"||!isCourse(this.level.id))return;
+    if(this.practice||this.currentResult||this.mode!=="playing"||this.sim.phase!=="finished"||!isCourse(this.level.id))return;
     const mine=this.sim.results?.find(r=>r.isPlayer);
     if(!mine?.finished)return;
     this.currentResult=this.progression.record(this.raceSerial,{
@@ -1014,8 +1061,13 @@ export class Game {
   /** This is the same fixed-step simulation plus a side-channel recording
    * of player poses. No changes to RaceSim, AI, collision, clocks or inputs. */
   private stepRace(input: PlayerInput) {
-    if(this.paused||this.mode!=="playing")return;
+    if(this.paused||this.mode!=="playing"||this.practice?.complete)return;
     this.sim.step(FIXED,input);
+    if(this.practice){
+      const p=this.sim.player;
+      if(this.sim.phase!=="countdown"&&this.practice.observe(p.checkpoint,p.finished,this.sim.time,p.finishTime))this.resetInput();
+      return; // Explicitly never observe/capture/record ranked history.
+    }
     if(this.sim.phase==="countdown"||this.recordedFinish)return;
     const p=this.sim.player;
     this.ghostPose.x=p.pos.x;this.ghostPose.y=p.pos.y;this.ghostPose.z=p.pos.z;this.ghostPose.yaw=p.yaw;
@@ -1032,7 +1084,7 @@ export class Game {
   }
 
   private updateGhost() {
-    if(!this.ghostEnabled||this.mode!=="playing"||this.sim.phase!=="racing"||
+    if(this.practice||!this.ghostEnabled||this.mode!=="playing"||this.sim.phase!=="racing"||
       this.sim.playerFinished||!isCourse(this.level.id)){
       this.ghostVisual?.hide();return;
     }
@@ -1075,7 +1127,15 @@ export class Game {
         levelId: this.sim.level.id,
         levelName: this.sim.level.name,
         inRedLight: false,
+        practiceOptions:practiceOptions(this.sim.course),
       });
+    } else if(this.practice){
+      const p=this.sim.player,view=this.practice.view(p.pos.z,this.sim.time,p.splashes,p.zaps);
+      // The normal race result/route/split surfaces are deliberately not
+      // exposed for a selected practice start or its unranked completion.
+      this.cb.onHud({...this.sim.getHud(),practice:view,progress:view.progress,
+        phase:this.sim.phase==="countdown"?"countdown":"racing",finished:false,results:null,
+        route:undefined,split:null});
     } else {
       this.cb.onHud({...this.sim.getHud(),
         route:routeTelemetry(this.sim.course,this.sim.player.checkpoint,this.sim.player.pos.z),
@@ -1163,17 +1223,18 @@ export class Game {
     this.stageArt.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
     const motionReduced = this.reducedMotion?.matches ?? false;
     const player=this.sim.player, course=this.sim.course;
-    this.routeWayfinding.update(this.mode==="playing"&&!player.finished,player.checkpoint,player.pos.z);
+    this.routeWayfinding.update(this.mode==="playing"&&!player.finished&&!this.practice?.complete,player.checkpoint,player.pos.z);
     this.festival.update(player.pos.z,this.quality.index);
     this.mechanical.update(player.pos.z,this.quality.index);
     this.racePresentation.update(this.mode,this.sim.phase,this.sim.countdown,this.sim.time,player.pos.z,
-      player.finished,player.finishTime,course.finishZ,course.finishY,player.place,this.quality.index,motionReduced);
+      player.finished&&!this.practice,player.finishTime,course.finishZ,course.finishY,player.place,this.quality.index,motionReduced);
     for (let i = 0; i < this.sim.racers.length; i++) {
       const r = this.sim.racers[i];
       const b = this.beans[i];
       b.root.position.copy(r.pos);
       const age=finishAge(r.finished,r.finishTime,this.sim.time);
-      const settled=settledFinish(r.finished,r.grounded,Math.hypot(r.vel.x,r.vel.z),age);
+      const settled=!this.practice&&settledFinish(r.finished,r.grounded,Math.hypot(r.vel.x,r.vel.z),age);
+      const practiceCelebration=!!this.practice?.complete&&i===0;
       // The real settled hero acknowledges the existing camera; no changed
       // camera route, sim yaw, collision pose or movement before the finish.
       if(i===0&&settled&&!motionReduced){
@@ -1181,7 +1242,8 @@ export class Game {
         const diff=Math.atan2(Math.sin(facing-b.root.rotation.y),Math.cos(facing-b.root.rotation.y));
         b.root.rotation.y+=diff*(1-Math.exp(-4*dt));
       }else b.root.rotation.y = r.yaw;
-      b.update(dt, {...this.sim.racerVisual(r),state:settled?"cheer":r.state,
+      b.update(dt, {...this.sim.racerVisual(r),state:practiceCelebration&&r.grounded?"idle":settled?"cheer":r.state,
+        ...(practiceCelebration&&r.grounded?{speed:0,vy:0}:{}),
         ready:this.mode==="playing"&&this.sim.phase==="countdown"?clamp((3-this.sim.countdown)/3,0,1):undefined,
         celebration:settled?age:undefined,reducedMotion:motionReduced},t);
       const groundY = r.groundY;

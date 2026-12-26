@@ -1,7 +1,7 @@
 {
   "name": "Tumble Club",
-  "description": "Race through three colorful 3D obstacle worlds, earn medals, and chase your personal session replay ghost.",
-  "version": "1.10.0",
+  "description": "Race through three colorful 3D obstacle worlds, earn medals, chase your session replay ghost, or practice a sector unranked.",
+  "version": "1.11.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "react",
@@ -23,7 +23,8 @@
     "K to Kick",
     "Enter to Start or Restart",
     "Esc / P to Pause or Resume",
-    "Optional personal ghost in the course menu or results"
+    "Optional personal ghost in the course menu or results",
+    "On-screen touch controls"
   ],
   "aspectRatio": "16:9"
 }
