@@ -2,8 +2,9 @@ import { canCreateWebGL2 } from './graphics-capability.mjs';
 import { showRuntimeHelp } from './last-light-shell.js';
 import { prepareSkyline, getSkylineState, disposeSkyline } from './scene-profile.mjs';
 import { prepareCityArt, disposeCityArt } from './city-art.mjs';
+import { installRoughnessRG8, disposeRoughnessRG8 } from './roughness-rg8.mjs';
 
-// Keep the original supplied local engine byte-for-byte unchanged. The
+// Native engine keeps original startup with two scoped city / roughness hooks. The
 // original catches its own asynchronous startup error internally; a true
 // capability failure otherwise never reaches the shell or platform bridge.
 async function bootstrap() {
@@ -20,10 +21,12 @@ async function bootstrap() {
     if(label)label.textContent='Preparing City Night skyline…';
     await prepareSkyline();
   }
+  installRoughnessRG8();
   try { await import('./index-BQozMYvA.js'); }
   catch {
     disposeSkyline();
     disposeCityArt();
+    disposeRoughnessRG8();
     showRuntimeHelp('GAME COULD NOT LOAD',
       'The local game engine files could not load. Retry the game.');
   }

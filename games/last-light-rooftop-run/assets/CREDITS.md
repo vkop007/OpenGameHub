@@ -35,3 +35,5 @@ The original individual source, author, and license for these two GLBs are not s
 These fonts are unchanged distributor-provided WOFF2 files and no external font service is contacted at runtime. Source license copies: https://github.com/google/fonts/tree/main/ofl/inter and https://github.com/google/fonts/tree/main/ofl/jetbrainsmono.
 
 The original CC0 JPEG texture images were losslessly entropy-optimized in v1.1.0 (retaining DCT coefficients, original dimensions, ICC and EXIF, and identical decoded pixel arrays); their source attribution remains unchanged. Later index-only optimizations to the CC0 fence and utility props and any adopted texture derivations are documented in `licenses/`. The original engine bundle, game-specific rigs and HDRI are retained unchanged.
+
+The optional v1.13.0 native single-channel roughness storage uses the exact unchanged CC0 JPEG files above; see `licenses/ROUGHNESS-RG8-STORAGE.md` for the fixed source hashes, native sampler scope and fallback. No change to the inherited rig or audio provenance claims.
