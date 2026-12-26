@@ -1,6 +1,74 @@
 {
-  "generatedAt": "2026-11-18T04:03:40.256Z",
+  "generatedAt": "2026-12-26T03:03:12.701Z",
   "games": [
+    {
+      "id": "honeycomb-horror",
+      "name": "Honeycomb Horror",
+      "description": "Explore a 41-room honeycomb maze, evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
+      "author": "vkop007",
+      "engine": "threejs",
+      "framework": "vanilla",
+      "buildAdapter": "static",
+      "category": "action",
+      "tags": [
+        "3d",
+        "horror",
+        "survival",
+        "maze",
+        "threejs"
+      ],
+      "thumbnail": "/games-thumbnails/honeycomb-horror.png",
+      "playUrl": "/_games/honeycomb-horror/1.0.0/index.html",
+      "version": "1.0.0",
+      "status": "published",
+      "controls": [
+        "WASD to move",
+        "Mouse to look",
+        "Shift to sprint",
+        "E or Click to open doors",
+        "F flashlight",
+        "M map",
+        "1-5 change views",
+        "0 play mode",
+        "P toggle post-processing",
+        "` show performance stats",
+        "R restart"
+      ],
+      "aspectRatio": "16:9",
+      "bundleSizeBytes": 46020126
+    },
+    {
+      "id": "last-light-rooftop-run",
+      "name": "LAST LIGHT — Rooftop Run",
+      "description": "Run across hazardous rooftops, parkour through 3 courses, and reach the spire beacon before time runs out.",
+      "author": "vkop007",
+      "engine": "threejs",
+      "framework": "vanilla",
+      "buildAdapter": "static",
+      "category": "action",
+      "tags": [
+        "3d",
+        "arcade",
+        "parkour",
+        "time-trial",
+        "threejs"
+      ],
+      "thumbnail": "/games-thumbnails/last-light-rooftop-run.svg",
+      "playUrl": "/_games/last-light-rooftop-run/1.0.0/index.html",
+      "version": "1.0.0",
+      "status": "published",
+      "controls": [
+        "WASD to Move",
+        "Shift to Sprint",
+        "Space to Jump or Vault",
+        "C or S to Slide",
+        "Q to Quick-Turn",
+        "R to Restart",
+        "Mouse to Look"
+      ],
+      "aspectRatio": "16:9",
+      "bundleSizeBytes": 37094198
+    },
     {
       "id": "tumble-club",
       "name": "Tumble Club",

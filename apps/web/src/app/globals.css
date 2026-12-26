@@ -1,40 +1,40 @@
 @import "tailwindcss";
 
-/* The player lives in a workspace package outside apps/web, so register it explicitly */
+/* The shared game player is a workspace package outside the app's source tree. */
 @source "../../../../packages/game-player/src";
 
-/*
- * OpenGameHub design tokens
- * One accent (amber) on a graphite canvas. Borders are hairlines drawn
- * with white alpha so they adapt to any surface they sit on.
+/* OpenGameHub / design tokens
+ * Calm graphite surfaces and a single warm amber action color. Game artwork
+ * supplies the rest of the palette. Keep these aliases shared across routes.
  */
 @theme static {
-  --color-canvas: #08080a;
-  --color-panel: #101013;
-  --color-raised: #17171b;
-  --color-sunken: #0b0b0d;
+  --color-canvas: #0c0d10;
+  --color-panel: #14161a;
+  --color-raised: #1c1e23;
+  --color-sunken: #0a0b0d;
 
-  --color-line: rgb(255 255 255 / 0.07);
-  --color-line-strong: rgb(255 255 255 / 0.14);
+  --color-line: rgb(255 255 255 / 0.09);
+  --color-line-strong: rgb(255 255 255 / 0.18);
 
   --color-fg: #f5f5f4;
-  --color-muted: #a3a3ab;
-  --color-subtle: #84848d;
+  --color-muted: #b1b3bc;
+  --color-subtle: #8c909b;
 
-  --color-accent: #ffb429;
-  --color-accent-strong: #ffc552;
-  --color-accent-ink: #1a1203;
-  --color-accent-soft: rgb(255 180 41 / 0.1);
-  --color-accent-line: rgb(255 180 41 / 0.28);
+  --color-accent: #ffba42;
+  --color-accent-strong: #ffd17b;
+  --color-accent-ink: #221504;
+  --color-accent-soft: rgb(255 186 66 / 0.11);
+  --color-accent-line: rgb(255 186 66 / 0.30);
 
   --color-danger: #f87171;
   --color-warn: #fbbf24;
+  --color-success: #65d8a1;
 
   --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
-  --shadow-lift: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -12px rgb(0 0 0 / 0.7);
-  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.06);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 0.12), 0 8px 24px -16px rgb(0 0 0 / 0.55);
+  --shadow-pop: 0 16px 48px -20px rgb(0 0 0 / 0.7), 0 0 0 1px rgb(255 255 255 / 0.05);
 
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -42,7 +42,7 @@
 @keyframes rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -61,7 +61,7 @@
   }
 
   :target {
-    scroll-margin-top: 5rem;
+    scroll-margin-top: 6rem;
   }
 
   body {
@@ -70,7 +70,6 @@
     color: var(--color-fg);
     font-family: var(--font-sans);
     font-feature-settings: "ss01", "cv11";
-    overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -91,97 +90,73 @@
     color: var(--color-accent-ink);
   }
 
-  *:focus-visible {
+  :focus-visible {
     outline: 2px solid var(--color-accent);
     outline-offset: 3px;
-    border-radius: 6px;
   }
 
-  /* Inline code reads as a quiet chip, never as a loud highlight */
+  /* Inline code reads as a quiet chip, never as a loud highlight. */
   code:not(pre code) {
     font-family: var(--font-mono);
     font-size: 0.86em;
-    padding: 0.12em 0.45em;
-    border-radius: 6px;
+    padding: 0.12em 0.4em;
+    border-radius: 5px;
     background: var(--color-raised);
     border: 1px solid var(--color-line);
     color: var(--color-fg);
+    overflow-wrap: anywhere;
   }
 
-  /* Scrollbars */
+  /* Subtle but visible scroll indicators on dark surfaces. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(255 255 255 / 0.14) transparent;
-  }
-  ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
-  }
-  ::-webkit-scrollbar-track {
-    background: transparent;
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgb(255 255 255 / 0.12);
-    border-radius: 9999px;
-    border: 2px solid var(--color-canvas);
-  }
-  ::-webkit-scrollbar-thumb:hover {
-    background: rgb(255 255 255 / 0.22);
-  }
-
-  .no-scrollbar::-webkit-scrollbar {
-    display: none;
-  }
-  .no-scrollbar {
-    -ms-overflow-style: none;
-    scrollbar-width: none;
+    scrollbar-color: rgb(255 255 255 / 0.23) transparent;
   }
 }
 
 @layer components {
-  /* ------------------------------------------------------------------ */
-  /* Reusable building blocks                                            */
-  /* ------------------------------------------------------------------ */
-
   .page-shell {
     width: 100%;
-    max-width: 76rem;
+    max-width: 84rem;
     margin-inline: auto;
-    padding-inline: 1.25rem;
+    padding-inline: 1.125rem;
   }
+
   @media (min-width: 640px) {
     .page-shell {
       padding-inline: 2rem;
     }
   }
 
-  /* Soft glow behind the top of a page */
+  @media (min-width: 1024px) {
+    .page-shell {
+      padding-inline: 2.5rem;
+    }
+  }
+
+  /* A gentle shift of surface temperature, not a decorative glow. */
   .ambient {
     position: absolute;
     inset: 0 0 auto 0;
-    height: 36rem;
+    height: 30rem;
     pointer-events: none;
-    background:
-      radial-gradient(60rem 28rem at 78% -8%, rgb(255 180 41 / 0.11), transparent 62%),
-      radial-gradient(44rem 24rem at 6% 0%, rgb(120 130 255 / 0.07), transparent 60%);
-    mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    background: radial-gradient(48rem 24rem at 86% 0%, rgb(255 186 66 / 0.045), transparent 72%);
+    mask-image: linear-gradient(to bottom, #000 24%, transparent);
   }
 
-  /* Faint dot grid, used on hero only */
   .dot-grid {
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1px);
-    background-size: 28px 28px;
-    mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #000, transparent 75%);
+    background-image: radial-gradient(rgb(255 255 255 / 0.06) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(ellipse 70% 60% at 85% 0%, #000, transparent 75%);
   }
 
-  /* Surface used for every card-like container */
   .surface {
     background: var(--color-panel);
     border: 1px solid var(--color-line);
-    border-radius: 1.25rem;
+    border-radius: 1rem;
     box-shadow: var(--shadow-lift);
   }
 
@@ -192,9 +167,9 @@
   .kbd {
     display: inline-flex;
     align-items: center;
-    height: 1.375rem;
+    min-height: 1.375rem;
     padding: 0 0.375rem;
-    border-radius: 6px;
+    border-radius: 5px;
     border: 1px solid var(--color-line-strong);
     border-bottom-width: 2px;
     background: var(--color-raised);
@@ -203,26 +178,26 @@
     color: var(--color-muted);
   }
 
-  /* Staggered entrance. Set --i on the element to delay it. */
+  /* Small, optional motion; content remains visible without animation. */
   .rise {
-    animation: rise 0.7s var(--ease-out-expo) both;
-    animation-delay: calc(var(--i, 0) * 70ms);
+    animation: rise 0.32s var(--ease-out-expo) both;
+    animation-delay: calc(var(--i, 0) * 45ms);
   }
 
+  /* Kept for existing component consumers; an understated edge instead of
+     an artificial glowing halo. */
   .glow-ring {
     position: relative;
+    box-shadow: var(--shadow-lift);
   }
-  .glow-ring::before {
-    content: "";
-    position: absolute;
-    inset: -1px;
-    border-radius: inherit;
-    padding: 1px;
-    background: linear-gradient(140deg, rgb(255 180 41 / 0.5), transparent 40%, transparent 60%, rgb(255 255 255 / 0.12));
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    pointer-events: none;
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
   }
 }
 
@@ -233,29 +208,20 @@
 }
 
 @layer components {
-  /* Edge-faded, slowly drifting row. Pauses on hover. */
   .marquee {
     overflow: hidden;
     mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent);
   }
+
   .marquee-track {
     display: flex;
     width: max-content;
-    animation: marquee 48s linear infinite;
-  }
-  .marquee:hover .marquee-track {
-    animation-play-state: paused;
+    animation: marquee 64s linear infinite;
   }
 
-  /* Fine film grain over the whole page: adds depth to flat dark surfaces */
-  body::after {
-    content: "";
-    position: fixed;
-    inset: 0;
-    z-index: 100;
-    pointer-events: none;
-    opacity: 0.035;
-    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  .marquee:hover .marquee-track,
+  .marquee:focus-within .marquee-track {
+    animation-play-state: paused;
   }
 }
 
@@ -265,15 +231,19 @@
     width: auto;
     flex-wrap: wrap;
   }
+
   .marquee-track > [aria-hidden="true"] {
     display: none;
   }
+
   .marquee {
     mask-image: none;
   }
+
   html {
     scroll-behavior: auto;
   }
+
   *,
   *::before,
   *::after {

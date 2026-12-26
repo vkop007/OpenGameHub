@@ -5,22 +5,23 @@ type Variant = "primary" | "secondary" | "ghost";
 type Size = "sm" | "md" | "lg";
 
 const base =
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium select-none " +
-  "transition-[background-color,border-color,color,transform,box-shadow] duration-200 " +
-  "active:translate-y-px disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap font-semibold select-none border " +
+  "transition-[background-color,border-color,color,transform,box-shadow] duration-150 " +
+  "active:translate-y-px disabled:pointer-events-none disabled:opacity-50 " +
+  "[&_svg]:shrink-0";
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-gradient-to-b from-accent-strong to-accent text-accent-ink hover:from-[#ffd070] hover:to-accent-strong shadow-[inset_0_1px_0_rgb(255_255_255/0.45),0_0_0_1px_rgb(255_180_41/0.5),0_10px_28px_-10px_rgb(255_180_41/0.55)]",
+    "border-accent bg-accent text-accent-ink hover:border-accent-strong hover:bg-accent-strong shadow-[0_1px_2px_rgb(0_0_0/0.18)]",
   secondary:
-    "bg-raised text-fg border border-line-strong hover:border-white/25 hover:bg-white/[0.07]",
-  ghost: "text-muted hover:text-fg hover:bg-white/[0.06]"
+    "border-line-strong bg-raised text-fg hover:border-white/30 hover:bg-white/[0.09]",
+  ghost: "border-transparent text-muted hover:text-fg hover:bg-white/[0.07]"
 };
 
 const sizes: Record<Size, string> = {
-  sm: "h-8 px-3 text-[13px] rounded-lg",
-  md: "h-10 px-4 text-sm rounded-xl",
-  lg: "h-12 px-6 text-[15px] rounded-xl"
+  sm: "h-9 px-3 text-[13px] rounded-lg",
+  md: "h-10 px-4 text-sm rounded-lg",
+  lg: "h-12 px-5 text-[15px] rounded-xl"
 };
 
 /** Class string for anything that should look like a button (links included). */

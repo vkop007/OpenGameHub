@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { PublishedGameEntry } from "@opengamehub/game-registry";
 import {
   OPENGAMEHUB_BRIDGE_NAMESPACE,
@@ -10,10 +10,12 @@ import {
 import {
   AlertTriangle,
   ArrowLeft,
-  Info,
+  Gamepad2,
+  Keyboard,
   Loader2,
   Maximize2,
   Minimize2,
+  Play,
   RotateCcw,
   ShieldCheck
 } from "lucide-react";
@@ -25,6 +27,15 @@ export interface UniversalGamePlayerProps {
   showControlsFooter?: boolean;
 }
 
+function parseAspectRatio(value: string): number {
+  const [width, height] = value.split(":").map(Number);
+  const ratio = width / height;
+  return Number.isFinite(ratio) && ratio > 0 ? ratio : 16 / 9;
+}
+
+const toolbarButton =
+  "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2.5 text-xs font-medium text-muted transition-colors hover:bg-raised hover:text-fg active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)] sm:px-3 sm:text-sm";
+
 export function UniversalGamePlayer({
   game,
   backHref = "/games",
@@ -33,44 +44,131 @@ export function UniversalGamePlayer({
 }: UniversalGamePlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const bridgePortRef = useRef<MessagePort | null>(null);
+  const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
+  const focusOnLoadRef = useRef(false);
+  const controlsGuideId = useId();
 
-  const [iframeKey, setIframeKey] = useState<number>(0);
-  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [iframeKey, setIframeKey] = useState(0);
+  const [hasStarted, setHasStarted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [showControlsGuide, setShowControlsGuide] = useState<boolean>(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  // Some mobile browsers don't expose native fullscreen on ordinary elements.
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [showControlsGuide, setShowControlsGuide] = useState(true);
   const [gameStatus, setGameStatus] = useState<{
     score?: number;
     level?: string | number;
     state?: string;
   } | null>(null);
 
+  const isImmersive = isFullscreen || isExpanded;
+  const ratio = parseAspectRatio(game.aspectRatio);
+
+  const closeBridge = useCallback(() => {
+    if (bridgePortRef.current) {
+      bridgePortRef.current.onmessage = null;
+      bridgePortRef.current.close();
+      bridgePortRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => closeBridge, [closeBridge]);
+
+  const focusGame = useCallback(() => {
+    try {
+      iframeRef.current?.focus();
+    } catch {
+      // Focus may be blocked by the browser.
+    }
+  }, []);
+
+  const handleStart = useCallback(() => {
+    setHasStarted(true);
+    if (isLoading) {
+      focusOnLoadRef.current = true;
+    } else {
+      // Wait for the poster's overlay to be removed from the stage.
+      requestAnimationFrame(focusGame);
+    }
+  }, [focusGame, isLoading]);
+
   const handleFullscreenToggle = useCallback(async () => {
     const el = containerRef.current;
     if (!el) return;
-    try {
-      if (!document.fullscreenElement) {
-        if (el.requestFullscreen) {
-          await el.requestFullscreen();
+    if (isExpanded) {
+      setIsExpanded(false);
+      fullscreenButtonRef.current?.focus();
+      return;
+    }
+
+    if (document.fullscreenElement) {
+      if (el.contains(document.fullscreenElement)) {
+        try {
+          await document.exitFullscreen();
+        } catch {
+          // Keep the current fullscreen state if the browser denies exit.
         }
-      } else if (document.exitFullscreen) {
-        await document.exitFullscreen();
       }
+      return;
+    }
+
+    try {
+      if (!el.requestFullscreen) {
+        setIsExpanded(true);
+        return;
+      }
+      await el.requestFullscreen();
     } catch {
-      // Ignore fullscreen denial in restricted environments
+      // Offer an in-page expanded player when native fullscreen is unavailable.
+      if (!document.fullscreenElement) setIsExpanded(true);
+    }
+  }, [isExpanded]);
+
+  const requestFullscreenFromGame = useCallback(async () => {
+    const el = containerRef.current;
+    if (!el || document.fullscreenElement || !el.requestFullscreen) return;
+    try {
+      await el.requestFullscreen();
+    } catch {
+      // A message from the iframe must not circumvent a fullscreen denial.
     }
   }, []);
 
   useEffect(() => {
     const onFullscreenChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
+      const fullscreenElement = document.fullscreenElement;
+      setIsFullscreen(Boolean(fullscreenElement && containerRef.current?.contains(fullscreenElement)));
     };
+    onFullscreenChange();
     document.addEventListener("fullscreenchange", onFullscreenChange);
-    return () => {
-      document.removeEventListener("fullscreenchange", onFullscreenChange);
-    };
+    return () => document.removeEventListener("fullscreenchange", onFullscreenChange);
   }, []);
+
+  useEffect(() => {
+    if (!isExpanded) return;
+    const previousOverflow = document.body.style.overflow;
+    const pageMain = containerRef.current?.closest("main");
+    const previousMainZIndex = pageMain?.style.zIndex ?? "";
+    document.body.style.overflow = "hidden";
+    // The game's containing page normally sits under the sticky navigation.
+    // Elevate its stacking context during expanded mode so no chrome covers play.
+    if (pageMain) pageMain.style.zIndex = "80";
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsExpanded(false);
+        fullscreenButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      if (pageMain) pageMain.style.zIndex = previousMainZIndex;
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [isExpanded]);
 
   const handleMessagePayload = useCallback(
     (validated: GameToPlatformMessage) => {
@@ -85,13 +183,12 @@ export function UniversalGamePlayer({
           }
           break;
         case "GAME_ERROR":
-          setErrorMessage(
-            validated.payload?.message ?? "The game reported a runtime error."
-          );
+          focusOnLoadRef.current = false;
+          setErrorMessage(validated.payload?.message || "The game reported a runtime error.");
           setIsLoading(false);
           break;
         case "REQUEST_FULLSCREEN":
-          void handleFullscreenToggle();
+          void requestFullscreenFromGame();
           break;
         case "GAME_STATUS":
           if (validated.payload) {
@@ -104,269 +201,300 @@ export function UniversalGamePlayer({
           break;
       }
     },
-    [handleFullscreenToggle]
+    [requestFullscreenFromGame]
   );
 
   useEffect(() => {
     const onWindowMessage = (event: MessageEvent) => {
-      if (
-        iframeRef.current &&
-        event.source !== iframeRef.current.contentWindow
-      ) {
-        return;
-      }
+      // The strict sandbox has an opaque origin; identity must be checked
+      // against the current iframe's browsing context, not the origin string.
+      const iframeWindow = iframeRef.current?.contentWindow;
+      if (!iframeWindow || event.source !== iframeWindow) return;
       const validated = validateGameMessage(event.data);
-      if (validated) {
-        handleMessagePayload(validated);
-      }
+      if (validated) handleMessagePayload(validated);
     };
 
     window.addEventListener("message", onWindowMessage);
-    return () => {
-      window.removeEventListener("message", onWindowMessage);
-    };
+    return () => window.removeEventListener("message", onWindowMessage);
   }, [handleMessagePayload]);
 
   const handleIframeLoad = useCallback(() => {
     setIsLoading(false);
+    closeBridge();
 
     const iframeWin = iframeRef.current?.contentWindow;
     if (iframeWin && typeof MessageChannel !== "undefined") {
+      const channel = new MessageChannel();
       try {
-        const channel = new MessageChannel();
+        bridgePortRef.current = channel.port1;
         channel.port1.onmessage = (event: MessageEvent) => {
+          // Ignore events queued by a previous load or restart.
+          if (bridgePortRef.current !== channel.port1 || iframeRef.current?.contentWindow !== iframeWin) return;
           const validated = validateGameMessage(event.data);
-          if (validated) {
-            handleMessagePayload(validated);
-          }
+          if (validated) handleMessagePayload(validated);
         };
         iframeWin.postMessage(
-          {
-            namespace: OPENGAMEHUB_BRIDGE_NAMESPACE,
-            type: "BRIDGE_INIT"
-          },
+          { namespace: OPENGAMEHUB_BRIDGE_NAMESPACE, type: "BRIDGE_INIT" },
           "*",
           [channel.port2]
         );
       } catch {
-        // Ignore if browser blocks port transfer to opaque sandbox origin
+        closeBridge();
+        channel.port2.close();
       }
     }
 
-    try {
-      iframeRef.current?.focus();
-    } catch {
-      // ignore
+    if (focusOnLoadRef.current) {
+      focusOnLoadRef.current = false;
+      requestAnimationFrame(focusGame);
     }
-  }, [handleMessagePayload]);
+  }, [closeBridge, focusGame, handleMessagePayload]);
 
   const handleIframeError = useCallback(() => {
+    closeBridge();
+    focusOnLoadRef.current = false;
     setIsLoading(false);
-    setErrorMessage("Failed to load game frame. Please try restarting the game.");
-  }, []);
+    setErrorMessage("Failed to load the game frame. Please try restarting the game.");
+  }, [closeBridge]);
 
   const handleRestart = useCallback(() => {
+    closeBridge();
+    focusOnLoadRef.current = true;
+    setHasStarted(true);
     setIsLoading(true);
     setErrorMessage(null);
     setLoadingProgress(null);
     setGameStatus(null);
-    setIframeKey((prev) => prev + 1);
-  }, []);
+    setIframeKey((previous) => previous + 1);
+  }, [closeBridge]);
 
-  const toolbarButton =
-    "inline-flex h-9 items-center justify-center gap-2 rounded-lg px-3 text-[13px] font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white active:translate-y-px focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-accent)]";
+  const canInteract = hasStarted && !isLoading && !errorMessage;
 
   return (
-    <div className="flex w-full flex-col gap-5">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       {showHeader ? (
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <a
-              href={backHref}
-              data-testid="player-back-link"
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-2.5 text-[13px] font-medium text-white/70 transition-colors hover:border-white/20 hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Library</span>
+          <div className="flex min-w-0 flex-wrap items-center gap-3">
+            <a href={backHref} data-testid="player-back-link" className="inline-flex min-h-10 items-center gap-1.5 rounded-lg border border-line-strong px-3 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-fg">
+              <ArrowLeft className="size-4" aria-hidden="true" />
+              Library
             </a>
-            <h1
-              data-testid="player-game-title"
-              className="text-lg font-semibold tracking-tight text-white"
-            >
+            <h1 data-testid="player-game-title" className="break-words text-lg font-semibold tracking-tight text-fg">
               {game.name}
             </h1>
-            <span className="text-xs text-white/50">v{game.version}</span>
+            <span className="text-xs text-subtle">v{game.version}</span>
           </div>
-
-          <button
-            type="button"
-            onClick={() => setShowControlsGuide((prev) => !prev)}
-            data-testid="player-toggle-info"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-white/10 px-3 text-[13px] font-medium text-white/70 transition-colors hover:border-white/20 hover:text-white"
-          >
-            <Info className="h-3.5 w-3.5" />
-            <span>{showControlsGuide ? "Hide controls" : "Controls"}</span>
-          </button>
+          {showControlsFooter && game.controls.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowControlsGuide((previous) => !previous)}
+              data-testid="player-toggle-info"
+              aria-expanded={showControlsGuide}
+              aria-controls={controlsGuideId}
+              className={toolbarButton}
+            >
+              <Keyboard className="size-4" aria-hidden="true" />
+              {showControlsGuide ? "Hide controls" : "Controls"}
+            </button>
+          )}
         </div>
       ) : (
         <div className="sr-only">
           <span data-testid="player-game-title">{game.name}</span>
-          <a href={backHref} data-testid="player-back-link">
-            Back
-          </a>
+          <a href={backHref} data-testid="player-back-link" tabIndex={-1}>Back to game library</a>
         </div>
       )}
 
-      {/* Stage */}
       <div
         ref={containerRef}
         data-testid="player-stage-container"
-        className="flex w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_32px_80px_-24px_rgba(0,0,0,0.9)]"
+        className={`flex min-w-0 w-full flex-col overflow-hidden bg-black ${
+          isExpanded
+            ? "fixed inset-0 z-[80] h-[100dvh]"
+            : isFullscreen
+              ? "h-full"
+              : "rounded-xl border border-line-strong"
+        }`}
       >
-        <div
-          className={`relative flex w-full items-center justify-center overflow-hidden bg-black ${
-            isFullscreen ? "min-h-0 flex-1" : ""
-          }`}
-          style={isFullscreen ? undefined : { aspectRatio: game.aspectRatio.replace(":", "/") || "16/9" }}
-        >
-          {isLoading && (
-            <div
-              data-testid="player-loading-overlay"
-              className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-4 overflow-hidden bg-black text-white"
-            >
-              {game.thumbnail && (
-                <img
-                  src={game.thumbnail}
-                  alt=""
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-xl"
-                />
-              )}
-              <div className="relative z-10 flex flex-col items-center gap-4">
-                <Loader2 className="h-7 w-7 animate-spin text-[var(--color-accent)]" />
-                <p className="text-sm text-white/70">Loading {game.name}</p>
-                {loadingProgress !== null && (
-                  <div className="h-1 w-44 overflow-hidden rounded-full bg-white/10">
-                    <div
-                      className="h-full rounded-full bg-[var(--color-accent)] transition-all duration-200"
-                      style={{ width: `${loadingProgress}%` }}
-                    />
-                  </div>
+        <div className={`relative flex min-w-0 items-center justify-center overflow-hidden bg-black ${isImmersive ? "min-h-0 flex-1" : ""}`}>
+          <div
+            className="relative w-full max-h-full overflow-hidden bg-black"
+            style={{
+              aspectRatio: ratio,
+              ...(isImmersive ? { width: `min(100%, calc((100dvh - 4.5rem) * ${ratio}))` } : {})
+            }}
+          >
+            <iframe
+              key={`${game.id}-${iframeKey}`}
+              ref={iframeRef}
+              data-testid="game-iframe"
+              src={game.playUrl}
+              title={game.name}
+              sandbox="allow-scripts allow-pointer-lock"
+              allow="fullscreen; gamepad"
+              allowFullScreen
+              referrerPolicy="no-referrer"
+              loading="lazy"
+              onLoad={handleIframeLoad}
+              onError={handleIframeError}
+              tabIndex={canInteract ? 0 : -1}
+              aria-hidden={!canInteract}
+              className="absolute inset-0 h-full w-full border-0"
+            />
+
+            {!hasStarted && !errorMessage && (
+              <div data-testid="player-preview" className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-[#111216]">
+                {game.thumbnail ? (
+                  <img
+                    src={game.thumbnail}
+                    alt=""
+                    fetchPriority="high"
+                    className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                  />
+                ) : (
+                  <Gamepad2 className="pointer-events-none absolute size-36 text-white/10 sm:size-60" aria-hidden="true" />
                 )}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-black/45" />
+                <div className="relative z-10 flex flex-col items-center gap-2 text-center sm:gap-3">
+                  <button
+                    type="button"
+                    onClick={handleStart}
+                    data-testid="player-start-button"
+                    className="inline-flex min-h-12 items-center gap-2.5 rounded-lg bg-[var(--color-accent)] px-6 text-sm font-semibold text-[var(--color-accent-ink)] shadow-lg transition-colors hover:bg-[var(--color-accent-strong)] sm:min-h-14 sm:px-8 sm:text-base"
+                  >
+                    <Play className="size-5 fill-current" aria-hidden="true" />
+                    Play now
+                  </button>
+                  <p className="rounded-md bg-black/65 px-2.5 py-1 text-xs font-medium text-white/85">In your browser · No installation</p>
+                </div>
               </div>
-            </div>
-          )}
+            )}
 
-          {errorMessage && (
-            <div
-              data-testid="player-error-overlay"
-              className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-black/95 p-6 text-center"
-            >
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/10 bg-white/5">
-                <AlertTriangle className="h-5 w-5 text-amber-400" />
-              </div>
-              <div className="max-w-md space-y-1.5">
-                <h2 className="text-base font-semibold text-white">This game could not start</h2>
-                <p className="text-sm leading-relaxed text-white/60">{errorMessage}</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleRestart}
-                className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--color-accent)] px-4 text-sm font-medium text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--color-accent-strong)]"
+            {hasStarted && isLoading && !errorMessage && (
+              <div
+                data-testid="player-loading-overlay"
+                role="status"
+                aria-live="polite"
+                className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black text-white"
               >
-                <RotateCcw className="h-4 w-4" />
-                <span>Try again</span>
-              </button>
-            </div>
-          )}
+                {game.thumbnail && (
+                  <img src={game.thumbnail} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20" />
+                )}
+                <div className="relative z-10 flex max-w-full flex-col items-center gap-3 p-3 text-center">
+                  <Loader2 className="size-6 animate-spin text-[var(--color-accent)] sm:size-7" aria-hidden="true" />
+                  <p className="text-sm font-medium text-white/90">Starting {game.name}…</p>
+                  {loadingProgress !== null && (
+                    <div
+                      role="progressbar"
+                      aria-label="Game loading"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={Math.round(loadingProgress)}
+                      className="h-1 w-36 overflow-hidden rounded-full bg-white/20"
+                    >
+                      <div className="h-full rounded-full bg-[var(--color-accent)] transition-[width] duration-200" style={{ width: `${loadingProgress}%` }} />
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
 
-          <iframe
-            key={iframeKey}
-            ref={iframeRef}
-            data-testid="game-iframe"
-            src={game.playUrl}
-            title={game.name}
-            sandbox="allow-scripts allow-pointer-lock"
-            allow="fullscreen; gamepad"
-            allowFullScreen
-            referrerPolicy="no-referrer"
-            loading="lazy"
-            onLoad={handleIframeLoad}
-            onError={handleIframeError}
-            className="h-full w-full border-0"
-          />
+            {errorMessage && (
+              <div data-testid="player-error-overlay" className="absolute inset-0 z-20 overflow-auto bg-[#111216] p-3 sm:p-6">
+                <div className="flex min-h-full flex-col items-center justify-center gap-2.5 text-center sm:gap-4">
+                  <AlertTriangle className="hidden size-6 text-[var(--color-warn,#fbbf24)] sm:block" aria-hidden="true" />
+                  <div role="alert" className="max-w-md space-y-1">
+                    <h2 className="text-sm font-semibold text-white sm:text-base">This game couldn&apos;t start</h2>
+                    <p className="break-words text-xs leading-relaxed text-white/70 sm:text-sm">{errorMessage}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleRestart}
+                    className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--color-accent-strong)]"
+                  >
+                    <RotateCcw className="size-4" aria-hidden="true" />
+                    Try again
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
 
-        {/* Toolbar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 bg-[#0c0c0f] px-3 py-2">
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={handleRestart}
-              data-testid="player-restart-button"
-              className={toolbarButton}
-            >
-              <RotateCcw className="h-4 w-4" />
-              <span>Restart</span>
+        <div
+          role="group"
+          aria-label="Player controls"
+          className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line-strong bg-panel px-2 py-1 text-fg sm:px-3"
+        >
+          <div className="flex min-w-0 flex-wrap items-center gap-1">
+            <button type="button" onClick={handleRestart} data-testid="player-restart-button" className={toolbarButton}>
+              <RotateCcw className="size-4" aria-hidden="true" />
+              Restart
             </button>
+            {!isImmersive && !showHeader && !showControlsFooter && game.controls.length > 0 && (
+              <a href="#controls-title" className={toolbarButton}>
+                <Keyboard className="size-4" aria-hidden="true" />
+                Controls
+              </a>
+            )}
           </div>
 
-          <div className="flex items-center gap-2">
-            {gameStatus?.score !== undefined && (
-              <span
-                data-testid="player-live-score"
-                className="inline-flex h-7 items-center rounded-full bg-[var(--color-accent-soft)] px-3 text-xs font-semibold tabular-nums text-[var(--color-accent)]"
-              >
+          <div className={`min-w-0 flex-1 justify-center text-xs font-medium text-subtle ${gameStatus?.score !== undefined ? "flex" : "hidden md:flex"}`}>
+            {gameStatus?.score !== undefined ? (
+              <span data-testid="player-live-score" className="whitespace-nowrap rounded-md border border-accent-line bg-accent-soft px-2 py-1 tabular-nums text-accent">
                 Score {gameStatus.score}
               </span>
+            ) : (
+              <span>{errorMessage ? "Unable to load" : hasStarted && isLoading ? "Loading" : !hasStarted ? "Press play to begin" : "Game player"}</span>
             )}
-            <button
-              type="button"
-              onClick={handleFullscreenToggle}
-              data-testid="player-fullscreen-button"
-              className={toolbarButton}
-            >
-              {isFullscreen ? (
-                <>
-                  <Minimize2 className="h-4 w-4" />
-                  <span>Exit fullscreen</span>
-                </>
-              ) : (
-                <>
-                  <Maximize2 className="h-4 w-4" />
-                  <span>Fullscreen</span>
-                </>
-              )}
-            </button>
           </div>
+          <button
+            ref={fullscreenButtonRef}
+            type="button"
+            onClick={() => void handleFullscreenToggle()}
+            data-testid="player-fullscreen-button"
+            aria-pressed={isImmersive}
+            className={toolbarButton}
+          >
+            {isImmersive ? (
+              <>
+                <Minimize2 className="size-4" aria-hidden="true" />
+                Exit fullscreen
+              </>
+            ) : (
+              <>
+                <Maximize2 className="size-4" aria-hidden="true" />
+                Fullscreen
+              </>
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Controls guide */}
-      {showControlsFooter && showControlsGuide ? (
+      {!showControlsFooter ? (
+        <div className="sr-only" data-testid="player-controls-guide">{game.controls.join(", ")}</div>
+      ) : showControlsGuide ? (
         <div
+          id={controlsGuideId}
           data-testid="player-controls-guide"
-          className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-4 rounded-xl border border-line bg-panel p-4 text-fg sm:flex-row sm:items-center"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-[13px] font-medium text-white/60">Controls</span>
-            {game.controls.map((ctrl) => (
-              <span
-                key={ctrl}
-                className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-white/80"
-              >
-                {ctrl}
-              </span>
-            ))}
+            {game.controls.length > 0 ? (
+              <>
+                <span className="mr-1 text-sm font-medium">Controls</span>
+                {game.controls.map((control) => (
+                  <span key={control} className="rounded-md border border-line-strong bg-raised px-2.5 py-1 text-xs text-muted">
+                    {control}
+                  </span>
+                ))}
+              </>
+            ) : <span className="text-sm text-muted">No controls guide provided.</span>}
           </div>
-
-          <div className="flex items-center gap-2 text-[13px] text-white/50">
-            <ShieldCheck className="h-4 w-4 text-[var(--color-accent)]" />
-            <span>Runs in a sandboxed iframe</span>
+          <div className="flex shrink-0 items-center gap-2 text-xs text-subtle">
+            <ShieldCheck className="size-4 text-accent" aria-hidden="true" />
+            Runs in a sandboxed iframe
           </div>
-        </div>
-      ) : !showControlsFooter ? (
-        <div className="sr-only" data-testid="player-controls-guide">
-          {game.controls.join(", ")}
         </div>
       ) : null}
     </div>
