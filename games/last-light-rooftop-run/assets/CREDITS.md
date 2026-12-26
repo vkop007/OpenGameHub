@@ -39,3 +39,6 @@ The original CC0 JPEG texture images were losslessly entropy-optimized in v1.1.0
 The optional v1.13.0 native single-channel roughness storage uses the exact unchanged CC0 JPEG files above; see `licenses/ROUGHNESS-RG8-STORAGE.md` for the fixed source hashes, native sampler scope and fallback. No change to the inherited rig or audio provenance claims.
 
 The optional v1.14.0 decorative Fern 02 variant placement retains the exact original CC0 source GLTF/binary/textures and author attribution. See `licenses/FERN-VARIANT-CORRECTNESS.md` for the source closure and native visual-only scope.
+
+### Close rooftop crane lattice (v1.17)
+Tevy, **Tower Crane**, v2 LOD2, CC0 1.0 Universal: https://tevy.dev/models/tower-crane . Original source and derivative SHA/pixel provenance in licenses/TOWER-CRANE-PROVENANCE.json. The adapted source mast and lattice are limited to exact native decorative envelopes; source PBR atlas and native counterweight, pivot and route physics retained.

@@ -1,0 +1,78 @@
+{
+  "source": {
+    "creator": "Tevy",
+    "title": "Tower Crane",
+    "version": "v2 2026-11-06",
+    "sourcePage": "https://tevy.dev/models/tower-crane",
+    "sourceURL": "https://tevy.dev/models/tower-crane/v2/lod2.glb",
+    "license": "CC0 1.0 Universal",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "path": "assets/tower-crane-v2-lod2.glb",
+    "bytes": 253608,
+    "sha256": "83d93f181eabcea7f10aa93dfb5e42a756e5411d82bd03e045c61b6db91f984c",
+    "embeddedCopyright": "CC0 1.0, https://tevy.dev",
+    "embeddedImages": [
+      {
+        "name": "low_color",
+        "mime": "image/ktx2",
+        "bytes": 57414,
+        "sha256": "70b68d1432a359cd902fb3d7630d694b79da160080504d16c23bf2e5c4a3636c"
+      },
+      {
+        "name": "low_rough",
+        "mime": "image/ktx2",
+        "bytes": 36143,
+        "sha256": "4557cd87f1a4e23268f93f192af6f559d284b45c98654c85c88a0247c7aeda62"
+      }
+    ]
+  },
+  "derivative": {
+    "path": "assets/tower-crane-native-envelope-lod2.glb",
+    "bytes": 634932,
+    "sha256": "95f8c628c515e1a5029b05dd46bff731cc830842cd2b56b1824974c73310794f",
+    "license": "CC0 1.0",
+    "changes": "Actual fixed mast and slewing lattice subset of exact original source; intentional source geometry normalized to existing native game envelope, omit wide foundation, tall apex, cabin, trolley/hoist, warning lights, glass. Keep existing native game counterweight separate. Source KTX2 mip0 stock Basis RGBA32 CPU transcode embedded as byte-equivalent RGB PNG decoded pixels; source glTF PBR material unchanged. No source animation, no external textures or decoder required.",
+    "textures": [
+      {
+        "lod": 2,
+        "image": 0,
+        "name": "low_color",
+        "width": 512,
+        "height": 512,
+        "mips": 10,
+        "rgbaBytes": 1048576,
+        "sha256": "d3829aebf01d8c8ae4e70c61b54462978c3a8bcf9656fdafeb1f0c6185d53e5a"
+      },
+      {
+        "lod": 2,
+        "image": 1,
+        "name": "low_rough",
+        "width": 256,
+        "height": 256,
+        "mips": 9,
+        "rgbaBytes": 262144,
+        "sha256": "46aac77b2f52706b7b393140957df69bf5b2230b4e8edc582e5b16b38855a30b"
+      }
+    ],
+    "meshes": [
+      {
+        "name": "CraneFixedMastNormalized",
+        "positions": 6448,
+        "triangles": 3256,
+        "maxP": 2.971765911130575e-08,
+        "maxN": 2.408198651604465e-08,
+        "maxUV": 2.9796410561111486e-08,
+        "maxUnit": 2.4115260566226482e-08
+      },
+      {
+        "name": "CraneSlewingLattice",
+        "positions": 7312,
+        "triangles": 3692,
+        "maxP": 9.458312177912376e-07,
+        "maxN": 2.5825572569360133e-08,
+        "maxUV": 2.9798229550515032e-08,
+        "maxUnit": 2.3060078180314747e-08
+      }
+    ]
+  }
+}
