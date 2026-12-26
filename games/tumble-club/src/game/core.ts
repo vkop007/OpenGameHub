@@ -589,3 +589,19 @@ export function makeLabelTexture(text: string, bg = "#ff6f5e", fg = "#fff6e6", f
     ctx.fillText(text, 256, 86);
   });
 }
+
+
+/** Identities deliberately shared across courses and persistent actors.
+ * Ownership cleanup must never dispose these cached resources. */
+export function sharedCoreResources(){
+  const shared=new Set<THREE.BufferGeometry|THREE.Material|THREE.Texture>();
+  for(const g of geoCache.values())shared.add(g);
+  for(const m of matCache.values()){
+    shared.add(m);
+    for(const v of Object.values(m))if(v&&(v as THREE.Texture).isTexture)shared.add(v as THREE.Texture);
+  }
+  for(const t of texCache.values())shared.add(t);
+  for(const t of stripeCache.values())shared.add(t);
+  for(const t of [stripeTex,lavaTex,chevronTex])if(t)shared.add(t);
+  return shared;
+}

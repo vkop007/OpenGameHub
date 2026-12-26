@@ -1,0 +1,117 @@
+[
+  {
+    "path": "assets/kenney-checkpoint/Textures/colormap.png",
+    "size": 10108,
+    "sha256": "106cf02e0d6dccded6d9f90c2ae6a51eb94c6301645fea159e834c44ed4708a3"
+  },
+  {
+    "path": "assets/kenney-checkpoint/flag.glb",
+    "size": 13276,
+    "sha256": "0ba84ff43f0fea0a9f0b080cfa1be54ebda36c8c35174d1ac2553ae6da9f65ae"
+  },
+  {
+    "path": "assets/thumbnail.png",
+    "size": 563310,
+    "sha256": "ee2a449c667db0f7bdfafa413282721091034930fca8666fe2f51e7471a6f670"
+  },
+  {
+    "path": "font-licenses/CREDITS.md",
+    "size": 841,
+    "sha256": "d47821da50a07561fce005ac7da63b0bca9aebf2ef8bc11d4e7ffe778037dafb"
+  },
+  {
+    "path": "font-licenses/Fredoka-OFL.txt",
+    "size": 4388,
+    "sha256": "5c9e7eee5c6b25f4b05b8d53b2e470ea4962f9ced742d044a98f7d95d1375bab"
+  },
+  {
+    "path": "font-licenses/Nunito-OFL.txt",
+    "size": 4385,
+    "sha256": "580df76c95a1ec5ab878ceb25bb3d85c6a076804e9c970c8c6972aea775fdf65"
+  },
+  {
+    "path": "index.html",
+    "size": 1226614,
+    "sha256": "73701585c7a60e4494dbace7fcde7d8b708944f251a9e2277ca6d9816e3eda86"
+  },
+  {
+    "path": "third-party-licenses/Kenney-Checkpoint-Asset.md",
+    "size": 1213,
+    "sha256": "aa6a4dbb8db3d1c327f6fef8bcd2eb120ead6537493afbb99f937b661abbebf2"
+  },
+  {
+    "path": "third-party-licenses/Kenney-Platformer-LICENSE.md",
+    "size": 1062,
+    "sha256": "f755bf8f21002f8d5baedaf75564141d363971f3f7bc8c4062956b0b15a6f04f"
+  },
+  {
+    "path": "third-party-licenses/Kenney-Platformer-README.md",
+    "size": 1688,
+    "sha256": "d8f51d172d58e62d289105a5a1561e02e54cccc4c6d1215472169bc50ff2f91f"
+  },
+  {
+    "path": "third-party-licenses/README.md",
+    "size": 1003,
+    "sha256": "615bb7390440e941bd32b2aafc0019d361731fa3cf861578785401454308b847"
+  },
+  {
+    "path": "third-party-licenses/clsx-2.1.1-license.txt",
+    "size": 1104,
+    "sha256": "9a9edad7baae52622bddf3c15b2ef8a33d2c89f2d25408ad13e8a7481c6b0c97"
+  },
+  {
+    "path": "third-party-licenses/react-19.2.6-LICENSE.txt",
+    "size": 1088,
+    "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+  },
+  {
+    "path": "third-party-licenses/react-dom-19.2.6-LICENSE.txt",
+    "size": 1088,
+    "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+  },
+  {
+    "path": "third-party-licenses/scheduler-0.27.0-LICENSE.txt",
+    "size": 1088,
+    "sha256": "da6d3703ed11cbe42bd212c725957c98da23cbff1998c05fa4b3d976d1a58e93"
+  },
+  {
+    "path": "third-party-licenses/tailwind-merge-3.4.0-LICENSE.md.txt",
+    "size": 1070,
+    "sha256": "d4c70c7ce38cea8778f0aed3fc0bef0a9dbd27f13bd8b6773cbd6d37941971e5"
+  },
+  {
+    "path": "third-party-licenses/tailwindcss-4.1.17-LICENSE.txt",
+    "size": 1071,
+    "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
+  },
+  {
+    "path": "third-party-licenses/tailwindcss-vite-4.1.17-LICENSE.txt",
+    "size": 1071,
+    "sha256": "60e0b68c0f35c078eef3a5d29419d0b03ff84ec1df9c3f9d6e39a519a5ae7985"
+  },
+  {
+    "path": "third-party-licenses/three-0.187.0-LICENSE.txt",
+    "size": 1081,
+    "sha256": "8b378ebe60e2fe500158cb0ac71cb5e8b7d92953c2abcc63a0eb90499653b5bc"
+  },
+  {
+    "path": "third-party-licenses/vite-7.3.2-LICENSE.md.txt",
+    "size": 101182,
+    "sha256": "2ef0b8a67599690e6abccc21a3678b54457b420fb402654112d45c4e71cce364"
+  },
+  {
+    "path": "third-party-licenses/vite-plugin-singlefile-2.3.0-LICENSE.txt",
+    "size": 1088,
+    "sha256": "6da5d0711dc4cb59f9d492f3207d3fde685c185b655c48f0423ee6d0f4f60833"
+  },
+  {
+    "path": "third-party-licenses/vitejs-plugin-react-5.1.1-LICENSE.txt",
+    "size": 1103,
+    "sha256": "29b68325fe026047d13e187b44c33b2acacf7dc647dec4583702e59f235e13b5"
+  },
+  {
+    "path": "thumbnail.png",
+    "size": 563310,
+    "sha256": "ee2a449c667db0f7bdfafa413282721091034930fca8666fe2f51e7471a6f670"
+  }
+]

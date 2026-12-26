@@ -278,6 +278,8 @@ export interface Course {
 /* ------------------------------------------------------------------ */
 
 const boxGeoCache = new Map<string, THREE.BoxGeometry>();
+/** These box geometry identities are deliberately reused across course builds. */
+export function sharedCourseBoxGeometries(){return boxGeoCache.values();}
 function boxGeo(w: number, h: number, d: number) {
   const k = `${w.toFixed(2)}_${h.toFixed(2)}_${d.toFixed(2)}`;
   let g = boxGeoCache.get(k);

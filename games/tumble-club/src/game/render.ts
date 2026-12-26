@@ -1,4 +1,5 @@
 import { isNativeControl } from "./keyboardFocus.ts";
+import { CourseResourceOwner } from "./courseResources";
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import {
@@ -375,6 +376,8 @@ export class Game {
   private pmrem: THREE.PMREMGenerator;
   private envCache = new Map<string, THREE.WebGLRenderTarget>();
   private courseBatches: StaticBatches | null = null;
+  private courseResources:CourseResourceOwner|null=null;
+  private retiredCourseResources:CourseResourceOwner[]=[];
   private sceneryBatches: StaticBatches | null = null;
   private sceneryGeometries = new Set<THREE.BufferGeometry>();
   private sceneryMaterials = new Set<THREE.Material>();
@@ -504,6 +507,7 @@ export class Game {
     this.buildClouds();
 
     this.sim = new RaceSim(LEVELS[levelIndex]);
+    this.courseResources=new CourseResourceOwner(this.sim.course.group);
     this.stageArt = new StageArt();
     this.stageArt.dress(this.sim.course);
     this.mechanical.dress(this.sim.course);
@@ -833,6 +837,8 @@ export class Game {
   setLevel(index: number, preserveTour = false) {
     const i = clamp(index, 0, LEVELS.length - 1);
     const old = this.sim.course.group;
+    if(this.courseResources)this.retiredCourseResources.push(this.courseResources);
+    this.courseResources=null;
     this.courseBatches?.dispose();
     this.scene.remove(old);
     this.sim.balls.forEach((b) => this.scene.remove(b.mesh));
@@ -840,12 +846,14 @@ export class Game {
     this.practice=null;
     if(!preserveTour)this.tour=null;
     this.sim = new RaceSim(LEVELS[i]);
+    this.courseResources=new CourseResourceOwner(this.sim.course.group);
     this.stageArt.dress(this.sim.course);
     this.mechanical.dress(this.sim.course);
     this.deckFinish.dress(this.sim.course);
     this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
+    this.releaseRetiredCourseResources();
     this.beans.forEach(b=>b.resetPose());
     this.setSoloVisuals(false);
     this.applyTheme(LEVELS[i].theme);
@@ -1453,6 +1461,11 @@ export class Game {
     this.snapCamera = false;
   }
 
+  private releaseRetiredCourseResources(){
+    for(const owner of this.retiredCourseResources)owner.retire(this.scene);
+    this.retiredCourseResources=[];
+  }
+
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
@@ -1462,6 +1475,12 @@ export class Game {
     window.removeEventListener("blur", this.onBlur);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.courseBatches?.dispose();
+    // Old artwork may still hold original resource references until its
+    // established disposal/restoration path below. Detach the raw root now,
+    // retire the captured owner only after those paths have completed.
+    this.scene.remove(this.sim.course.group);
+    if(this.courseResources)this.retiredCourseResources.push(this.courseResources);
+    this.courseResources=null;
     this.disposeScenery();
     this.impactFX.dispose();
     this.hazards.dispose();
@@ -1471,6 +1490,7 @@ export class Game {
     this.routeWayfinding.dispose();
     this.festival.dispose();
     this.mechanical.dispose();
+    this.releaseRetiredCourseResources();
     this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();
