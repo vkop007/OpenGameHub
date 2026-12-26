@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { gridHeightSampler, makeSurfaceProjector } from "./surface-projection.js";
 import { createSnowTracks } from "./snow-tracks.js";
+import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
 import {createContactField,stampNatureContacts,stampStaticContacts} from "./contact-field.js";
@@ -337,7 +338,7 @@ function evergreenGeometry(distant = false, variant=0, ultra=false) {
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   return geo;
 }
-function buildNature(scene, road,maps,contactField) {
+function buildNature(scene, road,maps,contactField,scannedBoulder=null) {
   const random = rng(46871), pine = [], trunks = [], rock = [];
   const treePalette = ["#d5dfd5", "#e7ece3", "#c2d0c5", "#ebeee5", "#ccd8cd"];
 
@@ -421,7 +422,7 @@ function buildNature(scene, road,maps,contactField) {
     }
   }
   treeCells(shaded,true,true);treeCells(middle,true,false);treeCells(far,false,false);
-  let lastX=Infinity,lastZ=Infinity,changes=0,quality="medium";
+  let lastX=Infinity,lastZ=Infinity,changes=0,quality="medium",premiumEnabled=true;
   function updateLod(cameraPosition,force=false){
     if(!cameraPosition||!Number.isFinite(cameraPosition.x)||!Number.isFinite(cameraPosition.z))return;
     if(!force&&Math.hypot(cameraPosition.x-lastX,cameraPosition.z-lastZ)<3.5)return;
@@ -434,6 +435,20 @@ function buildNature(scene, road,maps,contactField) {
       // submit distant forest cells to its depth pass.
       tile.mesh.castShadow=tile.shadowEligible&&d<125;
     }
+    let membershipChanged=false;
+    for(const tile of premiumRockTiles){
+      const d=distanceToHorizontalBounds(tile.bounds,cameraPosition);
+      let next='legacy';
+      const mid=quality==='high'?175:quality==='medium'?125:62,hero=quality==='high'?70:quality==='medium'?45:0;
+      if(premiumEnabled&&d<mid+(tile.tier!=='legacy'?12:0))next=hero>0&&d<hero+(tile.tier==='hero'?7:0)?'hero':'medium';
+      if(tile.tier!==next){
+        if((tile.tier==='legacy')!==(next==='legacy'))membershipChanged=true;
+        tile.mesh.visible=next!=='legacy';
+        if(next!=='legacy')tile.mesh.geometry=scannedBoulder[next];tile.tier=next;
+      }
+      tile.mesh.castShadow=next==='hero'&&quality!=='low'&&d<65;
+    }
+    if(membershipChanged)refreshLegacyRocks();
   }
   // Smaller snow-coated granite landmarks near the road and lower slopes.
   for (let k = 0; k < 850; k++) {
@@ -461,6 +476,13 @@ function buildNature(scene, road,maps,contactField) {
       }
     }
   }
+  // Three deliberate launch outcrop silhouettes, placed outside the safe
+  // road envelope. Their selected scan LODs are visible from the first drive;
+  // never populate the drivable lane or add moving hazards.
+  if(scannedBoulder)for(const item of [{i:7,side:-1,d:17.8,sx:2.1,sy:1.1,sz:1.55},{i:12,side:1,d:18.4,sx:1.8,sy:.93,sz:1.28},{i:17,side:-1,d:20.2,sx:1.65,sy:.78,sz:1.35}]){
+    const p=road.route[item.i],f=road.frame(item.i),x=p.x+f.nx*item.side*item.d,z=p.z+f.nz*item.side*item.d;
+    rock.push({x,z,y:road.heightAt(x,z)+item.sy*.18,sx:item.sx,sy:item.sy,sz:item.sz,angle:item.i*.71,rx:.08,rz:-.06,color:'#dee4e8',forcePremium:true});
+  }
   stampNatureContacts(contactField,pine,rock);
   const rockGeo = new THREE.DodecahedronGeometry(1, 1);
   const attrib = rockGeo.attributes.position, c = [];
@@ -481,18 +503,45 @@ function buildNature(scene, road,maps,contactField) {
       .replace("#include <color_fragment>","");
   };
   stoneMat.customProgramCacheKey=()=>"frostline-rock-v2";
-  const rockChunks=chunks(rock,rockGeo,stoneMat,false,420,210);
+  const selected=scannedBoulder?chooseHeroRocks(rock,road):new Set(),premiumRockTiles=[],tileForRock=new Map();
+  for(const r of rock)if(r.forcePremium)selected.add(r);
+  // Keep the original 2D legacy tiles and all their instance transforms.
+  // When a local scan activates, compact only that source tile's inactive
+  // legacy instances; globally split legacy fallback would waste draw calls.
+  const legacyRockTiles=[];
+  for(const group of bins(rock,420,210)){
+    const mesh=instanced(scene,rockGeo,stoneMat,group,false);
+    legacyRockTiles.push({mesh,group,matrix:mesh.instanceMatrix.array.slice(),color:mesh.instanceColor?.array.slice()});
+  }
+  const rockChunks=legacyRockTiles.map(t=>t.mesh);
+  for(const group of bins([...selected],110,125)){
+    const mesh=instanced(scene,scannedBoulder.medium,scannedBoulder.material,group,false),bound={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity};
+    for(const r of group){const radius=Math.max(r.sx,r.sz,r.sy)*1.45;bound.minX=Math.min(bound.minX,r.x-radius);bound.maxX=Math.max(bound.maxX,r.x+radius);bound.minZ=Math.min(bound.minZ,r.z-radius);bound.maxZ=Math.max(bound.maxZ,r.z+radius);}
+    mesh.visible=false;const tile={mesh,bounds:bound,tier:'legacy',count:group.length};premiumRockTiles.push(tile);for(const r of group)tileForRock.set(r,tile);
+  }
+  function refreshLegacyRocks(){
+    for(const t of legacyRockTiles){
+      let count=0;
+      for(let i=0;i<t.group.length;i++){
+        const detail=tileForRock.get(t.group[i]);if(detail&&detail.tier!=='legacy')continue;
+        t.mesh.instanceMatrix.array.set(t.matrix.subarray(i*16,i*16+16),count*16);
+        if(t.color)t.mesh.instanceColor.array.set(t.color.subarray(i*3,i*3+3),count*3);
+        count++;
+      }
+      t.mesh.count=count;t.mesh.visible=count>0;t.mesh.instanceMatrix.needsUpdate=true;if(t.mesh.instanceColor)t.mesh.instanceColor.needsUpdate=true;
+    }
+  }
   function stats(){
     const levels={near:0,medium:0,ultra:0},instances={near:0,medium:0,ultra:0};
     for(const tile of foliage){levels[tile.tier]++;instances[tile.tier]+=tile.count;}
-    return {cells:foliage.length,levels,instances,changes,trunkCells:trunkChunks.length,rockCells:rockChunks.length,treeCount:pine.length,rockCount:rock.length};
+    return {cells:foliage.length,levels,instances,changes,trunkCells:trunkChunks.length,rockCells:rockChunks.length+premiumRockTiles.filter(t=>t.tier!=="legacy").length,treeCount:pine.length,rockCount:rock.length,premiumRocks:{selected:selected.size,tiles:premiumRockTiles.length,legacyInstances:legacyRockTiles.reduce((sum,t)=>sum+t.mesh.count,0),active:premiumRockTiles.filter(t=>t.tier!=="legacy").reduce((s,t)=>s+t.count,0),hero:premiumRockTiles.filter(t=>t.tier==="hero").reduce((s,t)=>s+t.count,0)}};
   }
   function setQuality(tier,cameraPosition){
     quality=["low","medium","high"].includes(tier)?tier:"medium";
     if(cameraPosition)updateLod(cameraPosition,true);
     else if(Number.isFinite(lastX))updateLod({x:lastX,z:lastZ},true);
   }
-  return {updateLod,stats,setQuality};
+  return {updateLod,stats,setQuality,setPremiumEnabled:value=>{premiumEnabled=!!value;if(Number.isFinite(lastX))updateLod({x:lastX,z:lastZ},true);},treeClearance:(x,z)=>pine.reduce((d,p)=>Math.min(d,Math.hypot(x-p.x,z-p.z)-p.sy*.21),Infinity)};
 }
 
 function material(color, roughness = 0.8, metalness = 0) {
@@ -694,7 +743,7 @@ function buildStations(scene, road,maps) {
   }
 }
 
-function buildMissionProps(scene, road, maps) {
+function buildMissionProps(scene, road, maps, premium, details, supportFactory=null, surfaceHeight=road.heightAt) {
   const colliders = [];
   const dark=material("#22272b",.66,.3), steel=material("#77838a",.44,.65),
     orange=material("#d2672c",.47,.08), gray=material("#c4c2b6",.55,.09),
@@ -719,7 +768,12 @@ function buildMissionProps(scene, road, maps) {
   function cyl(g,mat,x,y,z,r1,r2,height,seg=12){
     const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,height,seg),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;
   }
-  function van(g,paint,stranded=false){
+  function alternative(g,legacy,detail,distance={low:40,medium:110,high:180}){
+    if(!detail)return;g.add(detail);details.register({root:g,legacy,detail,distance});
+  }
+  function utility(g,x=0,y=0,z=0,scale=1,angle=0){return detailMesh(premium.utility,{name:'Scanned relay utility cabinet',x,y,z,scale,angle});}
+  function medical(g,x,y,z,scale=1,angle=0){const mesh=detailMesh(premium.medical,{name:'Scanned first-aid equipment case',x,y,z,scale,angle});if(mesh)g.add(mesh);return mesh;}
+  function legacyVan(g,paint,stranded=false){
     // Background service van with separate tyres, wheel hubs, bumpers, glazing,
     // equipment rack and contrasting livery. Much smaller than the active rover.
     putBox(g,dark,0,.78,0,2.06,.37,4.9);
@@ -751,21 +805,60 @@ function buildMissionProps(scene, road, maps) {
       putBox(g,orange,0,1.46,-.49,2.08,.20,3.5);
     }
   }
-  function person(g,x,z,jacket){
-    const human=new THREE.Group();human.position.set(x,0,z);g.add(human);
-    const headMat=material("#c3a28c",.94);
-    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.42,4,9),jacket);
-    torso.position.y=1.23;torso.castShadow=true;human.add(torso);
+  function van(g,paint,stranded=false){
+    const fallback=new THREE.Group();fallback.name='Distant service vehicle';g.add(fallback);legacyVan(fallback,paint,stranded);mergeLocalStatic(fallback);
+    const detailed=supportFactory?.({paint:stranded?0xb06937:0x9ca8ae,stranded});
+    if(detailed){detailed.scale.set(.96,.98,.96);const rendered=surfaceHeight(g.position.x,g.position.z);if(Number.isFinite(rendered))detailed.position.y=rendered-g.position.y;alternative(g,fallback,detailed,{low:28,medium:85,high:135});}
+  }
+  const skin=material("#b89481",.95),hoodLining=material("#39444a",.93),goggle=material("#384c56",.34,.12),reflective=material("#cbc9a4",.55,.10),gear=material("#536167",.82),trim=material("#292e31",.92);
+  function legacyPerson(human,jacket){
+    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.42,4,9),jacket);torso.position.y=1.23;torso.castShadow=true;human.add(torso);
     for(const side of [-1,1]){
-      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.65,3,7),dark);
-      leg.position.set(.112*side,.52,0);leg.castShadow=true;human.add(leg);
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.65,3,7),dark);leg.position.set(.112*side,.52,0);leg.castShadow=true;human.add(leg);
       putBox(human,rubber,.112*side,.12,.055,.24,.20,.38);
-      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.43,3,7),jacket);
-      arm.position.set(.32*side,1.20,.02);arm.rotation.z=side*.19;human.add(arm);
+      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.43,3,7),jacket);arm.position.set(.32*side,1.20,.02);arm.rotation.z=side*.19;human.add(arm);
     }
-    const head=new THREE.Mesh(new THREE.SphereGeometry(.136,10,8),headMat);head.position.y=1.75;human.add(head);
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.136,10,8),skin);head.position.y=1.75;human.add(head);
     const cap=new THREE.Mesh(new THREE.SphereGeometry(.146,10,7,0,TAU,0,Math.PI*.63),yellow);cap.position.y=1.80;human.add(cap);
     putBox(human,gray,0,1.18,-.26,.32,.12,.04);
+  }
+  function bundledCrew(jacket,pose=0){
+    const h=new THREE.Group();h.name='Weather-protected alpine worker';
+    function ellipsoid(mat,x,y,z,sx,sy,sz){const mesh=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),mat);mesh.position.set(x,y,z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;mesh.receiveShadow=true;h.add(mesh);return mesh;}
+    function limb(mat,a,b,r0,r1){
+      const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),d=bv.clone().sub(av),length=d.length();const mesh=new THREE.Mesh(new THREE.CapsuleGeometry((r0+r1)*.5,Math.max(.02,length-(r0+r1)),4,10),mat);
+      mesh.position.copy(av).addScaledVector(d,.5);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());mesh.castShadow=true;mesh.receiveShadow=true;h.add(mesh);return mesh;
+    }
+    // Fitted winter parka, articulated clothing silhouette and layered hood.
+    const profile=[new THREE.Vector2(.15,.89),new THREE.Vector2(.21,.96),new THREE.Vector2(.22,1.12),new THREE.Vector2(.24,1.34),new THREE.Vector2(.25,1.48),new THREE.Vector2(.19,1.55),new THREE.Vector2(.10,1.58)];
+    const coat=new THREE.Mesh(new THREE.LatheGeometry(profile,16),jacket);coat.scale.z=.73;coat.castShadow=true;coat.receiveShadow=true;h.add(coat);
+    ellipsoid(hoodLining,0,1.59,0,.15,.10,.135);ellipsoid(jacket,0,1.76,-.035,.168,.19,.156);ellipsoid(skin,0,1.75,.075,.122,.142,.105);
+    // Balaclava/goggles give believable cold-weather eye protection rather
+    // than an exposed sphere face; no named or scanned person likeness.
+    ellipsoid(trim,0,1.683,.118,.128,.062,.068);ellipsoid(goggle,0,1.785,.145,.130,.047,.048);
+    for(const side of [-1,1]){
+      const hip=[side*.12,.99,0],knee=[side*.145,.58,side*pose*.03],ankle=[side*.17,.22,.09-side*pose*.04];
+      limb(dark,hip,knee,.115,.10);limb(dark,knee,ankle,.10,.085);ellipsoid(trim,knee[0],knee[1],knee[2]+.05,.105,.11,.066);
+      ellipsoid(rubber,ankle[0],.13,ankle[2]+.065,.119,.118,.205);
+      const shoulder=[side*.245,1.45,0],elbow=[side*.34,1.24,.015],hand=[side*.30,pose&&side>0?1.28:.99,pose&&side>0?.23:.10];
+      limb(jacket,shoulder,elbow,.105,.09);limb(jacket,elbow,hand,.088,.073);ellipsoid(trim,hand[0],hand[1],hand[2]+.02,.078,.10,.075);
+      // Actual reflective vest bands and cuff/boot details.
+      const cuff=ellipsoid(reflective,hand[0],hand[1]+.06,hand[2],.076,.025,.078);cuff.castShadow=false;
+      const strap=putBox(h,trim,side*.115,1.31,.142,.045,.37,.035);strap.rotation.z=side*.06;
+      putBox(h,reflective,side*.13,1.05,.16,.13,.035,.025);
+    }
+    putBox(h,trim,0,1.25,.177,.016,.57,.018);putBox(h,reflective,0,1.36,.183,.17,.035,.02);
+    const bag=ellipsoid(gear,0,1.28,-.205,.20,.25,.14);bag.castShadow=true;
+    putBox(h,trim,0,1.29,-.32,.23,.30,.035);putBox(h,reflective,0,1.25,-.348,.20,.055,.020);
+    mergeLocalStatic(h);return h;
+  }
+  function person(g,x,z,jacket,stranded=false){
+    const human=new THREE.Group();human.position.set(x,0,z);human.rotation.y=(x>0?-.18:.26);g.add(human);
+    const legacy=new THREE.Group();legacyPerson(legacy,jacket);human.add(legacy);mergeLocalStatic(legacy);
+    const hiker=stranded&&premium.hiker?createHiker(premium.hiker,{variant:z>.2?1:0}):null;
+    const detail=hiker?hiker.root:bundledCrew(jacket,z>.2?1:0);human.add(detail);
+    const worldPos=human.getWorldPosition(new THREE.Vector3()),surface=surfaceHeight(worldPos.x,worldPos.z);if(Number.isFinite(surface))detail.position.y+=surface-worldPos.y;
+    details.register({root:human,legacy,detail,animate:hiker?.update,distance:{low:28,medium:78,high:115}});
     return human;
   }
   function supply(g,x,z,count){
@@ -802,17 +895,21 @@ function buildMissionProps(scene, road, maps) {
   // Checkpoint 1: a roadside radio check.
   const c1=groupAt(road.checkpointIndices[0],-1,18);mast(c1,17);collider(c1,1.25,"relay mast");
   const c1box=groupAt(road.checkpointIndices[0],-1,14,-4);
-  putBox(c1box,dark,0,.68,0,1.2,1.36,.85);putBox(c1box,amberLamp,0,1.47,0,.35,.17,.28);
+  const c1legacy=new THREE.Group();c1box.add(c1legacy);putBox(c1legacy,dark,0,.68,0,1.2,1.36,.85);
+  if(premium.utility){const hi=new THREE.Group();hi.name='Relay utility cabinets';hi.add(utility(hi,-.31,0,0,1.18),utility(hi,.32,0,0,1.18));instanceLocalProps(hi);alternative(c1box,c1legacy,hi,{low:36,medium:125,high:190});}
+  putBox(c1box,amberLamp,0,1.47,0,.35,.17,.28);
   // Checkpoint 2: roadside stranded crew and vehicle at a pull-out.
   const idx2=road.checkpointIndices[1];
   const c2=groupAt(idx2,1,15.5,-1,.15);van(c2,orange,true);collider(c2,2.4,"stranded service vehicle");
-  const strandedPeople=[person(c2,-2.1,-.8,blue),person(c2,-2.8,.9,orange)];
+  const strandedPeople=[person(c2,-2.1,-.8,blue,true),person(c2,-2.8,.9,orange,true)];
+  if(premium.medical){const detail=new THREE.Group();medical(detail,-2.0,.02,1.8,1.12,-.23);c2.add(detail);details.register({root:c2,detail,distance:{low:32,medium:100,high:140}});}
   workLight(c2,3.2,-.7);
   putSign(c2,"STRANDED","CREW PICKUP",0,3.65,-2.8,3.2,.8,Math.PI);
   // Checkpoint 3: protected roadside supply point.
   const idx3=road.checkpointIndices[2];
   const c3=groupAt(idx3,-1,15.5,-1);
   const cacheCargo=new THREE.Group();c3.add(cacheCargo);supply(cacheCargo,0,0,9);
+  if(premium.medical){const cases=new THREE.Group();medical(cases,-1.08,2.09,0,1.54,.18);medical(cases,0,2.09,0,1.45,-.10);medical(cases,1.08,2.09,0,1.50,.37);medical(cases,0,1.05,1.06,1.42,.12);instanceLocalProps(cases);cacheCargo.add(cases);details.register({root:c3,detail:cases,distance:{low:37,medium:115,high:155}});}
   person(c3,2.45,-2,orange);workLight(c3,-2.25,.5);
   putSign(c3,"SUPPLIES","MEDICAL + RELAY",0,3.45,-1.3,3.6,.95,Math.PI);
   const cacheCollider=collider(c3,2.15,"supply crates");
@@ -829,6 +926,9 @@ function buildMissionProps(scene, road, maps) {
       b.scale.set(1.1,.57+random()*.35,.8+random()*.45);
       b.rotation.set(random()*.35,random()*TAU,random()*.25);
       b.castShadow=true;b.receiveShadow=true;g.add(b);
+      if(premium.barrier&&j===0&&(i===idx3+8||i===idx3+29)){
+        const lod=premium.barrier,detail=new THREE.Mesh(lod.medium,lod.material);detail.name='Scanned snow road safety barrier';detail.position.set(b.position.x,.02-lod.bbox.min.y,b.position.z);detail.rotation.y=Math.PI/2;detail.scale.setScalar(1.04);detail.receiveShadow=true;g.add(detail);details.register({root:g,legacy:b,detail,lods:lod,distance:{low:45,medium:125,high:185},shadow:true});
+      }
     }
     collider(g,1.65,"avalanche debris");
   }
@@ -841,13 +941,14 @@ function buildMissionProps(scene, road, maps) {
   // Checkpoint 5: high ridge radio tower and service shelter.
   const c5=groupAt(road.checkpointIndices[4],1,18);mast(c5,26);collider(c5,1.25,"ridge relay");
   const c5g=groupAt(road.checkpointIndices[4],1,15.5,-5);
-  putBox(c5g,concrete,0,.22,0,2.4,.44,2.7);putBox(c5g,dark,0,1.21,0,1.8,1.64,2.1);
-  putBox(c5g,steel,0,2.12,0,2,.19,2.25);
+  putBox(c5g,concrete,0,.22,0,2.4,.44,2.7);const c5legacy=new THREE.Group();c5g.add(c5legacy);putBox(c5legacy,dark,0,1.21,0,1.8,1.64,2.1);putBox(c5legacy,steel,0,2.12,0,2,.19,2.25);
+  if(premium.utility){const detail=new THREE.Group();detail.add(utility(detail,-.53,.44,.15,1.43,.05),utility(detail,.55,.44,.15,1.43,-.05),utility(detail,0,.44,-.65,1.27,Math.PI));instanceLocalProps(detail);alternative(c5g,c5legacy,detail,{low:40,medium:120,high:175});}
   // Final rescue base has utility vehicles, personnel, destination signage.
   const end=road.checkpointIndices[5];
   const c6=groupAt(end,-1,15.9,-4,.14);van(c6,orange);collider(c6,2.35,"rescue support vehicle");
   person(c6,2.5,-1.6,orange);person(c6,2.5,.95,blue);
   const c6s=groupAt(end,1,17.0,-3);supply(c6s,0,0,6);workLight(c6s,2.6,-.8);
+  if(premium.medical){const detail=new THREE.Group();medical(detail,-1.08,1.05,0,1.45,.12);medical(detail,0,1.05,0,1.4,-.08);medical(detail,1.08,1.05,0,1.48,.32);instanceLocalProps(detail);c6s.add(detail);details.register({root:c6s,detail,distance:{low:40,medium:110,high:155}});}
   putSign(c6s,"BASE ARRIVAL","DELIVER MEDICAL RELAY",0,3.25,-1.5,4.2,1.05,Math.PI);
   collider(c6s,2.1,"rescue supply stack");
   function setStage(completed){
@@ -905,8 +1006,49 @@ function buildSnow(scene) {
   return {update,setProfile};
 }
 
-export async function createWorld(scene) {
-  const maps=await loadWorldAssets();
+/** Authored, measured rock-face outcrops on actual valley slopes. Select a
+ * tree-clear spot near each landmark instead of covering the entire map
+ * with giant duplicate mesh assets. The front of the captured face points
+ * toward the road, backside is buried into existing terrain. */
+function buildHeroCliffs(scene,road,surfaceHeight,nature,lod,details){
+  if(!lod)return [];
+  const centers=[],groups=[];
+  const placements=[
+    {idx:road.checkpointIndices[1]+7,side:-1,scale:4.4},
+    {idx:road.checkpointIndices[1]+12,side:1,scale:3.4},
+    {idx:road.checkpointIndices[2]+17,side:-1,scale:4.8},
+    {idx:road.checkpointIndices[3]-12,side:1,scale:4.0},
+    {idx:road.checkpointIndices[4]+5,side:-1,scale:3.5}
+  ];
+  for(const spec of placements){
+    let best=null;
+    for(const shift of [-6,-3,0,3,6,9,12])for(const distance of [46,55,64,75,88,105]){
+      const i=clamp(spec.idx+shift,2,road.route.length-3),p=road.route[i],f=road.frame(i),x=p.x+f.nx*spec.side*distance,z=p.z+f.nz*spec.side*distance;
+      const nearest=road.nearest(x,z);if(nearest.distance<43||nearest.distance>110)continue;
+      const h=surfaceHeight(x,z),inside=surfaceHeight(x-f.nx*spec.side*6,z-f.nz*spec.side*6),outside=surfaceHeight(x+f.nx*spec.side*7,z+f.nz*spec.side*7);
+      if(![h,inside,outside].every(Number.isFinite))continue;
+      const clearance=nature.treeClearance(x,z),slope=(outside-inside)/13;
+      if(clearance<spec.scale*1.30||centers.some(c=>Math.hypot(c.x-x,c.z-z)<35))continue;
+      // A genuine rising hillside, sufficiently near the viewpoint to show
+      // rock strata and not intruding on the drivable/safe roadway.
+      const score=Math.min(clearance,18)*.55+Math.min(slope,.85)*10-Math.abs(shift)*.22-(distance-46)*.028;
+      if(!best||score>best.score)best={score,x,z,h,inside,outside,f,clearance,distance:nearest.distance,scale:spec.scale};
+    }
+    if(!best)continue;
+    const {x,z,h,inside,f,scale}=best,g=new THREE.Group();g.name='Photogrammetric alpine rock outcrop';g.position.set(x,Math.min(h,inside+scale*.6)-scale*.75,z);g.rotation.y=Math.atan2(-f.nx*spec.side,-f.nz*spec.side)+spec.side*.14;
+    const mesh=new THREE.Mesh(lod.medium,lod.material);mesh.name='Rock Face 01 / snow-dusted strata';mesh.scale.set(scale,scale*.94,scale);mesh.receiveShadow=true;g.add(mesh);scene.add(g);
+    details.register({root:g,detail:mesh,lods:lod,distance:{low:175,medium:330,high:480},shadow:false,facing:true});centers.push(best);groups.push(g);
+  }
+  return groups;
+}
+
+export async function createWorld(scene,{renderer=null,supportFactory=null}={}) {
+  const [maps,rawPremium]=await Promise.all([loadWorldAssets(),loadPremiumAssets(renderer)]);
+  const details=createDetailController();
+  const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null};
+  if(premium.boulder)snowCoatedStone(premium.boulder.material,maps.snow_02.map,{amount:.93,cool:.67});
+  if(premium.cliff)snowCoatedStone(premium.cliff.material,maps.snow_02.map,{amount:.88,cool:.68});
+  if(premium.barrier)snowCoatedStone(premium.barrier.material,maps.snow_02.map,{amount:.48,cool:.24});
   const preexisting = new Set(scene.children);
   const road = buildRoad();
   const lowMemory=typeof matchMedia==="function"&&(matchMedia("(pointer: coarse)").matches||Math.min(screen.width,screen.height)<460);
@@ -914,20 +1056,23 @@ export async function createWorld(scene) {
   const terrainHeight=buildTerrain(scene, road,maps,contactField);
   const ribbonSurfaces=buildTrack(scene, road,maps);
   const surfaceHeight=makeSurfaceProjector(terrainHeight,ribbonSurfaces);
-  const nature = buildNature(scene, road,maps,contactField);
+  const nature = buildNature(scene, road,maps,contactField,premium.boulder);
+  const cliffs=buildHeroCliffs(scene,road,surfaceHeight,nature,premium.cliff,details);
   const furniture = buildFurniture(scene, road);
   buildStations(scene, road,maps);
-  const mission = buildMissionProps(scene,road,maps);
+  const factory=typeof supportFactory==='function'?await supportFactory():null;
+  const mission = buildMissionProps(scene,road,maps,premium,details,factory,surfaceHeight);
   // Batch only groups authored by this world pass, never the concurrently
   // loaded rover, cinematic lights, terrain ribbons or instanced nature.
   const staticRoots = scene.children.filter(root=>!preexisting.has(root)&&root.isGroup);
   const contactMeshes=stampStaticContacts(contactField,scene,staticRoots,road.heightAt,mission.dynamicRoots);
   contactField.finish();
   const staticBatchStats = batchStaticScenery(scene,staticRoots,{
-    excluded:[...furniture.gates.map(g=>g.group),...mission.dynamicRoots],tileSize:96
+    excluded:[...furniture.gates.map(g=>g.group),...mission.dynamicRoots,...details.protectedRoots],tileSize:96
   });
   const snowUpdate = buildSnow(scene);
   const tracks=createSnowTracks(scene,{surfaceHeight,roadDistance:(x,z)=>road.nearest(x,z).distance,capacity:lowMemory?480:720});
+  let graphicsQuality='medium';
   return {
     heightAt: road.heightAt,
     roadDistance: (x, z) => road.nearest(x, z).distance,
@@ -941,13 +1086,14 @@ export async function createWorld(scene) {
     resetTracks: tracks.reset,
     breakTrackTrace: tracks.breakTrace,
     setTracksEnabled: tracks.setEnabled,
-    setGraphicsQuality: nature.setQuality,
+    setGraphicsQuality:(tier,cameraPosition)=>{graphicsQuality=tier;nature.setQuality(tier,cameraPosition);details.update(cameraPosition,tier);},
+    setPremiumEnabled:value=>{nature.setPremiumEnabled(value);details.setEnabled(value);},
     colliders: mission.colliders,
     update:(dt,vehiclePos,cameraPos=vehiclePos)=>{
-      nature.updateLod(cameraPos);
+      nature.updateLod(cameraPos);details.update(cameraPos,graphicsQuality,dt);
       snowUpdate.update(dt,vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats()})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()}})
   };
 }

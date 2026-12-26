@@ -589,10 +589,10 @@ async function init() {
     renderer.setClearColor(0x9fb6c9);
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(64, 1, .42, 6000);
-    const worldPromise = Promise.resolve(createWorld(scene));
-    const cinematicPromise = Promise.resolve(createCinematic({ THREE, scene, renderer, quality:'medium' }));
     vehicle = createVehicle({renderer});scene.add(vehicle.root);
     const vehiclePromise=Promise.resolve(vehicle.ready);
+    const worldPromise=Promise.resolve(createWorld(scene,{renderer,supportFactory:async()=>{await vehiclePromise;return vehicle.createSupportVehicle;}}));
+    const cinematicPromise=Promise.resolve(createCinematic({ THREE, scene, renderer, quality:'medium' }));
     boot.textContent='LOADING ALPINE LANDSCAPE AND RESCUE ROVER…';
     bridge('LOADING_PROGRESS',{ progress:30 });
     [world,cinema]=await Promise.all([worldPromise,cinematicPromise,vehiclePromise]);

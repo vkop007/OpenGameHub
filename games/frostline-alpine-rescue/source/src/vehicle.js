@@ -443,7 +443,7 @@ async function loadCoachwork(root, renderer, wheels, brakeLights) {
   const beam=new THREE.SpotLight(0xc9e2ff,78,34,.37,.55,2);
   beam.position.set(0,.95,2.30);beam.target.position.set(0,.0,18);
   root.add(beam,beam.target);
-  return {amber,beam};
+  return {amber,beam,model};
 }
 
 export function createVehicle({renderer}={}) {
@@ -454,10 +454,10 @@ export function createVehicle({renderer}={}) {
   root.userData.width=2.27;
   root.userData.wheelRadius=WHEEL_RADIUS;
   const wheels=[],brakeLights=[];
-  let amber=null,beam=null,emitSpray=()=>{};
+  let amber=null,beam=null,coachwork=null,emitSpray=()=>{};
   let angle=0,steering=0,brakeGlow=.7;
   const ready=loadCoachwork(root,renderer,wheels,brakeLights).then(kit=>{
-    amber=kit.amber;beam=kit.beam;emitSpray=createSnowSpray(root);return root;
+    amber=kit.amber;beam=kit.beam;coachwork=kit.model;emitSpray=createSnowSpray(root);return root;
   });
   function update({speed=0,steer=0,dt=0,throttle=0,brake=0,time=0,offRoad=false,slip=0,acceleration=0}={}) {
     const step=clamp(Number.isFinite(dt)?dt:0,0,.1), v=Number.isFinite(speed)?speed:0;
@@ -477,5 +477,44 @@ export function createVehicle({renderer}={}) {
     if(amber)amber.emissiveIntensity=1.25+.45*Math.sin(time*2.0);
     emitSpray({speed:v,dt:step,offRoad,slip,brake:clamp(brake,0,1)});
   }
-  return {root,ready,update, get headlight(){return beam;}};
+  // Reuse the exact credited PBR source coachwork for stationary service
+  // traffic near rescue landmarks. No second network asset or texture copy,
+  // no active-player decals/lights/snow-particle objects. Paint variants use
+  // one cloned material per authored paint slot, sharing original maps.
+  function createSupportVehicle({paint=0x848d87,stranded=false}={}) {
+    if(!coachwork)return null;
+    const group=new THREE.Group();group.name=stranded?'Stranded alpine service SUV':'Rescue support SUV';
+    const model=coachwork.clone(true),materials=new Map();
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      const recolor=m=>{
+        if(!m)return m;
+        const isPaint=['paint_body','paint'].includes(m.name),isLamp=m.name?.includes('light_front')||m.name?.includes('light_rear');
+        if(!isPaint&&!isLamp)return m;
+        if(!materials.has(m)){
+          const copy=m.clone();
+          if(isPaint){copy.color.set(paint);copy.roughness=.37;copy.clearcoat=.64;copy.clearcoatRoughness=.18;if(m.name==='paint_body')weathering(copy,.96);}
+          else copy.emissiveIntensity=m.name.includes('light_front')?.12:.42;
+          materials.set(m,copy);
+        }
+        return materials.get(m);
+      };
+      o.material=Array.isArray(o.material)?o.material.map(recolor):recolor(o.material);
+      const sourceMaterials=Array.isArray(o.material)?o.material:[o.material];
+      // Give the real coachwork one physically consistent local sun shadow,
+      // without submitting every accessory/wheel detail into the shadow pass.
+      o.castShadow=sourceMaterials.some(m=>m?.name==='paint_body');o.receiveShadow=true;
+    });
+    group.add(model);
+    // A simple amber safety beacon and dirty utility roof rails distinguish
+    // these road-service SUVs from the player's orange field rescue rover.
+    const steel=physical(0x333b40,.62,.48),lamp=new THREE.MeshStandardMaterial({color:0xffa633,emissive:0xffa633,emissiveIntensity:1.65,roughness:.32});
+    group.updateMatrixWorld(true);const roofY=new THREE.Box3().setFromObject(model).max.y;
+    const rack=new THREE.Mesh(new THREE.BoxGeometry(1.28,.065,1.22),steel);rack.position.set(0,roofY+.065,-.15);group.add(rack);
+    for(const x of [-.47,.47])for(const z of [-.58,.29]){const mount=new THREE.Mesh(new RoundedBoxGeometry(.13,.10,.16,2,.025),steel);mount.position.set(x,roofY+.012,z);group.add(mount);}
+    const beacon=new THREE.Mesh(new RoundedBoxGeometry(.78,.14,.24,2,.035),lamp);beacon.position.set(0,roofY+.16,.37);group.add(beacon);
+    const crossbar=new THREE.Mesh(new THREE.BoxGeometry(1.25,.06,.06),steel);crossbar.position.set(0,roofY+.108,.32);group.add(crossbar);
+    return group;
+  }
+  return {root,ready,update,createSupportVehicle,get headlight(){return beam;}};
 }
