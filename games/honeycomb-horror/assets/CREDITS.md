@@ -31,3 +31,7 @@ All assets below are CC0 (Public Domain) from [Poly Haven](https://polyhaven.com
 - **Medical Box** — Ulan Cabanilla, [Poly Haven source](https://polyhaven.com/a/medical_box), [CC0](https://polyhaven.com/license). Original authored 1K glTF/bin/diffuse/normal/ARM package (1,975,384 bytes; 3,718 indexed triangles), complete official API MD5/SHA-256 verified. The game mounts the portable case upright using a scene transform; original mesh and PBR maps are untouched. No external runtime requests.
 - All 41 pre-existing JPEG maps were losslessly entropy-optimized in the coefficient domain with official Debian jpegtran 2.1.5. Pixel-exact decoded data, quantization tables, dimensions, metadata (including ICC/EXIF) and exact Chromium RGBA decoding verified; original licensors and sources unchanged. Saved 2,297,981 bytes of local transfer data (9.0% of original JPEG payload), not a GPU-memory or hardware FPS claim. Per-file original/current SHA-256 and sizes in JPEG_OPTIMIZATION.json.
 - Mounting hardware, worn station label, gameplay interaction and restrained synthesized latch cue are original project elements; no added music or remote sound.
+
+## Cycle 7: physically mounted route placards
+
+- All warning/entry/exit placard lettering, industrial plate geometry, painted wear and screw detail are original project-created procedural art. Existing CC0 metal texture is reused, no external source or runtime network. The original Medical Box source textures, mesh and material treatment remain unchanged after the experimental finish was not visually validated.

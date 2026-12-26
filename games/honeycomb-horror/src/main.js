@@ -31,6 +31,7 @@ import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=2';
 import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
 import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
 import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=1';
+import {createDoorPlacards} from './door-placards.js?v=1';
 import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
@@ -49,6 +50,7 @@ const exteriorPortalCulling = params.get('portalExterior') !== '0';
 const roomDressingEnabled = params.get('dressing') !== '0';
 const facilityDetailEnabled=params.get('facilityDetail')!=='0';
 const firstAidEnabled=params.get('firstAid')!=='0';
+const placardsEnabled=params.get('placards')!=='0';
 const wetSurfacesEnabled = params.get('wet') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
@@ -550,6 +552,7 @@ async function init() {
     {drainDetails:facilityDetailEnabled,drainMaterial:doorLeafMat}
   ):null;
   const firstAid=firstAidEnabled?createFirstAidStation(scene,mazeGraph,medicalBoxModel,doorFrameMat):null;
+  const doorPlacards=placardsEnabled?createDoorPlacards(scene,doors,doorFrameMat):null;
   const hubLight = new THREE.PointLight(0xd92630, 0.0, 8, 2.0);
   hubLight.position.set(centerHub.center.x, 3.2, centerHub.center.z);
   if(roomDressing?.lampPosition){
@@ -1562,6 +1565,7 @@ async function init() {
         facilityDetails:facilityDetailEnabled,drains:roomDressing?.drains.length||0,sediment:sedimentMode.value,
         wetness:wetMode.value,wetMaterials:wetMaterialCount,stance:player.stance,eyeY:player.pos.y,
         firstAid:!!firstAid,aidVisible:firstAid?.root.visible||false,aidUsed:firstAid?.used||false,
+        placards:doorPlacards?.plans.length||0,
         targetDoor:targetedDoor?{id:targetedDoor.id,role:targetedDoor.doorRole,open:targetedDoor.open,progress:targetedDoor.progress,gentle:targetedDoor.motionGentle}:null
       });
       if(samples.length>80) samples.shift();
