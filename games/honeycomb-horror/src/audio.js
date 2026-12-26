@@ -8,8 +8,10 @@
  *    convolver reverb so every monster, door, voice line, and phantom cue is directional.
  * 3. Drop-in real human-acted voice & SFX sample support:
  *      - assets/audio/sfxmint-door-creak-42.wav (door hinge creak)
- *      - assets/audio/voices/<profile>_01..04.mp3 (or .wav) — 3D spatialized real horror dialogue
- *      - assets/audio/sfx/<key>.mp3 (or .wav) — optional real recorded monster/croc SFX
+ *      - assets/audio/voices/<slot>.mp3 (or .wav) — optional 3D real horror dialogue
+ *      - assets/audio/sfx/<key>.mp3 (or .wav) — optional real monster/croc SFX
+ *    Declare shipped optional files in assets/manifest.json audio.voices/audio.sfx.
+ *    Unlisted slots use the existing atmospheric fallback with no network probes.
  * 4. Organic, non-cartoonish horror sound design fallback: formant-filtered breath/vocal
  *    tracts, waveshaper grit, inharmonic metallic scrapes, and realistic foley impacts —
  *    zero raw square/triangle/sine arcade synths.
@@ -30,8 +32,14 @@ const OPTIONAL_SFX_KEYS = [
   'croc_growl', 'croc_bite'
 ];
 
+// Only declared local audio files are eligible. Unknown optional voice/SFX
+// slots fall back without speculative mp3/wav requests or 404s.
+const isLocalAudioPath = (path) => typeof path === 'string' && /^assets\/audio\/[a-zA-Z0-9_./-]+\.(mp3|wav)$/i.test(path)
+  && !path.includes('..') && !path.includes('//');
+
 export class HorrorAudio {
-  constructor() {
+  constructor(sampleManifest = {}) {
+    this.sampleManifest = sampleManifest || {};
     this.ctx = null;
     this.started = false;
     this.muted = false;
@@ -128,7 +136,8 @@ export class HorrorAudio {
     this.gritCurveHarsh = this._makeWaveshaperCurve(55);
 
     // Preload real door creak + any user-supplied horror voice & SFX samples
-    this._loadDoorCreakSample('assets/audio/sfxmint-door-creak-42.wav');
+    const doorCreak = this.sampleManifest.doorCreak || 'assets/audio/sfxmint-door-creak-42.wav';
+    if (isLocalAudioPath(doorCreak)) this._loadDoorCreakSample(doorCreak);
     this._preloadCustomHorrorSamples();
 
     this.started = true;
@@ -176,19 +185,24 @@ export class HorrorAudio {
     if (this._samplesPreloaded || !this.ctx) return;
     this._samplesPreloaded = true;
 
-    // Load optional real voice-acted character lines (assets/audio/voices/<slot>.mp3 or .wav)
-    for (const [profile, slots] of Object.entries(VOICE_SLOTS)) {
-      for (const slot of slots) {
-        const buf = (await this._tryDecodeUrl(`assets/audio/voices/${slot}.mp3`))
-          || (await this._tryDecodeUrl(`assets/audio/voices/${slot}.wav`));
+    // The manifest is authoritative. Existing projects with no voice/SFX
+    // banks never request missing files; all prior procedural foley and
+    // spatial fallbacks remain exactly as before.
+    const declaredVoices = this.sampleManifest.voices || {};
+    for (const profile of Object.keys(VOICE_SLOTS)) {
+      const paths = declaredVoices[profile];
+      if (!Array.isArray(paths)) continue;
+      for (const path of paths.filter(isLocalAudioPath).slice(0, VOICE_SLOTS[profile].length)) {
+        const buf = await this._tryDecodeUrl(path);
         if (buf) this.voiceBuffers[profile].push(buf);
       }
     }
 
-    // Load optional real recorded horror SFX (assets/audio/sfx/<key>.mp3 or .wav)
+    const declaredSfx = this.sampleManifest.sfx || {};
     for (const key of OPTIONAL_SFX_KEYS) {
-      const buf = (await this._tryDecodeUrl(`assets/audio/sfx/${key}.mp3`))
-        || (await this._tryDecodeUrl(`assets/audio/sfx/${key}.wav`));
+      const path = declaredSfx[key];
+      if (!isLocalAudioPath(path)) continue;
+      const buf = await this._tryDecodeUrl(path);
       if (buf) this.sfxBuffers[key] = buf;
     }
   }

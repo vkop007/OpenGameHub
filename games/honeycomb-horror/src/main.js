@@ -18,11 +18,12 @@ import {
   HEX_RADIUS, ENTRANCE_KEY, EXIT_KEY, ENTRY_DOOR_DIR, EXIT_DOOR_DIR,
   buildMazeGraph, buildMaze3D, resolvePlayerCollisions, findRoomAt, getDoorWorldFrame,
   setDoorImmediate, updateDoors
-} from './maze.js?v=25';
-import { HorrorAudio } from './audio.js?v=23';
+} from './maze.js?v=26';
+import { HorrorAudio } from './audio.js?v=24';
 import { WaterBoundarySystem } from './water.js?v=24';
 import { HorrorCharacterAI } from './monster.js?v=26';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=13';
+import { createDoorVisibility, binInstanceTransforms } from './visibility.js?v=2';
 
 if (location.protocol === 'file:') {
   document.getElementById('file-warning').style.display = 'flex';
@@ -34,6 +35,7 @@ const inspectId = params.get('inspect');
 const inspectCam = params.get('cam') || '34';
 const initialView = params.get('view') ? parseInt(params.get('view'), 10) : null;
 const cleanMode = params.get('clean') === '1';
+const benchmarkMode = params.get('bench') === '1';
 
 if (cleanMode || inspectId || initialView) {
   document.getElementById('overlay').style.display = 'none';
@@ -64,7 +66,7 @@ const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x010204);
 scene.fog = new THREE.FogExp2(0x010204, 0.048);
 
-const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 260);
+const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.08, 80);
 scene.add(camera);
 
 const composer = new EffectComposer(renderer);
@@ -228,7 +230,7 @@ function mulberry32(seed) {
 }
 
 async function init() {
-  const manifestRes = await fetch('assets/manifest.json?v=22');
+  const manifestRes = await fetch('assets/manifest.json?v=23');
   const manifest = await manifestRes.json();
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -342,6 +344,7 @@ async function init() {
     doorFrame: doorFrameMat
   }, woodenDoorGltf);
   scene.add(mazeGroup);
+  const queryDoorVisibility = createDoorVisibility(mazeGraph, doors, (x,z)=>findRoomAt(x,z,mazeGraph), HEX_RADIUS);
 
   const entranceRoom = mazeGraph.rooms.get(ENTRANCE_KEY);
   const exitRoom = mazeGraph.rooms.get(EXIT_KEY);
@@ -563,25 +566,15 @@ async function init() {
     treeColliders.push({ x, z, r: 0.45 * scale });
   }
 
-  firModel.updateMatrixWorld(true);
-  const firRootInv = firModel.matrixWorld.clone().invert();
-  firModel.traverse((child) => {
-    if (!child.isMesh) return;
-    const localMat = firRootInv.clone().multiply(child.matrixWorld);
-    const geo = child.geometry.clone();
-    geo.applyMatrix4(localMat);
-    const inst = new THREE.InstancedMesh(geo, child.material, treeMatrices.length);
-    inst.castShadow = false;
-    inst.receiveShadow = true;
-    for (let i = 0; i < treeMatrices.length; i++) inst.setMatrixAt(i, treeMatrices[i]);
-    inst.instanceMatrix.needsUpdate = true;
-    inst.updateMatrix();
-    inst.matrixAutoUpdate = false;
-    scene.add(inst);
-  });
-
+  // Real forest/boulder/trunk models are much higher polygon than the
+  // maze structure. Group by cell so their conservative per-batch bounding
+  // volumes let WebGLRenderer cull whole off-screen patches, rather than
+  // always submitting the aggregate forest. All transforms and colliders
+  // stay unchanged.
+  const PROP_CELL_SIZE = 32;
   function scatterInstanced(model, transforms, castShadows = false) {
     if (!transforms.length) return;
+    const batches=binInstanceTransforms(transforms, PROP_CELL_SIZE);
     model.updateMatrixWorld(true);
     const rootInv = model.matrixWorld.clone().invert();
     model.traverse((child) => {
@@ -589,16 +582,21 @@ async function init() {
       const localMat = rootInv.clone().multiply(child.matrixWorld);
       const geo = child.geometry.clone();
       geo.applyMatrix4(localMat);
-      const inst = new THREE.InstancedMesh(geo, child.material, transforms.length);
-      inst.castShadow = castShadows;
-      inst.receiveShadow = true;
-      for (let i = 0; i < transforms.length; i++) inst.setMatrixAt(i, transforms[i]);
-      inst.instanceMatrix.needsUpdate = true;
-      inst.updateMatrix();
-      inst.matrixAutoUpdate = false;
-      scene.add(inst);
+      for (const batch of batches) {
+        const inst = new THREE.InstancedMesh(geo, child.material, batch.length);
+        inst.castShadow = castShadows;
+        inst.receiveShadow = true;
+        for (let i = 0; i < batch.length; i++) inst.setMatrixAt(i, batch[i]);
+        inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingSphere();
+        inst.computeBoundingBox();
+        inst.updateMatrix();
+        inst.matrixAutoUpdate = false;
+        scene.add(inst);
+      }
     });
   }
+  scatterInstanced(firModel, treeMatrices, false);
 
   // Framing boulders along the outer shoreline (dry land only)
   const boulderMats = [];
@@ -700,7 +698,7 @@ async function init() {
   let flashlightOn = true;
 
   // Player state
-  const audio = new HorrorAudio();
+  const audio = new HorrorAudio(manifest.audio);
   const player = {
     pos: spawnPos.clone(),
     yaw: spawnYaw,
@@ -738,6 +736,13 @@ async function init() {
 
   function setPresetView(v) {
     activePresetView = v;
+    const aerial = v === 4;
+    camera.far = aerial ? 260 : 80;
+    camera.updateProjectionMatrix();
+    scene.fog.density = aerial ? 0.0035 : 0.048;
+    moonLight.intensity = aerial ? 1.75 : 0;
+    hemiLight.intensity = aerial ? 0.8 : 0.025;
+    scene.environmentIntensity = aerial ? 0.65 : 0.03;
     if (!v) {
       applyPlayerCamera();
       return;
@@ -771,9 +776,6 @@ async function init() {
     } else if (v === 4) {
       // High aerial overview showing the honeycomb maze surrounded by continuous water & only 2 land causeways
       torchGroup.visible = false;
-      scene.fog.density = 0.0035;
-      moonLight.intensity = 1.75;
-      hemiLight.intensity = 0.8;
       camera.position.set(-10, 118, 86);
       camera.lookAt(-10, 0, 4);
     } else if (v === 5) {
@@ -790,14 +792,7 @@ async function init() {
       camera.position.copy(camPos);
       camera.lookAt(lookPt);
     }
-    if (v !== 4) {
-      scene.fog.density = 0.048;
-      moonLight.intensity = 0.0;
-      hemiLight.intensity = 0.025;
-      scene.environmentIntensity = 0.03;
-    } else {
-      scene.environmentIntensity = 0.65;
-    }
+
   }
 
   const raycaster = new THREE.Raycaster();
@@ -1050,11 +1045,13 @@ async function init() {
     const elapsed = clock.elapsedTime;
 
     const isAerialView = activePresetView === 4;
-    updateDoors(doors, dt, audio, camera.position, isAerialView);
+    const visibilityQuery = queryDoorVisibility(camera.position, isAerialView);
+    updateDoors(doors, dt, audio, camera.position, isAerialView, visibilityQuery);
 
     entranceGlow.intensity = 1.6 + Math.sin(elapsed * 7.3) * 0.25 + Math.sin(elapsed * 19.1) * 0.15;
     const flicker = flashlightOn ? (1.0 - (Math.sin(elapsed * 37) > 0.985 ? 0.26 : 0)) : 0;
     spotMain.intensity = 195 * flicker;
+    spotMain.castShadow = flashlightOn && !isAerialView;
     spotSpill.intensity = 18 * flicker;
     nearFill.intensity = 1.35 * flicker;
     torchLens.material.color.setHex(flashlightOn ? 0xfff3d1 : 0x1e293b);
@@ -1284,8 +1281,22 @@ async function init() {
     }
 
     renderer.info.reset();
+    const frameStart = benchmarkMode ? performance.now() : 0;
     if (postFxEnabled) composer.render();
     else renderer.render(scene, camera);
+    if (benchmarkMode) {
+      const samples = (window.__BENCH_SAMPLES ||= []);
+      samples.push({
+        ms:performance.now()-frameStart,
+        calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
+        points:renderer.info.render.points, geometries:renderer.info.memory.geometries,
+        textures:renderer.info.memory.textures, t:performance.now(),
+        visibleDoors:doors.filter(d=>d.pivot.visible).length,
+        visibleRooms:visibilityQuery.disabled?mazeGraph.rooms.size:visibilityQuery.visible.size,
+        cameraFar:camera.far, fogDensity:scene.fog?.density, flashlightShadow:spotMain.castShadow
+      });
+      if(samples.length>80) samples.shift();
+    }
 
     fpsFrames++;
     fpsAccum += dt;
@@ -1301,7 +1312,11 @@ async function init() {
     }
   }
 
-  // Pre-compile all WebGL shaders & upload textures once on startup so mid-game never hitches
+  // Apply the same conservative visible-room query before the expensive
+  // initial compile and first render; do not submit every door at spawn.
+  const initialVisibility = queryDoorVisibility(camera.position, activePresetView === 4);
+  updateDoors(doors, 0, null, camera.position, activePresetView === 4, initialVisibility);
+  // Warm the actual visible materials and shaders before the first frame.
   renderer.compile(scene, camera);
   renderer.info.reset();
   if (postFxEnabled) composer.render();
