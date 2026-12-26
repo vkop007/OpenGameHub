@@ -48,6 +48,7 @@ import {
 } from "./course";
 import { LevelDef } from "./levels";
 import { sfx } from "./audio";
+import { SurfaceBroadphase } from "./surfaceBroadphase.ts";
 
 export interface Ball {
   mesh: THREE.Group;
@@ -147,6 +148,7 @@ interface Plan {
 export class RaceSim {
   level: LevelDef;
   course: Course;
+  private groundIndex!:SurfaceBroadphase;
   racers: Racer[] = [];
   player!: Racer;
   time = 0;
@@ -178,6 +180,7 @@ export class RaceSim {
 
   reset() {
     const course = this.course;
+    this.groundIndex=new SurfaceBroadphase(course.surfaces,course.movers);
     this.time = 0;
     this.phase = "countdown";
     this.countdown = 3.0;
@@ -858,7 +861,7 @@ export class RaceSim {
   private resolveGround(r: Racer, prevY: number) {
     let best: Surface | null = null;
     let bestTop = -Infinity;
-    for (const s of this.course.surfaces) {
+    for (const s of this.groundIndex.candidates(r.pos.z,RACER_RADIUS * 0.45)) {
       if (!s.active) continue;
       if (!surfaceContains(s, r.pos.x, r.pos.z, RACER_RADIUS * 0.45)) continue;
       const top = surfaceTop(s, r.pos.z);
@@ -1564,7 +1567,7 @@ export class RaceSim {
   /** True if there is standable ground ~dist ahead of (x, z) at height y. */
   private groundAhead(x: number, z: number, y: number, dist = 2.0) {
     const pz = z - dist;
-    for (const s of this.course.surfaces) {
+    for (const s of this.groundIndex.candidates(pz,0.1)) {
       if (!s.active) continue;
       if (!surfaceContains(s, x, pz, 0.1)) continue;
       const top = surfaceTop(s, pz);
