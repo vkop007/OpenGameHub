@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {roadMaterial} from '../src/world-materials.js';
+const maps=Object.fromEntries(['snow_02','snow_05','asphalt_snow'].map(k=>[k,{map:new THREE.Texture(),normalMap:new THREE.Texture(),roughnessMap:new THREE.Texture()}]));
+const weather={wetness:{value:.7},ice:{value:.58},powder:{value:0},strength:{value:1},hazard:{value:new THREE.Vector2(3,4)}};
+const shader=(mat)=>{const sh={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};mat.onBeforeCompile(sh);return sh;};
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t);};
+test('actual authored road and bank UV assumptions cannot silently change',()=>{
+ const source=fs.readFileSync(new URL('../src/world.js',import.meta.url),'utf8');
+ assert.match(source,/const ROAD_HALF = 7\.3;/);
+ assert.match(source,/ribbon\(road, \[-ROAD_HALF, -5\.2, -2, 0, 2, 5\.2, ROAD_HALF\], 0\.12, null, roadMat, 13\)/);
+ assert.match(source,/\[7\.2, 8\.05, 9\.35, 11\.5\]\.map/);
+ assert.match(source,/pbr\(maps,"snow_02","#ffffff",1,2,/);
+ assert.match(source,/shades, bankMat, 10\)/);
+ for(const side of [-1,1])for(const d of [0,.1,14,125.5,2044.6]){
+  const s=side*7.2,u=(s+7.3)/14.6,v=d/13,bankU=(s+(side<0?11.5:-7.2))/4.3;
+  assert(Math.abs(bankU-(side<0?1:0))<1e-12);
+  assert(Math.abs(v*2.6-d/10*2)<1e-10);
+  assert.equal(smooth(6.35,7.2,Math.abs(s)),1);
+  for(const offset of [0,1,2,5.2,6.34])assert.equal(smooth(6.35,7.2,offset),0);
+  assert(Math.abs(u*14.6-7.3-s)<1e-12);
+ }
+});
+test('actual stock material retains same seven authored reads and original shared texture references',()=>{
+ const mat=roadMaterial(maps,weather),sh=shader(mat);
+ assert.equal(mat.map,maps.asphalt_snow.map);
+ assert.equal(mat.normalMap,maps.asphalt_snow.normalMap);
+ assert.equal(mat.roughnessMap,maps.asphalt_snow.roughnessMap);
+ assert.equal(sh.uniforms.frostCleanShoulder.value,maps.snow_02.map);
+ assert.equal(sh.uniforms.frostSnowRoad.value,maps.snow_05.map);
+ assert.equal(sh.uniforms.frostSnowRoadNormal.value,maps.snow_05.normalMap);
+ assert.equal(sh.uniforms.frostSnowRoadRough.value,maps.snow_05.roughnessMap);
+ assert.equal((sh.fragmentShader.match(/\btexture2D\s*\(/g)||[]).length,7);
+ assert.equal((sh.fragmentShader.match(/texture2D\(frostCleanShoulder/g)||[]).length,1);
+ assert.equal(sh.uniforms.frostRoadWetness,weather.wetness);
+ assert.equal(sh.uniforms.frostRoadIce,weather.ice);
+ assert.equal(sh.uniforms.frostRoadPowder,weather.powder);
+ assert.equal(sh.uniforms.frostRoadEffects,weather.strength);
+ assert.equal(sh.uniforms.frostIceRange,weather.hazard);
+ assert.match(sh.fragmentShader,/frostEdgeJoin=smoothstep\(6\.35,7\.2,abs\(frostOffset\)\)\*frostShoulderStrength/);
+ assert.match(sh.fragmentShader,/roughnessFactor=mix\(roughnessFactor,\.80236,frostEdgeJoin\)/);
+ assert.match(sh.fragmentShader,/metalnessFactor=mix\(metalnessFactor,0\.,frostEdgeJoin\)/);
+ assert.equal(sh.uniforms.frostShoulderStrength.value,1);
+ mat.userData.shoulderStrength.value=0;
+ assert.equal(sh.uniforms.frostShoulderStrength.value,0);
+ assert.equal(mat.customProgramCacheKey(),'frostline-road-v2-4-shoulder-weather-film-v1');
+ assert.equal(mat.color.getHexString(),'c4c6c4');
+ assert.equal(mat.metalness,.025);assert.equal(mat.normalScale.x,.73);
+});

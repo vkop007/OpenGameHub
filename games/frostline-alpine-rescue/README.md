@@ -76,3 +76,7 @@ The stranded crew pickup now features a properly scaled, offline CC0 snowmobile 
 ### Road-follow route guidance
 
 The driving HUD now guides toward a short look-ahead point on the actual curving road, rather than straight across terrain to a distant checkpoint. The true objective distance and original mission stop eligibility are unchanged. Compact views retain the visible route cue inline with the objective. Off-route, passed marker and in-zone directions explicitly reflect the original road and mission state.
+
+### Roadside snow material transition
+
+The existing CC0 snow material now follows the original plow bank texture phase at the road edge, using the same original texture read. A subtle smooth transition restores clean undriven snow beside the dark packed road without moving the road, changing traction or adding geometry or textures.
