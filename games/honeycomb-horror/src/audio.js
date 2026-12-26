@@ -689,7 +689,7 @@ export class HorrorAudio {
   // PLAYER & ENVIRONMENT INTERACTION SFX
   // =========================================================================
 
-  playFootstep(insideMaze, sprinting) {
+  playFootstep(insideMaze, sprinting, crouching=false) {
     if (!this.started || !this.ctx || !this.pinkNoiseBuffer) return;
     const now = this.ctx.currentTime;
     const src = this.ctx.createBufferSource();
@@ -698,7 +698,7 @@ export class HorrorAudio {
     filter.type = insideMaze ? 'lowpass' : 'bandpass';
     filter.frequency.value = insideMaze ? (230 + Math.random() * 85) : (720 + Math.random() * 260);
     const gain = this.ctx.createGain();
-    const vol = (sprinting ? 0.21 : 0.11) * (0.85 + Math.random() * 0.3);
+    const vol = (crouching ? .045 : sprinting ? .21 : .11) * (0.85 + Math.random() * 0.3);
     gain.gain.setValueAtTime(vol, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + (insideMaze ? 0.13 : 0.10));
     src.connect(filter);

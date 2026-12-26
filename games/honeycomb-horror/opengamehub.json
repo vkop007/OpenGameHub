@@ -1,7 +1,7 @@
 {
   "name": "Honeycomb Horror",
-  "description": "Explore a water-locked 41-room industrial horror maze, use your flashlight and quiet movement to evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
-  "version": "1.0.3",
+  "description": "Explore a damp, water-locked 41-room industrial horror maze. Crouch and creep quietly or sprint when hunted, use your flashlight, and find the western exit before monsters or flooded passages claim you.",
+  "version": "1.0.4",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",
@@ -20,6 +20,7 @@
     "WASD to move",
     "Mouse to look",
     "Shift to sprint (loud footsteps)",
+    "C toggle crouch / quiet creep",
     "E or Click to open doors",
     "F flashlight",
     "M map",

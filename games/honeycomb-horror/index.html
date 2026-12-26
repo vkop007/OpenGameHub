@@ -53,6 +53,8 @@
     #interact-prompt.water-outlet { border-color:#b45309; background:rgba(38,21,12,.9); color:#fde68a; }
     #hud-noise { color:#cbd5e1; font-weight:600; }
     #hud-noise.loud { color:#fbbf24; }
+    #hud-stance { color:#cbd5e1;font-weight:600; }
+    #hud-stance.quiet { color:#8fc9b0; }
     #hud {
       position: fixed; top: 16px; left: 16px; z-index: 10;
       display: flex; flex-direction: column; gap: 6px;
@@ -93,11 +95,11 @@
     }
 
     #minimap-wrap {
-      position: fixed; bottom: 16px; right: 16px; z-index: 12;
+      position: fixed; bottom: 62px; right: 16px; z-index: 12;
       background: rgba(4, 7, 12, 0.85); border: 1px solid rgba(148, 163, 184, 0.28);
       border-radius: 10px; padding: 8px; display: none;
     }
-    #minimap-canvas { display: block; width: 220px; height: 150px; }
+    #minimap-canvas { position: static; inset: auto; display: block; width: 220px; height: 150px; }
 
     #overlay {
       position: fixed; inset: 0; z-index: 30;
@@ -128,6 +130,29 @@
     #file-warning {
       position: fixed; inset: 0; z-index: 100; background: #090d14;
       display: none; align-items: center; justify-content: center; text-align: center; padding: 24px;
+    }
+
+    /* Short embedded 16:9 game frames still need usable briefing and controls. */
+    @media (max-height: 380px), (max-width: 520px) {
+      #hud { top: 7px; left: 7px; max-width: calc(100vw - 14px); }
+      .hud-card { padding: 5px 8px; font-size: 10.5px; line-height: 1.32; max-width: 264px; }
+      .hud-title { font-size: 11px; }
+      .hud-muted { font-size: 10px; }
+      #controls-hint { left: 7px; bottom: 7px; right: 7px; padding: 5px 7px; font-size: 9px; line-height: 1.35; }
+      #controls-hint kbd { font-size: 9px; padding: 0 3px; }
+      #overlay { padding: 8px; overflow: auto; }
+      .overlay-box { max-height: calc(100dvh - 16px); box-sizing: border-box; overflow: auto; padding: 10px 14px; display:flex;flex-direction:column;align-items:center; }
+      .overlay-box h1 { font-size: 19px; margin-bottom: 5px; flex:0 0 auto; }
+      .overlay-box p { font-size: 12px; line-height: 1.35; margin-bottom: 8px; min-height:0; overflow:auto; }
+      .btn { font-size: 12px; padding: 8px 16px; flex:0 0 auto; }
+      #minimap-wrap { bottom: 52px; right: 7px; padding: 4px; }
+      #minimap-canvas { width: min(35vw, 175px); height: auto; aspect-ratio: 220 / 150; }
+      #interact-prompt { top: calc(50% + 12px); font-size: 10px; padding: 3px 7px; white-space: nowrap; }
+      #stats-box { right: 7px; top: 7px; font-size: 9px; padding: 4px 6px; }
+    }
+    @media (max-width:360px) {
+      #minimap-wrap { bottom: 56px; }
+      #minimap-canvas { width: 29vw; }
     }
   </style>
   <script type="importmap">
@@ -161,7 +186,7 @@
       <div>Zone: <span id="hud-zone" class="hud-zone">Entry Causeway (Forest)</span></div>
       <div class="hud-muted">Rooms Explored: <span id="hud-rooms">0 / 41</span> &middot; Doors Opened: <span id="hud-doors">0</span></div>
       <div class="hud-muted">Health: <span id="hud-health">100%</span> &middot; Oxygen: <span id="hud-oxygen">100%</span> &middot; Light: <span id="hud-light">ON</span></div>
-      <div class="hud-muted">Noise: <span id="hud-noise">Quiet</span></div>
+      <div class="hud-muted">Noise: <span id="hud-noise">Quiet</span> &middot; Stance: <span id="hud-stance">Standing</span></div>
     </div>
   </div>
 
@@ -173,7 +198,7 @@
   </div>
 
   <div id="controls-hint">
-    <kbd>WASD</kbd> Move &middot; <kbd>Shift</kbd> Sprint &middot; <kbd>Mouse</kbd> Look &middot;
+    <kbd>WASD</kbd> Move &middot; <kbd>Shift</kbd> Sprint &middot; <kbd>C</kbd> Creep &middot; <kbd>Mouse</kbd> Look &middot;
     <kbd>E</kbd>/<kbd>Click</kbd> Open Door &middot; <kbd>F</kbd> Flashlight &middot;
     <kbd>M</kbd> Map &middot; <kbd>1-5</kbd> Views &middot; <kbd>0</kbd> Play &middot; <kbd>P</kbd> Post-FX &middot; <kbd>`</kbd> Stats &middot; <kbd>R</kbd> Restart
   </div>
@@ -181,11 +206,11 @@
   <div id="overlay">
     <div class="overlay-box" id="overlay-content">
       <h1>Honeycomb</h1>
-      <p>You stand on the eastern forest causeway directly facing the lone <strong>Entry Door</strong> of the water-locked honeycomb maze. Every room has <strong>4 functional doors</strong>, but every other outer door opens into deep crocodile-infested water. Find the single western <strong>Exit Door</strong> to escape. Sprinting and opening doors can draw attention; stay quiet and break sight when hunted.</p>
+      <p>Enter the eastern <strong>Entry Door</strong> and find the lone western <strong>Exit Door</strong> across 41 rooms. Other outer doors open into crocodile-infested water. Sprinting and doors draw attention. Press <strong>C</strong> to crouch and creep quietly; stand again to sprint. Break sight when hunted.</p>
       <button class="btn" id="start-btn" disabled>Loading dark forest...</button>
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=29"></script>
+  <script type="module" src="./src/bootstrap.js?v=1"></script>
 </body>
 </html>

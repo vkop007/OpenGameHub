@@ -19,14 +19,17 @@ import {
   buildMazeGraph, buildMaze3D, resolvePlayerCollisions, findRoomAt, getDoorWorldFrame,
   setDoorImmediate, updateDoors
 } from './maze.js?v=27';
-import { HorrorAudio } from './audio.js?v=24';
+import { HorrorAudio } from './audio.js?v=25';
 import { WaterBoundarySystem } from './water.js?v=25';
 import { HorrorCharacterAI } from './monster.js?v=27';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
 import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} from './horror-atmosphere.js?v=2';
-import {NoiseField} from './noise-field.js?v=1';
+import {NoiseField} from './noise-field.js?v=2';
 import {createRoomDressing} from './room-dressing.js?v=1';
+import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=1';
+import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
+import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
   document.getElementById('file-warning').style.display = 'flex';
@@ -42,6 +45,7 @@ const benchmarkMode = params.get('bench') === '1';
 const atmosphereEnabled = params.get('atmosphere') !== '0';
 const exteriorPortalCulling = params.get('portalExterior') !== '0';
 const roomDressingEnabled = params.get('dressing') !== '0';
+const wetSurfacesEnabled = params.get('wet') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
 if (cleanMode || inspectId || initialView) {
@@ -58,7 +62,7 @@ window.__REPORT = {};
 window.__MAZE_STATS = null;
 window.__FALLBACKS = [];
 
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+const renderer = createWebGL2Renderer(THREE,{antialias:true,powerPreference:'high-performance'});
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -68,6 +72,10 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.info.autoReset = false;
 document.body.appendChild(renderer.domElement);
+renderer.domElement.addEventListener('webglcontextlost',event=>{
+  event.preventDefault();
+  showBootFailure(CONTEXT_RECOVERY,'Graphics interrupted');
+});
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x010204);
@@ -296,7 +304,7 @@ async function init() {
     camera.lookAt(0, ty, 0);
 
     renderer.render(scene, camera);
-    window.__READY = true;
+    reportGameReady();
     return;
   }
 
@@ -330,6 +338,18 @@ async function init() {
       roomDressingEnabled ? loadModelAsset('utility_box_01',manifest.models.utility_box_01) : Promise.resolve(null)
     ]);
 
+  // Original authored PBR textures stay intact. The causeway shares those
+  // texture objects but retains the exact prior outdoor material shading.
+  const causewayMat=wetSurfacesEnabled?floorMat.clone():floorMat;
+  const wetMode={value:wetSurfacesEnabled?1:0};
+  const wetSeepCenter={value:new THREE.Vector2()};
+  let wetMaterialCount=0;
+  if(wetSurfacesEnabled){
+    const wetTexture=createWetnessTexture(THREE);
+    if(patchWetSurface(THREE,wallMat,'wall',wetTexture,wetMode))wetMaterialCount++;
+    if(patchWetSurface(THREE,floorMat,'floor',wetTexture,wetMode,wetSeepCenter))wetMaterialCount++;
+  }
+
   const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.96, metalness: 0.1 });
   const doorFrameMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.55, metalness: 0.78 });
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.9, metalness: 0.1 });
@@ -356,6 +376,7 @@ async function init() {
   const queryDoorVisibility = createDoorVisibility(mazeGraph, doors, (x,z)=>findRoomAt(x,z,mazeGraph), HEX_RADIUS);
 
   const entranceRoom = mazeGraph.rooms.get(ENTRANCE_KEY);
+  wetSeepCenter.value.set(entranceRoom.center.x-.20,entranceRoom.center.z+1.70);
   const exitRoom = mazeGraph.rooms.get(EXIT_KEY);
   const centerHub = mazeGraph.rooms.get('6,2');
 
@@ -375,7 +396,7 @@ async function init() {
     scene,
     entryFrame,
     exitFrame,
-    { forestGround: forestMat, causeway: floorMat, curb: curbMat },
+    { forestGround: forestMat, causeway: causewayMat, curb: curbMat },
     (x, z) => !!findRoomAt(x, z, mazeGraph),
     crocodileGltf
   );
@@ -794,8 +815,10 @@ async function init() {
     yaw: spawnYaw,
     pitch: spawnPitch,
     radius: 0.42,
-    speed: 4.4,
-    sprintSpeed: 6.8,
+    speed: STANCE.walk.speed,
+    sprintSpeed: STANCE.sprint.speed,
+    crouching: false,
+    stance: 'walk',
     bobPhase: 0,
     stepTimer: 0,
     doorsOpenedCount: 0,
@@ -896,7 +919,7 @@ async function init() {
   function emitPlayerNoise(kind,position=player.pos){
     const room=findRoomAt(player.pos.x,player.pos.z,mazeGraph);
     if(room)noiseField.emit(kind,position,room.key);
-    const labels={walk:'Footsteps',sprint:'Sprint — loud',door:'Door sound',splash:'Water splash'};
+    const labels={walk:'Footsteps',crouch:'Creep — quiet',sprint:'Sprint — loud',door:'Door sound',splash:'Water splash'};
     noiseLabel=labels[kind]||'Quiet';
     lastNoiseUntil=performance.now()+850;
   }
@@ -1021,6 +1044,7 @@ async function init() {
     player.health = 100;
     player.oxygen = 100;
     player.wasInWater = false;
+    player.crouching = false;player.stance='walk';player.bobPhase=0;player.stepTimer=0;
     player.dead = false;
     player.won = false;
     player.shakeTime = 0;
@@ -1036,6 +1060,12 @@ async function init() {
     }
     aiDirector.reset();
     noiseLabel='Quiet'; lastNoiseUntil=0;
+    // Reset the visible status immediately, independent of the next GPU
+    // frame (which may be delayed on constrained browsers).
+    if(hudNoise){hudNoise.textContent='Quiet';hudNoise.classList.remove('loud');}
+    if(hudStance){hudStance.textContent='Standing';hudStance.classList.remove('quiet');}
+    if(hudRooms)hudRooms.textContent='0 / 41';
+    if(hudDoors)hudDoors.textContent='0';
     setPresetView(null);
   }
 
@@ -1045,7 +1075,7 @@ async function init() {
     keys[e.code] = true;
     // Held movement keys are intentionally continuous; discrete toggles
     // must not retrigger a door, flashlight or diagnostic view per OS repeat.
-    if (e.repeat && /^(KeyE|KeyF|KeyM|KeyP|KeyR|Digit[0-5]|Backquote)$/.test(e.code)) return;
+    if (e.repeat && /^(KeyE|KeyF|KeyM|KeyP|KeyR|KeyC|Digit[0-5]|Backquote)$/.test(e.code)) return;
     if (e.code === 'KeyE') {
       audio.init();
       toggleDoor(targetedDoor);
@@ -1054,6 +1084,13 @@ async function init() {
       flashlightOn = !flashlightOn;
       audio.playFlashlightClick();
       document.getElementById('hud-light').textContent = flashlightOn ? 'ON' : 'OFF';
+    } else if(e.code==='KeyC') {
+      // Explicit toggle; never auto-hide from vision or make water silent.
+      if(!activePresetView&&overlay.style.display==='none'&&!player.dead&&!player.won&&!player.wasInWater){
+        player.crouching=!player.crouching;
+        player.stance=player.crouching?'crouch':'walk';
+        if(hudStance){hudStance.textContent=player.crouching?'Crouched':'Standing';hudStance.classList.toggle('quiet',player.crouching);}
+      }
     } else if (e.code === 'KeyM') {
       showMinimap = !showMinimap;
       minimapWrap.style.display = showMinimap ? 'block' : 'none';
@@ -1140,6 +1177,7 @@ async function init() {
   const hudRooms = document.getElementById('hud-rooms');
   const hudDoors = document.getElementById('hud-doors');
   const hudNoise = document.getElementById('hud-noise');
+  const hudStance=document.getElementById('hud-stance');
 
   const clock = new THREE.Clock();
   let fpsFrames = 0, fpsAccum = 0, currentFps = 60;
@@ -1159,6 +1197,7 @@ async function init() {
   }
 
   function animate() {
+    if(window.__BOOT_FAILED)return;
     requestAnimationFrame(animate);
     const dt = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
@@ -1277,10 +1316,12 @@ async function init() {
       if (keys['KeyD'] || keys['ArrowRight']) moveR += 1;
       if (keys['KeyA'] || keys['ArrowLeft']) moveR -= 1;
 
-      const sprinting = !!(keys['ShiftLeft'] || keys['ShiftRight']);
-      const waterSlow = waterState.inWater ? 0.38 : 1.0;
-      const curSpeed = (sprinting ? player.sprintSpeed : player.speed) * waterSlow;
       const moving = moveF !== 0 || moveR !== 0;
+      const sprintHeld = moving&&!!(keys['ShiftLeft'] || keys['ShiftRight']);
+      if(waterState.inWater)player.crouching=false;
+      const locomotion=resolveLocomotion(player.crouching,sprintHeld,waterState.inWater);
+      player.stance=locomotion.stance;
+      const curSpeed=locomotion.speed;
 
       if (moving) {
         const len = Math.hypot(moveF, moveR);
@@ -1312,27 +1353,28 @@ async function init() {
         player.pos.x = Math.max(-135, Math.min(115, player.pos.x));
         player.pos.z = Math.max(-95, Math.min(100, player.pos.z));
 
-        player.bobPhase += dt * (sprinting ? 12.5 : 8.5) * (waterState.inWater ? 0.6 : 1.0);
+        player.bobPhase += dt * locomotion.bobRate;
         player.stepTimer -= dt;
         if (player.stepTimer <= 0) {
-          player.stepTimer = (sprinting ? 0.34 : 0.48) / (waterState.inWater ? 0.65 : 1.0);
+          player.stepTimer = locomotion.step;
           if (waterState.inWater) { audio.playWaterSplash(false); emitPlayerNoise('splash'); }
           else {
             const inside=!!findRoomAt(player.pos.x, player.pos.z, mazeGraph);
-            audio.playFootstep(inside, sprinting);
-            emitPlayerNoise(sprinting?'sprint':'walk');
+            audio.playFootstep(inside,locomotion.sprinting,locomotion.crouching);
+            emitPlayerNoise(locomotion.noise);
           }
         }
       } else {
         player.bobPhase += dt * 1.6;
       }
 
-      const targetEyeY = waterState.inWater ? 0.44 : 1.7;
-      const bobAmt = waterState.inWater ? 0.075 : (moving ? 0.045 : 0.008);
+      const targetEyeY=locomotion.eye;
+      const bobAmt=waterState.inWater?locomotion.bob:(moving?locomotion.bob:(locomotion.crouching?.006:.008));
       player.pos.y += (targetEyeY + Math.sin(player.bobPhase) * bobAmt - player.pos.y) * Math.min(1, dt * 8);
 
-      torchGroup.position.x = 0.28 + Math.cos(player.bobPhase * 0.5) * (moving ? 0.015 : 0.003);
-      torchGroup.position.y = -0.26 + Math.abs(Math.sin(player.bobPhase * 0.5)) * (moving ? 0.018 : 0.004);
+      const handSway=locomotion.crouching?.60:1;
+      torchGroup.position.x = 0.28 + Math.cos(player.bobPhase * 0.5) * (moving ? 0.015*handSway : 0.003);
+      torchGroup.position.y = -0.26 + Math.abs(Math.sin(player.bobPhase * 0.5)) * (moving ? 0.018*handSway : 0.004);
 
       applyPlayerCamera();
       if (player.shakeTime > 0) {
@@ -1395,9 +1437,12 @@ async function init() {
       if(performance.now()>lastNoiseUntil)noiseLabel='Quiet';
       if(hudNoise && hudNoise.textContent!==noiseLabel){
         hudNoise.textContent=noiseLabel;
-        hudNoise.classList.toggle('loud',noiseLabel!=='Quiet'&&noiseLabel!=='Footsteps');
+        hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet'].includes(noiseLabel));
       }
 
+      if(hudStance&&hudStance.textContent!==locomotion.label){
+        hudStance.textContent=locomotion.label;hudStance.classList.toggle('quiet',locomotion.crouching);
+      }
       targetedDoor = findTargetedDoor();
       if (targetedDoor && !cleanMode) {
         crosshair.classList.add('active');
@@ -1424,6 +1469,7 @@ async function init() {
     // Query with the final post-movement camera and current doors, not the
     // previous frame's seam position. Exterior rendering never drives physics.
     syncExteriorRender(isAerialView);
+    wetMode.value=wetSurfacesEnabled&&!isAerialView?1:0;
     syncAtmosphere(flicker);
     renderer.info.reset();
     const frameStart = benchmarkMode ? performance.now() : 0;
@@ -1441,7 +1487,8 @@ async function init() {
         cameraFar:camera.far, fogDensity:scene.fog?.density, flashlightShadow:spotMain.castShadow,
         atmosphere:atmosphere.honeyMode.value, atmosphereMaterials:atmosphereMaterials.size, cookie:!!spotMain.map, noise:noiseLabel,
         exteriorRendered, outdoorBatches:exteriorProps.children.length, crocsRendered:waterSys.crocodiles.filter(c=>c.root.visible).length,
-        dressing:roomDressingEnabled,dressingRooms:roomDressing?.groups.filter(x=>x.group.visible).length||0
+        dressing:roomDressingEnabled,dressingRooms:roomDressing?.groups.filter(x=>x.group.visible).length||0,
+        wetness:wetMode.value,wetMaterials:wetMaterialCount,stance:player.stance,eyeY:player.pos.y
       });
       if(samples.length>80) samples.shift();
     }
@@ -1463,22 +1510,21 @@ async function init() {
   // Apply the same conservative visible-room query before the expensive
   // initial compile and first render; do not submit every door at spawn.
   syncExteriorRender(activePresetView === 4);
+  wetMode.value=wetSurfacesEnabled&&activePresetView!==4?1:0;
   syncAtmosphere(1);
   const initialVisibility = queryDoorVisibility(camera.position, activePresetView === 4);
   updateDoors(doors, 0, null, camera.position, activePresetView === 4, initialVisibility);
+  if(window.__BOOT_FAILED)return;
   // Warm the actual visible materials and shaders before the first frame.
   renderer.compile(scene, camera);
   renderer.info.reset();
   if (postFxEnabled) composer.render();
   else renderer.render(scene, camera);
-  window.__READY = true;
+  reportGameReady();
   animate();
 }
 
-init().catch((err) => {
-  console.error('Fatal init error:', err);
-  const box = document.getElementById('overlay-content');
-  if (box) {
-    box.innerHTML = `<h1 style="color:#f87171;">Load Error</h1><p>${String(err?.message || err)}</p>`;
-  }
+init().catch((err)=>{
+  console.warn('Honeycomb initialization failed:',err);
+  showBootFailure(LOAD_RECOVERY);
 });
