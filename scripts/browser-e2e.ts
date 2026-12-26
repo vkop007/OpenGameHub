@@ -111,6 +111,8 @@ async function runBrowserE2EVerification() {
     assert.ok(decodeHtml(detailHtml).includes(g.name), `Detail page missing game title ${g.name}`);
     assert.ok(!detailHtml.includes('data-testid="game-iframe"'), `Detail page must not eagerly mount the game iframe for ${g.id}`);
     assert.ok(detailHtml.includes('data-testid="player-start-button"'), `Detail page missing play action for ${g.id}`);
+    assert.ok(detailHtml.includes("Published bundle"), `Detail page must label total bundle size truthfully for ${g.id}`);
+    assert.ok(!detailHtml.includes("Download size"), `Published bundle must not be called initial download for ${g.id}`);
     assert.ok(detailHtml.includes(`data-game-src="${g.playUrl}"`), `Player destination for ${g.id} must point to ${g.playUrl}`);
     assert.ok(detailHtml.includes('data-testid="player-restart-button"'), "Player missing restart control");
     assert.ok(detailHtml.includes('data-testid="player-fullscreen-button"'), "Player missing fullscreen control");

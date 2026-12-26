@@ -79,7 +79,7 @@ export function GameCard({ game }: { game: PublishedGameEntry }) {
               <p className="truncate text-muted" title={`Created by @${game.author}`}>
                 @{game.author}
               </p>
-              <p className="text-subtle">{formatBundleSize(game.bundleSizeBytes)} game size</p>
+              <p className="text-subtle" title="Total published bundle, not initial download">{formatBundleSize(game.bundleSizeBytes)} bundle</p>
             </div>
 
             <Link
