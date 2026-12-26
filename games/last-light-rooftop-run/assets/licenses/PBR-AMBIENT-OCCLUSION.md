@@ -27,3 +27,7 @@ indices and colliders are unchanged. No extra source media or runtime
 dependency bundled. AO modulation applies to indirect light only in the
 standard shader; not real-time SSAO, ray-traced GI, or baked geometry change.
 Adds a standard material AO sample on the selected opaque materials.
+
+Version 1.7 follow-up: [LOSSLESS-SOURCE-MATERIALS.md](LOSSLESS-SOURCE-MATERIALS.md)
+documents the later source RGB/ARM refinement; this note describes the
+previous version and its originally verified inputs.
