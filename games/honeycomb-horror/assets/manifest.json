@@ -58,6 +58,18 @@
       "license": "CC0"
     }
   },
+  "pierDeck": {
+    "maps": {
+      "map": "assets/textures/wood_planks_grey/wood_planks_grey_diff_1k.jpg",
+      "normalMap": "assets/textures/wood_planks_grey/wood_planks_grey_nor_gl_1k.jpg",
+      "armMap": "assets/textures/wood_planks_grey/wood_planks_grey_arm_1k.jpg"
+    },
+    "repeatMeters": 1.5,
+    "role": "exit_pier_deck",
+    "source": "https://polyhaven.com/a/wood_planks_grey",
+    "license": "CC0",
+    "creator": "Rob Tuytel"
+  },
   "models": {
     "fir_tree_opt": {
       "path": "assets/models/fir_tree_opt/fir_tree_opt.gltf",

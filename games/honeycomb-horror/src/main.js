@@ -22,7 +22,8 @@ import {
   setDoorImmediate, updateDoors
 } from './maze.js?v=29';
 import { HorrorAudio } from './audio.js?v=26';
-import { WaterBoundarySystem } from './water.js?v=27';
+import { WaterBoundarySystem } from './water.js?v=28';
+import {loadPierDeckMaterial} from './pier-deck.js?v=1';
 import { HorrorCharacterAI } from './monster.js?v=28';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
@@ -304,7 +305,7 @@ function mulberry32(seed) {
 }
 
 async function init() {
-  const manifestRes = await fetch('assets/manifest.json?v=26');
+  const manifestRes = await fetch('assets/manifest.json?v=27');
   const manifest = await manifestRes.json();
 
   bootProgress.setPhase('lighting');
@@ -401,10 +402,11 @@ async function init() {
       manifest.models.horror_crocodile ? loadRawGltf(`${manifest.models.horror_crocodile.path}?v=22`) : Promise.resolve(null),
       roomDressingEnabled ? loadModelAsset('industrial_pipe_lamp',manifest.models.industrial_pipe_lamp) : Promise.resolve(null),
       roomDressingEnabled ? loadModelAsset('utility_box_01',manifest.models.utility_box_01) : Promise.resolve(null),
-      firstAidEnabled ? loadModelAsset('medical_box',manifest.models.medical_box) : Promise.resolve(null)
+      firstAidEnabled ? loadModelAsset('medical_box',manifest.models.medical_box) : Promise.resolve(null),
+      loadPierDeckMaterial(THREE,manifest.pierDeck,loadTexture)
     ];
   bootProgress.setPhase('assets',assetTasks.length);
-  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel, medicalBoxModel] =
+  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel, medicalBoxModel, pierDeckMat] =
     await Promise.all(assetTasks.map(task=>bootProgress.trackGroup(task)));
   bootProgress.setPhase('assembly');
   await yieldBootTask();
@@ -474,10 +476,14 @@ async function init() {
     scene,
     entryFrame,
     exitFrame,
-    { forestGround: forestMat, causeway: causewayMat, curb: curbMat },
+    { forestGround: forestMat, causeway: causewayMat, curb: curbMat, pierDeck:pierDeckMat },
     (x, z) => !!findRoomAt(x, z, mazeGraph),
     crocodileGltf
   );
+  if(benchmarkMode)window.__BENCH_PIER_DECK=()=>{
+    const deck=waterSys.exitBeaconLight.parent.children[0],m=deck.material;
+    return {selected:!!pierDeckMat&&m===pierDeckMat,vertices:deck.geometry.attributes.position.count,triangles:deck.geometry.index.count/3,maps:[m.map,m.normalMap,m.roughnessMap].map(t=>t?{width:t.image.width,height:t.image.height,colorSpace:t.colorSpace}:null),sharedArm:!!m.aoMap&&m.aoMap===m.roughnessMap};
+  };
 
   // Horror AI Director (enforces wall/door LOS, individual territories, and single-hunter chase exclusivity)
   const noiseField = new NoiseField(mazeGraph,doors);

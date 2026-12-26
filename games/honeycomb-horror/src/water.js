@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
+import {createPierDeckGeometry} from './pier-deck.js?v=1';
 
 /**
  * Scale the existing rectangular causeway deck's UVs to the same world-meter
@@ -62,7 +63,7 @@ export class WaterBoundarySystem {
     this._buildContinuousWater();
     this._buildOuterForestLandmass(materials.forestGround);
     this._buildEntryCauseway(materials.causeway, materials.curb);
-    this._buildExitPier(materials.curb);
+    this._buildExitPier(materials.curb,materials.pierDeck);
     // Record only opaque/static render meshes; never hide the group that
     // contains the exit beacon PointLight (would churn shader variants).
     // Crocodiles retain their normal simulation/animation independently.
@@ -292,7 +293,7 @@ export class WaterBoundarySystem {
   /**
    * Builds the ONLY Exit Lakeside Pier directly straight outside the Exit Door (0,2, dir 5).
    */
-  _buildExitPier(curbMat) {
+  _buildExitPier(curbMat,pierDeckMat=null) {
     const f = this.exitFrame;
     const len = this.exitPierLen;
     const width = this.exitHalfWidth * 2;
@@ -304,7 +305,8 @@ export class WaterBoundarySystem {
     const woodMat = new THREE.MeshStandardMaterial({ color: 0x2d2219, roughness: 0.92, metalness: 0.04 });
 
     // Wooden dock deck + pilings plunging into the dark lake
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 0.22, len), woodMat);
+    const deckGeometry=pierDeckMat?createPierDeckGeometry(THREE,width,.22,len):new THREE.BoxGeometry(width,.22,len);
+    const deck = new THREE.Mesh(deckGeometry,pierDeckMat||woodMat);
     deck.position.set(0, -0.07, len / 2);
     deck.receiveShadow = true;
     grp.add(deck);
