@@ -101,19 +101,9 @@ async function runBrowserE2EVerification() {
     const detailHtml = readPage(detailRoute);
     pages.set(detailRoute, detailHtml);
     assert.ok(decodeHtml(detailHtml).includes(g.name), `Detail page missing game title ${g.name}`);
-    assert.ok(detailHtml.includes('data-testid="game-iframe"'), `Detail page missing embedded game-iframe for ${g.id}`);
-    assert.ok(
-      detailHtml.includes('sandbox="allow-scripts allow-pointer-lock"'),
-      `Player iframe for ${g.id} must have strict sandbox="allow-scripts allow-pointer-lock"`
-    );
-    assert.ok(
-      !detailHtml.includes("allow-same-origin"),
-      `Player iframe for ${g.id} must NOT include allow-same-origin`
-    );
-    assert.ok(
-      detailHtml.includes(`src="${g.playUrl}"`),
-      `Player iframe for ${g.id} must point to ${g.playUrl}`
-    );
+    assert.ok(!detailHtml.includes('data-testid="game-iframe"'), `Detail page must not eagerly mount the game iframe for ${g.id}`);
+    assert.ok(detailHtml.includes('data-testid="player-start-button"'), `Detail page missing play action for ${g.id}`);
+    assert.ok(detailHtml.includes(`data-game-src="${g.playUrl}"`), `Player destination for ${g.id} must point to ${g.playUrl}`);
     assert.ok(detailHtml.includes('data-testid="player-restart-button"'), "Player missing restart control");
     assert.ok(detailHtml.includes('data-testid="player-fullscreen-button"'), "Player missing fullscreen control");
 
