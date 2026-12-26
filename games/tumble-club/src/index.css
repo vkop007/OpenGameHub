@@ -325,3 +325,29 @@ canvas {
   .tc-result-primary .tc-race-again svg {flex-shrink:0;}
   .tc-result-primary .tc-enter-hint {display:none;}
 }
+
+/* Real checkpoint index and exact course-distance ticks. This is an aid to
+   actual respawn/route orientation, not a separate score or physical hazard. */
+.tc-route-tick {position:absolute;top:0;bottom:0;width:2px;background:#123c4a8f;transform:translateX(-50%);border-radius:1px;}
+.tc-route-tick.is-cleared {background:#fff9e6;box-shadow:0 0 2px #123c4a70;}
+.tc-route-status {margin-top:.25rem;max-width:15rem;width:max-content;border-radius:.6rem;border:1px solid #ffffffa6;background:#fff6e6ed;color:#123c4a;box-shadow:0 2px 6px #123c4a20;overflow:hidden;}
+.tc-route-section {display:flex;align-items:center;gap:.45rem;padding:.14rem .5rem;line-height:1.15;white-space:nowrap;}
+.tc-route-section-name {font-size:.64rem;font-weight:900;text-transform:uppercase;letter-spacing:.08em;overflow:hidden;text-overflow:ellipsis;max-width:8rem;}
+.tc-route-count {display:flex;gap:.2rem;align-items:center;font-size:.67rem;font-weight:900;color:#148875;flex-shrink:0;font-variant-numeric:tabular-nums;}
+.tc-route-count svg {width:.75rem;height:.75rem;}
+.tc-route-next {display:flex;align-items:center;justify-content:space-between;gap:.55rem;border-top:1px solid #123c4a18;background:#e8f3ed;padding:.12rem .48rem;font-size:.63rem;font-weight:800;}
+.tc-route-next span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:10rem;}
+.tc-route-next b {white-space:nowrap;color:#157f70;font-variant-numeric:tabular-nums;}
+@media(max-height:410px) {
+  .tc-route-status {max-width:9.6rem;margin-top:.16rem;border-radius:.45rem;}
+  .tc-route-section {gap:.28rem;padding:.1rem .3rem;}
+  .tc-route-section-name {font-size:.54rem;letter-spacing:.025em;max-width:6.15rem;}
+  .tc-route-count {font-size:.58rem;gap:.13rem;}
+  .tc-route-count svg {width:.6rem;height:.6rem;}
+  .tc-route-next {gap:.25rem;padding:.08rem .3rem;font-size:.55rem;}
+  .tc-route-next span {max-width:6rem;}
+}
+@media(max-width:360px) {
+  .tc-route-status {max-width:8.15rem;}
+  .tc-route-section-name {max-width:4.75rem;}.tc-route-next span {max-width:4.8rem;}
+}

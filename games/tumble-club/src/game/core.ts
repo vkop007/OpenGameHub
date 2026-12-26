@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { RouteTelemetry } from "./routeWayfinding";
 
 /* ------------------------------------------------------------------ */
 /*  Tumble Club — shared constants, types and tiny math helpers        */
@@ -125,6 +126,7 @@ export interface HudState {
   levelId: string;
   levelName: string;
   inRedLight: boolean;
+  route?: RouteTelemetry;
 }
 
 export interface RaceResult {
