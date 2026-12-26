@@ -262,3 +262,7 @@ Pinned Tevy CC0 Snowmobile v1 LOD1: original 1,078,528-byte GLB, original embedd
 ## 2.19 — truthful road-follow HUD guidance
 
 Use actual nearest road progress and a short 22m source route lookahead; return toward actual road when off-route, guide back after overshoot, direct to existing nearby objective only when true radial and along-route distance agree; suppress arrow inside the original 14m stop zone. True objective distance, existing early C14 brake/hold, mission/scoring/physics/records untouched. No automatic control or game input change. Compact cue inline in objective data row without adding vertical height or showing hidden GPS.
+
+## 2.20 — road-to-plow-bank material continuity
+
+Exact original snow_02 source maps and existing road clean shoulder lookup; align to actual bank ribbon UV (1×2 repeat, distance/10), transition final .85m to white undriven snow at physical 7.2m join, verified Snow02 mean roughness .80236 and gentle normal amplitude/metalness fade. Original central lane, weather wetness/ice/powder computations, shader texture fetch count, source geometry, road surface/traction/mission unchanged. No extra textures/samplers/geometry. Actual native visual acceptance must compare the source material scalar0/1 at the same pose/profile; logical sampling proof is not a measured hardware performance claim.
