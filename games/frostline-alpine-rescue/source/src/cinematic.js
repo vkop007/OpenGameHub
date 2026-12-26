@@ -1,4 +1,5 @@
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import {NIGHTFALL_WEATHER} from './nightfall.js';
 
 /**
  * Frostline v2 lighting: real photographic sky surveys, HDR image-based
@@ -53,7 +54,8 @@ const WEATHER = Object.freeze({
       [188,188,187],[182,190,193],[177,190,195],[185,195,200],
       [192,201,205],[211,210,209],[206,202,198],[180,179,179],
       [174,174,175],[175,175,176],[177,177,177],[179,179,179]]
-  })
+  }),
+  nightfall:NIGHTFALL_WEATHER
 });
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -179,11 +181,12 @@ export async function createCinematic({ THREE, scene, renderer, quality = 'high'
 
   const allowHdr = !!renderer.extensions?.has('EXT_color_buffer_float');
   const software = getSoftwareRenderer(renderer);
-  const [standard, whiteout] = await Promise.all([
+  const [standard, whiteout, nightfall] = await Promise.all([
     loadSurvey(THREE, renderer, 'standard', allowHdr, software),
-    loadSurvey(THREE, renderer, 'whiteout', allowHdr, software)
+    loadSurvey(THREE, renderer, 'whiteout', allowHdr, software),
+    loadSurvey(THREE, renderer, 'nightfall', allowHdr, software)
   ]);
-  const surveys = { standard, whiteout };
+  const surveys = { standard, whiteout, nightfall };
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   // A neutral photographic filmic rolloff; definition in white snow and
   // strongly saturated rescue-orange paint without v1's chalky pastel bloom.
@@ -274,7 +277,7 @@ export async function createCinematic({ THREE, scene, renderer, quality = 'high'
     hemisphere.groundColor.setHex(weather.snowColor);
     hemisphere.intensity = selected.environment ? weather.hemiWithIbl : weather.hemiWithoutIbl;
     // Without real-time shadows keep perceptually readable forms; IBL remains.
-    if (activeQuality === 'low') hemisphere.intensity += .12;
+    if (activeQuality === 'low') hemisphere.intensity += weather.lowFill??.12;
     sun.color.setHex(weather.sunColor);
     sun.intensity = weather.sunIntensity;
     sun.shadow.intensity = weather.shadowIntensity;

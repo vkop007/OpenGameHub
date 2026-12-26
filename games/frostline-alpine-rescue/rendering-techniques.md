@@ -181,3 +181,53 @@ References:
 - [Web Audio parameter automation](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam/setTargetAtTime)
 - [Web Audio OfflineAudioContext](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext)
 - [Tevy Race Marshal, CC0](https://tevy.dev/models/race-marshal)
+
+## V2.8 Nightfall Dispatch and authentic site materials
+
+Independent from the unmerged cockpit experiment, this candidate starts
+from the verified v2.6 game and adds a third complete mission profile:
+270 s / stationary 4 s transfers / 44 km/h ice sector / intermediate cold
+grip. Existing Standard and Whiteout rules, the real route and mission
+mechanics remain unchanged.
+
+The third natural CC0 sky-only dusk photographic survey (Poly Haven
+Qwantani Dusk 1, Greg Zaal and Jarod Guest) is locally bundled as exact
+original 1K HDR and matching derived 2048×1024 display JPEG. Its actual
+FloatType source luminance peak is about 4.03, mean .801, so no concentrated
+photometric moon/sun disk overflow. This is an actual dusk sky, not a
+winter location photograph. Existing alpine terrain supplies the landscape.
+Directional horizon colors measured from 16 azimuth bins, softly matched
+sky light/directional/fog and restrained exposure maintain a real
+low-contrast dusk mood without unplayable black surfaces. Separate
+day-profile values restore exactly on selection. Native inverse-square
+headlights at the actual SUV lamp positions provide two broad road
+beams during Nightfall; the original single day beam restores exactly,
+and Medium/High use a small original 64² soft beam texture with upper
+and near-ground cutoff. Low uses native falloff, no cookie texture sample.
+The beam values are art settings, not measured vehicle photometry.
+Catalog's actual independent low-light renders exposed overly harsh
+foreground pools at a brighter initial setting; this candidate starts
+with restrained 900cd-scale lamps and further soft cutoff (actual game
+visuals still required). One reusable nearest real station lamp provides
+local warm cues with distance fade, no extra per-light shadow maps,
+no always-on extra lights on daytime profiles. Existing road markings
+and route gates remain readable; no forced unproven retroreflector shader.
+
+Site art: Exact CC0 Beam Wall 01 and Grey Roof Tiles 02 photographs from
+Rob Tuytel are local 1K PBR textures on authored station geometry.
+Mobile asset path resizes to 512 where appropriate. Six modeled thin
+irregular roof snow patches reveal believable weathered slate at wind-
+scoured eaves; source wall scale, window mullions and lamp fixtures
+provide tangible detail. Original route, terrain height, near natural
+instances and gameplay collider invariants unchanged. No claim to
+photogrammetric building geometry. Actual local asset provenance records
+in cinematic and world-assets/site.
+
+Sources:
+- https://threejs.org/docs/pages/HDRLoader.html
+- https://threejs.org/docs/pages/SpotLight.html
+- https://threejs.org/docs/pages/FogExp2.html
+- https://threejs.org/docs/pages/MeshStandardMaterial.html
+- https://polyhaven.com/a/qwantani_dusk_1_puresky
+- https://polyhaven.com/a/beam_wall_01
+- https://polyhaven.com/a/grey_roof_tiles_02

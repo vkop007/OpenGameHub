@@ -1,0 +1,52 @@
+{
+  "id": "beam_wall_01",
+  "source": "https://polyhaven.com/a/beam_wall_01",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "kind": "maps-only",
+  "files": [
+    {
+      "path": "beam_wall_01_diff_1k.jpg",
+      "bytes": 224751,
+      "md5": "cfcff8c82ea99b49a405a4fe721f1b37",
+      "sha256": "fab43f5027460a750ba82d1abc8e714f1c6eb9b55259bd6385fc233fdb12fd30",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beam_wall_01/beam_wall_01_diff_1k.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "imageFormat": "JPEG",
+      "mode": "RGB"
+    },
+    {
+      "path": "beam_wall_01_nor_gl_1k.jpg",
+      "bytes": 120019,
+      "md5": "3e736bf6f7a7c2856e726cbf4d25124d",
+      "sha256": "d11c601da2c4b1ceb79fbe4fbf10b0187d3def5c79d5018d92396407d630d5d3",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beam_wall_01/beam_wall_01_nor_gl_1k.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "imageFormat": "JPEG",
+      "mode": "RGB"
+    },
+    {
+      "path": "beam_wall_01_rough_1k.jpg",
+      "bytes": 88171,
+      "md5": "dc95aac12729309d50ab9402e5e25fb6",
+      "sha256": "079d412c9be31a5ab00e9af8c800e7db59b4885479a4dc969b1bee2fa80777cc",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beam_wall_01/beam_wall_01_rough_1k.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "imageFormat": "JPEG",
+      "mode": "L"
+    }
+  ],
+  "totalBytes": 432941
+}

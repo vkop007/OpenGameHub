@@ -4,6 +4,7 @@ import { createSnowTracks } from "./snow-tracks.js";
 import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BLEND_END} from "./measured-terrain.js";
 import {createRoadWeather,loadGeologyNormal} from "./surface-detail.js";
 import {createRescueInteraction} from "./rescue-interaction.js";
+import {createStationLighting,createRoofSnowGeometry} from "./nightfall.js";
 import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
@@ -688,9 +689,12 @@ function buildFurniture(scene, road) {
 
 // Hand-built alpine service cabins. Their warm windows and radio mast provide
 // a recognizable destination in the landscape.
-function buildStations(scene, road,maps) {
-  const foundation=pbr(maps,"facade_concrete","#a1a6a3",2,1), timber=pbr(maps,"wood_planks","#61574b",3,2), siding=pbr(maps,"wood_planks","#c4b8a0",3,2),
-    roof=pbr(maps,"corrugated_metal","#6e767a",4,2,{metalness:.22,roughness:.85}), snowRoof=pbr(maps,"snow_02","#ffffff",2,2),trim=material("#262f35",.75),
+function buildStations(scene, road,maps,siteArt=true) {
+  const hasBeam=siteArt&&!!maps.siteBeam,hasSlate=siteArt&&!!maps.siteSlate,anchors=[],stats={beam:hasBeam,slate:hasSlate,roofPatches:0,stationCount:0};
+  const foundation=pbr(maps,"facade_concrete","#a1a6a3",2,1), timber=pbr(maps,"wood_planks","#61574b",3,2), siding=hasBeam?pbr(maps,"siteBeam","#cac3b1",4,3,{normalScale:new THREE.Vector2(.78,.78)}):pbr(maps,"wood_planks","#c4b8a0",3,2),
+    shelterSiding=hasBeam?pbr(maps,"siteBeam","#b8b5a7",2.1,2,{normalScale:new THREE.Vector2(.83,.83)}):timber,
+    metalRoof=pbr(maps,"corrugated_metal","#6e767a",4,2,{metalness:.22,roughness:.85}), roof=hasSlate?pbr(maps,"siteSlate","#c6ccd2",4.2,4.5,{metalness:0,roughness:1,normalScale:new THREE.Vector2(.71,.71)}):metalRoof,
+    snowRoof=pbr(maps,"snow_02","#ffffff",2,2),trim=material("#262f35",.75),
     glass = emissive("#ffc57b", 0.8), signGlow = emissive("#f3b259", 0.8), red = material("#9c513d", 0.63, 0.12);
   function station(idx, side, large) {
     const p = road.route[idx], f = road.frame(idx);
@@ -714,8 +718,12 @@ function buildStations(scene, road,maps) {
     for (const s of [-1, 1]) {
       let m = putBox(g, roof, s * (w / 4 + 0.48), y, 0, sx, 0.35, depth + 1.5);
       m.rotation.z = -s * angle;
-      m = putBox(g, snowRoof, s * (w / 4 + 0.48), y + 0.26, 0, sx - 0.05, 0.20, depth + 1.37);
-      m.rotation.z = -s * angle;
+      if(hasSlate){
+        m=new THREE.Mesh(createRoofSnowGeometry(sx,depth+1.37,{side:s}),snowRoof);m.name="Wind-scoured roof snow cap";m.position.set(s*(w/4+.48),y+.20,0);m.rotation.z=-s*angle;m.castShadow=true;m.receiveShadow=true;g.add(m);stats.roofPatches++;
+      }else{
+        m = putBox(g, snowRoof, s * (w / 4 + 0.48), y + 0.26, 0, sx - 0.05, 0.20, depth + 1.37);
+        m.rotation.z = -s * angle;
+      }
     }
     const gableGeo = new THREE.Shape();
     gableGeo.moveTo(-w / 2, 4.96); gableGeo.lineTo(w / 2, 4.96); gableGeo.lineTo(0, 4.96 + Math.tan(angle) * w / 2); gableGeo.closePath();
@@ -737,20 +745,21 @@ function buildStations(scene, road,maps) {
       putBox(g, glass, sideFacing * (w / 2 + 0.22), 2.9, -0.8, 0.07, 1.3, 2.3);
       putBox(g, red, sideFacing * (w / 2 + 0.20), 0.94, -0.8, 0.10, 1.4, 3.25);
     }
-    putBox(g, roof, w * 0.29, 6.7, depth * 0.15, 0.8, 2.6, 0.82);
+    putBox(g, metalRoof, w * 0.29, 6.7, depth * 0.15, 0.8, 2.6, 0.82);
     putBox(g, snowRoof, w * 0.29, 8.04, depth * 0.15, 1.05, 0.18, 1.03);
     putSign(g, large ? "FROSTLINE" : "PATROL HQ", large ? "ALPINE RESCUE STATION" : "MOUNTAIN OPERATIONS", -side * (w / 2 + 0.22), 4.48, 0, 6.5, 1.36, -side * Math.PI / 2);
     // Radio antenna at the back of the station.
     const mx = side * (w / 2 + 6.8), mz = 3.4, mastH = large ? 23 : 17;
     putBox(g, foundation, mx, 0.35, mz, 2.4, 0.7, 2.4);
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.52, mastH, 8), roof);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.52, mastH, 8), metalRoof);
     mast.position.set(mx, mastH / 2, mz); mast.castShadow = true; g.add(mast);
     for (let k = 4; k < mastH; k += 4.5) {
       putBox(g, steelMast(), mx, k, mz, 3.6 * (1 - k / mastH * 0.4), 0.15, 0.17);
       putBox(g, steelMast(), mx, k, mz, 0.17, 0.15, 3.6 * (1 - k / mastH * 0.4));
     }
     putBox(g, signGlow, mx, mastH + 0.32, mz, 0.5, 0.55, 0.5);
-    scene.add(g);
+    if(siteArt){putBox(g,trim,-side*(w/2+.19),3.99,-.8,.36,.38,.64);putBox(g,glass,-side*(w/2+.39),3.92,-.8,.15,.19,.43);}
+    scene.add(g);g.updateWorldMatrix(true,true);anchors.push({position:g.localToWorld(new THREE.Vector3(-side*(w/2+.42),3.92,-.8)),target:g.localToWorld(new THREE.Vector3(-side*(w/2+4.1),.16,-.75))});stats.stationCount++;
   }
   let mastMat;
   function steelMast() { return mastMat ??= material("#8b9ca4", 0.43, 0.55); }
@@ -762,13 +771,17 @@ function buildStations(scene, road,maps) {
     const side = idx % 2 === 0 ? 1 : -1, x = p.x + f.nx * side * 18.5, z = p.z + f.nz * side * 18.5;
     const g = new THREE.Group(); g.position.set(x, road.heightAt(x, z), z); g.rotation.y = f.angle;
     putBox(g, foundation, 0, 0.45, 0, 5.6, 0.9, 4.8);
-    putBox(g, timber, 0, 2.25, 0, 5.2, 3.1, 4.4);
+    putBox(g, shelterSiding, 0, 2.25, 0, 5.2, 3.1, 4.4);
     putBox(g, roof, 0, 3.93, 0, 5.9, 0.28, 5);
-    putBox(g, snowRoof, 0, 4.15, 0, 5.8, 0.16, 4.9);
-    putBox(g, glass, -side * 2.66, 2.2, 0, 0.12, 1.35, 2.3);
+    if(hasSlate){const snow=new THREE.Mesh(createRoofSnowGeometry(5.8,4.9,{side,flat:true}),snowRoof);snow.name="Wind-scoured shelter roof snow";snow.position.y=4.08;snow.castShadow=true;snow.receiveShadow=true;g.add(snow);stats.roofPatches++;}
+    else putBox(g, snowRoof, 0, 4.15, 0, 5.8, 0.16, 4.9);
+    if(siteArt)putBox(g,trim,-side*2.62,2.2,0,.18,1.56,2.51);
+    putBox(g, glass, -side * (siteArt?2.74:2.66), 2.2, 0, 0.12, 1.35, 2.3);
+    if(siteArt){putBox(g,trim,-side*2.82,2.2,0,.08,1.36,.072);putBox(g,trim,-side*2.82,2.2,0,.08,.065,2.3);putBox(g,trim,-side*2.75,3.12,1.43,.25,.28,.45);putBox(g,glass,-side*2.90,3.08,1.43,.12,.15,.29);}
     putSign(g, "SHELTER", "ROAD SERVICE", -side * 2.72, 3.42, 0, 2.5, 0.68, -side * Math.PI / 2);
-    scene.add(g);
+    scene.add(g);g.updateWorldMatrix(true,true);anchors.push({position:g.localToWorld(new THREE.Vector3(-side*2.93,3.08,1.43)),target:g.localToWorld(new THREE.Vector3(-side*6.1,.08,1.1))});stats.stationCount++;
   }
+  return {anchors,stats};
 }
 
 function buildMissionProps(scene, road, maps, premium, details, supportFactory=null, surfaceHeight=road.heightAt) {
@@ -1013,10 +1026,10 @@ function buildSnow(scene) {
   let initialized = false,activeCount=480,wind=3.8;
   geo.setDrawRange(0,activeCount);
   function setProfile(profileId){
-    const whiteout=profileId==="whiteout";
-    activeCount=whiteout?1500:480;wind=whiteout?12:3.8;
+    const whiteout=profileId==="whiteout",nightfall=profileId==="nightfall";
+    activeCount=whiteout?1500:nightfall?260:480;wind=whiteout?12:nightfall?2.5:3.8;
     geo.setDrawRange(0,activeCount);
-    mat.opacity=whiteout?.74:.54; mat.size=whiteout?.40:.27;
+    mat.opacity=whiteout?.74:nightfall?.46:.54; mat.size=whiteout?.40:nightfall?.24:.27;
   }
   const update=(dt, vehiclePos) => {
     if (!vehiclePos) return;
@@ -1073,8 +1086,8 @@ function buildHeroCliffs(scene,road,surfaceHeight,nature,lod,details){
   return groups;
 }
 
-export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true}={}) {
-  const [maps,rawPremium,measuredRelief,loadedGeology]=await Promise.all([loadWorldAssets(),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null),measuredTerrain?loadGeologyNormal():Promise.resolve(null)]);
+export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true,siteArt=true}={}) {
+  const [maps,rawPremium,measuredRelief,loadedGeology]=await Promise.all([loadWorldAssets({siteArt}),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null),measuredTerrain?loadGeologyNormal():Promise.resolve(null)]);
   // A geological derivative map belongs only to its exact measured height
   // source. Never apply it to the original procedural fallback terrain.
   const geology=measuredRelief?loadedGeology:null;if(!measuredRelief)loadedGeology?.dispose();
@@ -1094,7 +1107,7 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   const nature = buildNature(scene, road,maps,contactField,premium.boulder);
   const cliffs=buildHeroCliffs(scene,road,surfaceHeight,nature,premium.cliff,details);
   const furniture = buildFurniture(scene, road);
-  buildStations(scene, road,maps);
+  const stations=buildStations(scene, road,maps,siteArt);
   const factory=typeof supportFactory==='function'?await supportFactory():null;
   const mission = buildMissionProps(scene,road,maps,premium,details,factory,surfaceHeight);
   // Batch only groups authored by this world pass, never the concurrently
@@ -1105,6 +1118,7 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   const staticBatchStats = batchStaticScenery(scene,staticRoots,{
     excluded:[...furniture.gates.map(g=>g.group),...mission.dynamicRoots,...details.protectedRoots],tileSize:96
   });
+  const stationLight=createStationLighting(scene,stations.anchors);
   const snowUpdate = buildSnow(scene);
   const tracks=createSnowTracks(scene,{surfaceHeight,roadDistance:(x,z)=>road.nearest(x,z).distance,capacity:lowMemory?480:720});
   let graphicsQuality='medium';
@@ -1116,12 +1130,12 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
     checkpointGates: furniture.gates.map(g => g.group),
     setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);mission.setStage(index);},
     setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);mission.setStage(index+1);},
-    setMissionProfile: id=>{snowUpdate.setProfile(id);tracks.setProfile(id);roadWeather.setProfile(id);},
+    setMissionProfile: id=>{snowUpdate.setProfile(id);tracks.setProfile(id);roadWeather.setProfile(id);stationLight.setProfile(id);},
     recordTracks: tracks.record,
     resetTracks: tracks.reset,
     breakTrackTrace: tracks.breakTrace,
     setTracksEnabled: tracks.setEnabled,
-    setGraphicsQuality:(tier,cameraPosition)=>{graphicsQuality=tier;nature.setQuality(tier,cameraPosition);details.update(cameraPosition,tier);geology?.setQuality(tier);},
+    setGraphicsQuality:(tier,cameraPosition)=>{graphicsQuality=tier;nature.setQuality(tier,cameraPosition);details.update(cameraPosition,tier);geology?.setQuality(tier);stationLight.setQuality(tier);},
     setRoadWeatherEnabled:value=>roadWeather.setEnabled(value),
     setGeologyEnabled:value=>geology?.setEnabled(value),
     setSurfaceEffectsEnabled:value=>{roadWeather.setEnabled(value);geology?.setEnabled(value);},
@@ -1132,9 +1146,9 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
     rescueStats:mission.rescue.stats,
     update:(dt,vehiclePos,cameraPos=vehiclePos,interaction=null)=>{
       mission.rescue.update(dt,vehiclePos,interaction);nature.updateLod(cameraPos);details.update(cameraPos,graphicsQuality,dt);mission.rescue.afterAnimations();
-      snowUpdate.update(dt,vehiclePos);
+      snowUpdate.update(dt,vehiclePos);stationLight.update(vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},rescue:mission.rescue.stats()})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,nightStationLights:stationLight.stats(),rescue:mission.rescue.stats()})
   };
 }

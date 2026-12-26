@@ -1,0 +1,49 @@
+{
+  "id": "grey_roof_tiles_02",
+  "source": "https://polyhaven.com/a/grey_roof_tiles_02",
+  "license": "CC0 1.0",
+  "licenseURL": "https://polyhaven.com/license",
+  "authors": {
+    "Rob Tuytel": "All"
+  },
+  "kind": "maps-only",
+  "totalBytes": 1146864,
+  "files": [
+    {
+      "path": "grey_roof_tiles_02_diff_1k.jpg",
+      "bytes": 402212,
+      "md5": "1c0ba5a73f832ae3e47921f083a38163",
+      "sha256": "3f001b2f07b5b1f4f8475187ed8fde2699319b15dfcf72ea4741570679560fe7",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_diff_1k.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "grey_roof_tiles_02_nor_gl_1k.jpg",
+      "bytes": 570336,
+      "md5": "7aaab6831321d2afad5b1d86fbf6420f",
+      "sha256": "94a3f9eebe085b0df60efb34dff132caf85bc77b66c8d50c44404cdcbc5c67e7",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_nor_gl_1k.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    },
+    {
+      "path": "grey_roof_tiles_02_arm_1k.jpg",
+      "bytes": 174316,
+      "md5": "a78ca94987c1d3c73e2cad5410f7c7e3",
+      "sha256": "994f7b0a11cd0e00d1a91038511fa030c6db1b93932259778eb9ef1b6da8f374",
+      "source": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/grey_roof_tiles_02/grey_roof_tiles_02_arm_1k.jpg",
+      "dimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB"
+    }
+  ]
+}

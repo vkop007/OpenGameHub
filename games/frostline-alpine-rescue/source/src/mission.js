@@ -20,6 +20,13 @@ export const PROFILES = Object.freeze([
     grip: .83, iceGrip: .56, maxSpeed: 24, damageFactor: 1.28,
     description: 'Complete the same rescue in low visibility, with icy handling, a shorter deadline and more fragile cargo.',
     conditions: 'Whiteout · reduced grip'
+  }),
+  Object.freeze({
+    id: 'nightfall', name: 'Nightfall Dispatch', difficulty: 'Advanced',
+    limit: 270, stopSeconds: 4, speedLimit: 44, recoveryCost: 8, recoveryDamage: 5,
+    grip: .92, iceGrip: .64, maxSpeed: 25.5, damageFactor: 1.14,
+    description: 'A late dispatch takes you through the same complete rescue at fading light. Read the twin headlamps and illuminated service points, brake early on cold ice, and keep the crew and supplies safe.',
+    conditions: 'Alpine twilight · illuminated route'
   })
 ]);
 

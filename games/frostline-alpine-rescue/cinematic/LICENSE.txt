@@ -26,3 +26,14 @@ License: https://creativecommons.org/publicdomain/zero/1.0/
 
 The original 1K HDR images and converted sRGB sky photographs are included
 locally for both rendering profiles; no runtime download service is used.
+
+nightfall-environment.hdr and nightfall-sky.jpg
+  "Qwantani Dusk 1 (Pure Sky)" by Greg Zaal (photography), Jarod Guest
+  (processing), CC0 Poly Haven: https://polyhaven.com/a/qwantani_dusk_1_puresky
+  Unmodified official original 1K Radiance HDR:
+  https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/qwantani_dusk_1_puresky_1k.hdr
+  Local sRGB 2048×1024 JPEG derived from official 2K source using the
+  documented hue-preserving display conversion in NIGHTFALL-PROVENANCE.json.
+  Natural Southern African sky-only capture, not a photograph of snowy
+  mountains; the fictional measured-alpine world supplies actual terrain.
+  No remote runtime requests.

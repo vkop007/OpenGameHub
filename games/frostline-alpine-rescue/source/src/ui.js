@@ -53,7 +53,7 @@ export function createUI({
         <h1 class="fr-menu-title">FROSTLINE<span>ALPINE RESCUE</span></h1>
         <p class="fr-lead">A crew is stranded beyond the snowline. Get the rover, recover the crew and supplies, and bring them home.</p>
         <div class="fr-mission-picker" data-mission-picker hidden>
-          <div class="fr-section-heading"><span class="fr-kicker">Select operation</span><span class="fr-mission-index" data-mission-index>01 / 02</span></div>
+          <div class="fr-section-heading"><span class="fr-kicker">Select operation</span><span class="fr-mission-index" data-mission-index>01 / 03</span></div>
           <div class="fr-mission-list" data-mission-list aria-label="Choose operation"></div>
           <div class="fr-profile-select-row"><label class="fr-kicker" for="fr-profile-select">Operation</label><select id="fr-profile-select" class="fr-select" data-profile-select aria-label="Choose operation"></select></div>
         </div>

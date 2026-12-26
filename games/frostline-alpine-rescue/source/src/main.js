@@ -134,6 +134,8 @@ function resetMission(id = selectedProfile) {
   acceleration = 0;
   world.resetTracks?.();
   world.setMissionProfile?.(selectedProfile);
+  vehicle?.setMissionProfile?.(selectedProfile);
+  vehicle?.setGraphicsQuality?.(appliedQuality);
   cinema?.setMissionProfile?.(selectedProfile);
   if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
 }
@@ -431,6 +433,9 @@ function updateInterface() {
   $game.dataset.crewOnboard = String(mission.crewOnboard);
   $game.dataset.cargoOnboard = String(mission.cargoOnboard);
   $game.dataset.sound=String(sound);$game.dataset.audioState=audio?.stats().state||'unavailable';
+  $game.dataset.skyProfile=cinema?.missionProfile||selectedProfile;
+  $game.dataset.headlightCount=String(vehicle?.nightHeadlightStats?.()?.beamCount||1);
+  $game.dataset.headlightCookie=String(vehicle?.nightHeadlightStats?.()?.cookie||false);
 }
 
 function qualityTimerReset() {
@@ -446,6 +451,7 @@ function changeQuality(value) {
   appliedQuality = actual;
   cinema.setQuality(actual);
   world.setGraphicsQuality?.(actual,camera.position);
+  vehicle?.setGraphicsQuality?.(actual);
   needsRender = true;
   qualityTimerReset();
   updateInterface();
@@ -461,6 +467,7 @@ function adapt(dt) {
       appliedQuality = next;
       cinema.setQuality(next);
       world.setGraphicsQuality?.(next,camera.position);
+      vehicle?.setGraphicsQuality?.(next);
       needsRender = true;
       lastQualityTime = performanceClock;
     }

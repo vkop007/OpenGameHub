@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 const clamp=THREE.MathUtils.clamp;
 export const SNOW_ROUGHNESS_MEAN=.80236;
-const SETTINGS=Object.freeze({standard:{wetness:.70,ice:.58,powder:0},whiteout:{wetness:.31,ice:.88,powder:.17}});
+const SETTINGS=Object.freeze({standard:{wetness:.70,ice:.58,powder:0},whiteout:{wetness:.31,ice:.88,powder:.17},nightfall:{wetness:.49,ice:.76,powder:.025}});
 
 /** Visual packed-snow/ice response using existing texture samples. Profile
  * conditions and the actual mission ice-sector bounds, not a global glossy
@@ -10,7 +10,7 @@ export function createRoadWeather(road){
   const start=(road.distances[road.checkpointIndices[2]]+35)/13,end=(road.distances[road.checkpointIndices[3]]-10)/13;
   const profile={wetness:{value:SETTINGS.standard.wetness},ice:{value:SETTINGS.standard.ice},powder:{value:SETTINGS.standard.powder},strength:{value:1},hazard:{value:new THREE.Vector2(start,end)}};
   let id='standard';
-  return {...profile,setProfile(value){id=value==='whiteout'?'whiteout':'standard';const p=SETTINGS[id];profile.wetness.value=p.wetness;profile.ice.value=p.ice;profile.powder.value=p.powder;},setEnabled(value){profile.strength.value=value?1:0;},stats:()=>({profile:id,enabled:!!profile.strength.value,wetness:profile.wetness.value,ice:profile.ice.value,powder:profile.powder.value,hazardStartUV:start,hazardEndUV:end,extraTextureSamples:0})};
+  return {...profile,setProfile(value){id=Object.hasOwn(SETTINGS,value)?value:'standard';const p=SETTINGS[id];profile.wetness.value=p.wetness;profile.ice.value=p.ice;profile.powder.value=p.powder;},setEnabled(value){profile.strength.value=value?1:0;},stats:()=>({profile:id,enabled:!!profile.strength.value,wetness:profile.wetness.value,ice:profile.ice.value,powder:profile.powder.value,hazardStartUV:start,hazardEndUV:end,extraTextureSamples:0})};
 }
 function asset(file){return new URL((import.meta.env?.BASE_URL||'./')+'terrain-assets/'+file,document.baseURI).href;}
 export async function loadGeologyNormal(){
