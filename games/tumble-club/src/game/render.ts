@@ -26,6 +26,7 @@ import { HazardTelegraphs } from "./telegraphs";
 import { StageArt } from "./stageArt";
 import { RacePresentation, finishAge, settledFinish } from "./racePresentation";
 import { RouteWayfinding, routeTelemetry } from "./routeWayfinding";
+import { FestivalArt, type FestivalIsland } from "./festivalArt";
 import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
 
 const FIXED = 1 / 60;
@@ -401,6 +402,7 @@ export class Game {
   private stageArt: StageArt;
   private racePresentation = new RacePresentation();
   private routeWayfinding = new RouteWayfinding();
+  private festival = new FestivalArt();
   private reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
@@ -487,6 +489,7 @@ export class Game {
     this.scene.add(this.beanLight);
 
     this.scene.add(this.scenery);
+    this.scene.add(this.festival.group);
     this.buildClouds();
 
     this.sim = new RaceSim(LEVELS[levelIndex]);
@@ -663,6 +666,7 @@ export class Game {
       return seed / 2147483647;
     };
     const count = Math.max(5, Math.round(len / 55));
+    const festivalIslands:FestivalIsland[]=[];
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
       // Distinct nearby landmarks are visible from the chase camera, without
@@ -670,6 +674,7 @@ export class Game {
       const x = side * (i < 3 ? 38 + rnd() * 16 : 61 + rnd() * 48);
       const z = 8 - (i / count) * (len + 50) - rnd() * 20;
       const radius = style === "frost" ? 11 + rnd() * 6 : style === "forge" ? 12 + rnd() * 9 : 13 + rnd() * 10;
+      festivalIslands.push({x,z,r:radius*(style==="cove"?1.06:1.25)});
       const obj = style === "frost"
           ? makeIceberg(radius, 1 + i * 3 + this.levelIndex)
           : style === "forge"
@@ -747,6 +752,7 @@ export class Game {
       if(o instanceof THREE.Sprite)this.sceneryMaterials.add(o.material);
     });
     this.sceneryBatches = batchStaticMeshes(this.scenery, new Set(this.floaters.map(f => f.m)), 28);
+    this.festival.dress(course,festivalIslands);
   }
 
   private buildParticles(style: "cove" | "frost" | "forge") {
@@ -1149,6 +1155,7 @@ export class Game {
     const motionReduced = this.reducedMotion?.matches ?? false;
     const player=this.sim.player, course=this.sim.course;
     this.routeWayfinding.update(this.mode==="playing"&&!player.finished,player.checkpoint,player.pos.z);
+    this.festival.update(player.pos.z,this.quality.index);
     this.racePresentation.update(this.mode,this.sim.phase,this.sim.countdown,this.sim.time,player.pos.z,
       player.finished,player.finishTime,course.finishZ,course.finishY,player.place,this.quality.index,motionReduced);
     for (let i = 0; i < this.sim.racers.length; i++) {
@@ -1343,6 +1350,7 @@ export class Game {
     this.stageArt.dispose();
     this.racePresentation.dispose();
     this.routeWayfinding.dispose();
+    this.festival.dispose();
     this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();

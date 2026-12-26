@@ -106,3 +106,15 @@ races do not save a reference, restart clears live data, course references
 are independent, and reload clears session split history (even when device
 best-time storage is available). No new physics, network, storage or GPU
 pass is involved.
+
+## Festival scenery
+
+Original locally authored themed spectator pavilions and skyline landmarks
+outside the playable corridor: Cove striped boardwalk awnings/lighthouse,
+Frost crystal lodge/ice spires, and Forge copper/steel furnace lookout.
+Actual local course envelope and existing scenery island reservations inform
+safe offshore placement; no playable surfaces, rules or collision records
+added. Architecture merges shared textured/vertex-colored materials in
+local groups; one low-poly instanced audience batch per pavilion has
+adaptive count, far spectator density cap and distance/frustum visibility. No extra light, remote
+assets, or postprocess pass. Camera route and race progression unchanged.
