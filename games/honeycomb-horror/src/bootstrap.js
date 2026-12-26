@@ -3,7 +3,7 @@ window.__READY=false;
 window.__BOOT_FAILED=false;
 initializeGameBridge();
 // Catch module/renderer startup failures as well as asynchronous game init.
-import('./main.js?v=43').catch(error=>{
+import('./main.js?v=44').catch(error=>{
   if(location.protocol==='file:')return; // main's explicit local server guidance remains visible
   if(error instanceof WebGLUnavailableError)showBootFailure(WEBGL_RECOVERY,'Graphics unavailable');
   else{

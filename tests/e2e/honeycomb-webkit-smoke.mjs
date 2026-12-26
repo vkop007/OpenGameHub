@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -13,6 +14,20 @@ const root = path.resolve(import.meta.dirname, '../..');
 const registry = JSON.parse(fs.readFileSync(path.join(root, 'generated/games.json'), 'utf8'));
 const game = registry.games.find(g => g.id === 'honeycomb-horror');
 assert.ok(game && game.status === 'published', 'Honeycomb must be present in the real production registry');
+// Read exact currently published transport records. On true READY every
+// authored packed character must have a matching real HTTP response/body.
+// Renderer-unavailable recovery before assets remains a distinct supported
+// outcome, never a claim that the character decoder or gameplay ran.
+const publishedRoot=path.join(root,'apps/web/public',path.dirname(game.playUrl).replace(/^\/+/,''));
+const publishedManifest=JSON.parse(fs.readFileSync(path.join(publishedRoot,'assets/manifest.json'),'utf8'));
+const transportedIds=['horror_girl','crawling_creature','the_butcher','the_nurse'];
+const expectedAssets=new Map(transportedIds.map(id=>{
+  const spec=publishedManifest.models[id];assert.equal(spec?.transport?.encoding,'gzip',id+' exact local transport required');
+  const pathname=new URL(spec.path,'http://localhost'+game.playUrl).pathname;
+  return [pathname,{id,...spec.transport}];
+}));
+assert.equal(expectedAssets.size,4);
+const sha=b=>createHash('sha256').update(b).digest('hex');
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function bounded(operation, ms, label) {
   let timer;
@@ -65,8 +80,9 @@ async function testMode(browser, base, forceFallback) {
       const u=new URL(r.url());
       if(u.pathname.includes('/_games/')&&(u.pathname.endsWith('.glb.gz')||u.pathname.includes('fflate')||r.status()>=400)){
         log.responses.push({path:u.pathname,status:r.status(),contentType:r.headers()['content-type'],encoding:r.headers()['content-encoding']||null});
-        if(u.pathname.endsWith('/horror_girl.glb.gz')&&r.status()===200){
-          bodies.push(r.body().then(b=>({bytes:b.length,magic:b.subarray(0,4).toString('hex')})).catch(e=>({unavailable:String(e).slice(0,200)})));
+        const expected=expectedAssets.get(u.pathname);
+        if(expected&&r.status()===200){
+          bodies.push(r.body().then(b=>({id:expected.id,path:u.pathname,bytes:b.length,sha256:sha(b),magic:b.subarray(0,4).toString('hex')})).catch(e=>({id:expected.id,path:u.pathname,unavailable:String(e).slice(0,200)})));
         }
       }
     });
@@ -126,15 +142,26 @@ async function testMode(browser, base, forceFallback) {
     const sandbox=await iframe.getAttribute('sandbox');
     assert.ok(sandbox?.includes('allow-scripts')&&!sandbox.includes('allow-same-origin'),'Actual game sandbox must remain opaque');
     await page.getByTestId('player-loading-overlay').waitFor({state:'hidden',timeout:12000});
-    assert.ok(log.responses.some(r=>r.path.endsWith('/horror_girl.glb.gz')&&r.status===200),'Actual character response missing');
-    log.assetBodies=await bounded(Promise.all(bodies),10000,'character body inspection');
-    const raw=log.assetBodies.some(b=>b.magic==='676c5446');
-    const gzip=log.assetBodies.some(b=>b.magic?.startsWith('1f8b08'));
+    for(const [p,e] of expectedAssets)assert.ok(log.responses.some(r=>r.path===p&&r.status===200),'Actual character response missing '+e.id);
+    log.assetBodies=await bounded(Promise.all(bodies),15000,'four character body inspections');
+    const perIdPathEvidence={};
+    for(const [p,e] of expectedAssets){
+      const entries=log.assetBodies.filter(b=>b.path===p);
+      assert.equal(entries.length,1,'Expected one exact character body '+e.id);
+      const b=entries[0],raw=b.magic==='676c5446',gzip=b.magic?.startsWith('1f8b08');
+      assert.ok((raw&&b.bytes===e.rawBytes&&b.sha256===e.rawSHA256)||(gzip&&b.bytes===e.packedBytes&&b.sha256===e.packedSHA256),'Exact original/packed characters body mismatch '+e.id);
+      perIdPathEvidence[e.id]=raw?'raw-glb-auto-content-decode':'gzip-response';
+    }
+    const raw=Object.values(perIdPathEvidence).some(x=>x==='raw-glb-auto-content-decode');
+    const gzip=Object.values(perIdPathEvidence).some(x=>x==='gzip-response');
     const fallback=log.responses.some(r=>r.path.includes('fflate-gunzip')&&r.status===200);
-    if(forceFallback&&!raw)assert.ok(fallback,'Forced local fallback module was not requested');
+    if(forceFallback&&gzip)assert.ok(fallback,'Forced local fallback module was not requested');
     if(!forceFallback&&state.nativeGzip&&gzip)assert.ok(!fallback,'Native gzip available but JS fallback loaded');
-    if(!forceFallback&&!state.nativeGzip&&!raw)assert.ok(fallback,'Native gzip unavailable without observed local fallback');
-    const pathEvidence=raw?'raw-glb-auto-content-decode':fallback?'local-fflate-request-and-ready':gzip&&state.nativeGzip?'native-capable-gzip-response-and-ready':'ready-mode-not-directly-observed';
+    if(!forceFallback&&!state.nativeGzip&&gzip)assert.ok(fallback,'Native gzip unavailable without observed local fallback');
+    const pathEvidence=raw&&gzip?'mixed-exact-raw-and-gzip':raw?'raw-glb-auto-content-decode':fallback?'local-fflate-request-and-ready':gzip&&state.nativeGzip?'native-capable-gzip-response-and-ready':'ready-mode-not-directly-observed';
+    // Requests and READY establish response integrity and module availability;
+    // this ordinary platform iframe has no benchmark per-ID decoder telemetry.
+    log.perIdPathEvidence=perIdPathEvidence;
     assert.equal(log.remoteHttp.length,0,'Unexpected remote HTTP requests');
     assert.equal(log.pageErrors.length,0,'Unexpected page exceptions');
     assert.ok(state.startEnabled,'Real game Start remained disabled after READY');

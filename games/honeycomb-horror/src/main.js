@@ -76,8 +76,12 @@ window.__REPORT = {};
 window.__MAZE_STATS = null;
 window.__FALLBACKS = [];
 const bootProgress=createBootProgress(document,window);
-let exactCharacterTransport=null;
-if(benchmarkMode)window.__BENCH_CHARACTER_TRANSPORT=()=>exactCharacterTransport?{...exactCharacterTransport}:null;
+const exactCharacterTransports=new Map();
+if(benchmarkMode){
+  // Keep the original Girl-only diagnostic stable for existing QA callers.
+  window.__BENCH_CHARACTER_TRANSPORT=()=>exactCharacterTransports.has('horror_girl')?{...exactCharacterTransports.get('horror_girl')}:null;
+  window.__BENCH_CHARACTER_TRANSPORTS=()=>Object.fromEntries([...exactCharacterTransports].map(([id,report])=>[id,{...report}]));
+}
 
 const renderer = createWebGL2Renderer(THREE,{antialias:true,powerPreference:'high-performance'});
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -245,12 +249,12 @@ function normalizeModel(id, root, spec) {
 }
 
 /**
- * Only the inherited HorrorGirl uses this exact reversible transport. The
+ * Four inherited characters use this exact reversible transport. The
  * loader receives the same original GLB2 ArrayBuffer, never an alternate
  * geometry codec or a partially loaded/quantized model. On failure the
- * game must report a recoverable local-asset error, not silently omit her.
+ * game must report a recoverable local-asset error, not silently omit one.
  */
-async function loadTransportedGltf(spec){
+async function loadTransportedGltf(id,spec){
   try{
     if(spec?.transport?.encoding!=='gzip'||typeof spec.path!=='string')throw new Error('Invalid local character transport metadata');
     const url=new URL(spec.path,document.baseURI);
@@ -262,7 +266,7 @@ async function loadTransportedGltf(spec){
       if(!o.isMesh)return;meshes++;if(o.isSkinnedMesh)skinned++;
       const g=o.geometry;triangles+=(g.index?g.index.count:g.attributes.position.count)/3;
     });
-    if(benchmarkMode)exactCharacterTransport={...decoded.report,parseMs:performance.now()-start,rawSHA256:spec.transport.rawSHA256,meshes,skinned,triangles,animationCount:gltf.animations.length};
+    if(benchmarkMode)exactCharacterTransports.set(id,{...decoded.report,parseMs:performance.now()-start,rawSHA256:spec.transport.rawSHA256,meshes,skinned,triangles,animationCount:gltf.animations.length});
     return gltf;
   }catch(cause){
     const failure=new Error('Exact local character asset could not be verified or decoded',{cause});
@@ -271,7 +275,7 @@ async function loadTransportedGltf(spec){
 }
 
 async function loadModelAsset(id, spec) {
-  if(spec?.transport)return normalizeModel(id,(await loadTransportedGltf(spec)).scene,spec);
+  if(spec?.transport)return normalizeModel(id,(await loadTransportedGltf(id,spec)).scene,spec);
   return new Promise((resolve) => {
     gltfLoader.load(
       spec.path,
@@ -305,7 +309,7 @@ function mulberry32(seed) {
 }
 
 async function init() {
-  const manifestRes = await fetch('assets/manifest.json?v=27');
+  const manifestRes = await fetch('assets/manifest.json?v=28');
   const manifest = await manifestRes.json();
 
   bootProgress.setPhase('lighting');
@@ -394,10 +398,10 @@ async function init() {
       loadModelAsset('boulder_01', manifest.models.boulder_01),
       loadModelAsset('Lantern_01', manifest.models.Lantern_01),
       loadModelAsset('Barrel_01', manifest.models.Barrel_01),
-      loadRawGltf(manifest.models.crawling_creature.path),
-      loadTransportedGltf(manifest.models.horror_girl),
-      loadRawGltf(manifest.models.the_butcher.path),
-      loadRawGltf(manifest.models.the_nurse.path),
+      loadTransportedGltf('crawling_creature',manifest.models.crawling_creature),
+      loadTransportedGltf('horror_girl',manifest.models.horror_girl),
+      loadTransportedGltf('the_butcher',manifest.models.the_butcher),
+      loadTransportedGltf('the_nurse',manifest.models.the_nurse),
       manifest.models.wooden_horror_door ? loadRawGltf(manifest.models.wooden_horror_door.path) : Promise.resolve(null),
       manifest.models.horror_crocodile ? loadRawGltf(`${manifest.models.horror_crocodile.path}?v=22`) : Promise.resolve(null),
       roomDressingEnabled ? loadModelAsset('industrial_pipe_lamp',manifest.models.industrial_pipe_lamp) : Promise.resolve(null),
