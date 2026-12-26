@@ -11,6 +11,27 @@
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 
+/**
+ * Scale the existing rectangular causeway deck's UVs to the same world-meter
+ * density as the authored cobblestone maze floor (3 m per tile). The stock
+ * BoxGeometry orientation, every position/normal/index and original shared
+ * PBR maps are retained. The 36 m long deck no longer stretches one stone
+ * texture the entire length. No new material, draw, texture or physics.
+ */
+export function createCausewayDeckGeometry(width,height,length) {
+  const geometry=new THREE.BoxGeometry(width,height,length);
+  const uv=geometry.attributes.uv,normal=geometry.attributes.normal;
+  const tileMeters=3;
+  for(let i=0;i<uv.count;i++){
+    const nx=Math.abs(normal.getX(i)),ny=Math.abs(normal.getY(i));
+    const metersU=nx>.5?length:width;
+    const metersV=ny>.5?length:height;
+    uv.setXY(i,uv.getX(i)*metersU/tileMeters,uv.getY(i)*metersV/tileMeters);
+  }
+  uv.needsUpdate=true;
+  return geometry;
+}
+
 export class WaterBoundarySystem {
   constructor(scene, entryFrame, exitFrame, materials, findRoomFn, crocGltf = null) {
     this.crocGltf = crocGltf;
@@ -241,7 +262,7 @@ export class WaterBoundarySystem {
 
     // Solid earth/stone causeway deck extending straight out (+Z in local door space is outward normal!)
     // Verify local +Z: rotY = -ang + PI/2 -> local +Z rotates to (sin(rotY), cos(rotY)) = (cos(ang), sin(ang)) = outward normal!
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(width, 2.5, len), causewayMat);
+    const deck = new THREE.Mesh(createCausewayDeckGeometry(width, 2.5, len), causewayMat);
     deck.position.set(0, -1.23, len / 2);
     deck.receiveShadow = true;
     grp.add(deck);
