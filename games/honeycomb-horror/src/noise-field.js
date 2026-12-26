@@ -10,6 +10,7 @@ export const NOISE_PROFILES=Object.freeze({
   crouch:Object.freeze({range:4.2,strength:.29,ttl:.9}),
   sprint:Object.freeze({range:16.0,strength:.93,ttl:1.45}),
   door:Object.freeze({range:13.5,strength:.85,ttl:1.6}),
+  doorQuiet:Object.freeze({range:7.8,strength:.52,ttl:1.6}),
   splash:Object.freeze({range:10.8,strength:.68,ttl:1.2}),
 });
 const clamp01=v=>Math.max(0,Math.min(1,v));

@@ -5,7 +5,8 @@
  * dungeon aesthetic without obstructing one of the four functional doors.
  */
 import * as THREE from 'three';
-import {getDoorWorldFrame,ENTRANCE_KEY,EXIT_KEY,WALL_THICKNESS} from './maze.js?v=27';
+import {getDoorWorldFrame,ENTRANCE_KEY,EXIT_KEY,WALL_THICKNESS} from './maze.js?v=28';
+import {createFacilityDrain} from './facility-drain.js?v=1';
 
 const STATIONS=Object.freeze([
   {roomKey:ENTRANCE_KEY, face:3, signT:1.45, utilityT:.66, lampT:2.14, title:'INTAKE', code:'P-11  /  ACCESS CONTROL', sub:'OBSERVE WATER WARNING', tint:0xa4c6b1},
@@ -78,8 +79,8 @@ function makeFacilitySign(plan){
 }
 
 /** Same shared PBR materials/geometries for every facility fixture. */
-export function createRoomDressing(scene,mazeGraph,colliders,assets,metalMat){
-  const plans=planFacilityStations(mazeGraph),groups=[];
+export function createRoomDressing(scene,mazeGraph,colliders,assets,metalMat,options={}){
+  const plans=planFacilityStations(mazeGraph),groups=[],drains=[];
   const shelfMat=new THREE.MeshStandardMaterial({color:0x393c38,roughness:.64,metalness:.55});
   const pipeMat=new THREE.MeshStandardMaterial({color:0x4d5351,roughness:.48,metalness:.64});
   const backingMat=new THREE.MeshStandardMaterial({color:0x222727,roughness:.76,metalness:.38});
@@ -130,7 +131,11 @@ export function createRoomDressing(scene,mazeGraph,colliders,assets,metalMat){
       g.add(lamp);
       lampPosition=pointAt(frame,plan.lampT,.66,shelfY+.34);
     }
+    if(options.drainDetails){
+      const drain=createFacilityDrain(g,plan,mazeGraph.rooms.get(plan.roomKey),options.drainMaterial);
+      if(drain)drains.push({drain,parent:g});
+    }
     scene.add(g);groups.push({roomKey:plan.roomKey,group:g});
   }
-  return {groups,lampPosition,plans};
+  return {groups,lampPosition,plans,drains,update(elapsed){for(const d of drains)if(d.parent.visible&&d.drain.root.visible)d.drain.update(elapsed);}};
 }

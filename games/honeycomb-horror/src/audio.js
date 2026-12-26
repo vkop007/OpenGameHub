@@ -714,7 +714,7 @@ export class HorrorAudio {
    * 3. start/update/stopDoorCreak — real recorded wooden creak (assets/audio/sfxmint-door-creak-42.wav)
    * 4. playDoorStopThud    — heavy solid-oak thud when door hits its open/closed limit
    */
-  playDoorHandleGrab(worldPos) {
+  playDoorHandleGrab(worldPos, volume=1) {
     if (!this.started) this.init();
     if (!this.ctx || !this.pinkNoiseBuffer) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -729,7 +729,7 @@ export class HorrorAudio {
     f.Q.value = 1.6;
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0005, now);
-    g.gain.linearRampToValueAtTime(0.22, now + 0.015);
+    g.gain.linearRampToValueAtTime(0.22*volume, now + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0005, now + 0.085);
     src.connect(f);
     f.connect(g);
@@ -743,7 +743,7 @@ export class HorrorAudio {
     cf.frequency.value = 1750;
     cf.Q.value = 6.0;
     const cg = this.ctx.createGain();
-    cg.gain.setValueAtTime(0.11, now + 0.012);
+    cg.gain.setValueAtTime(0.11*volume, now + 0.012);
     cg.gain.exponentialRampToValueAtTime(0.0005, now + 0.048);
     clink.connect(cf);
     cf.connect(cg);
@@ -751,7 +751,7 @@ export class HorrorAudio {
     clink.start(now + 0.012, Math.random() * 2.0, 0.05);
   }
 
-  playDoorLatchClick(worldPos) {
+  playDoorLatchClick(worldPos, volume=1) {
     if (!this.started) this.init();
     if (!this.ctx || !this.whiteNoiseBuffer) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -765,7 +765,7 @@ export class HorrorAudio {
     cf.frequency.value = 2500;
     cf.Q.value = 3.2;
     const cg = this.ctx.createGain();
-    cg.gain.setValueAtTime(0.38, now);
+    cg.gain.setValueAtTime(0.38*volume, now);
     cg.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
     clickSrc.connect(cf);
     cf.connect(cg);
@@ -777,7 +777,7 @@ export class HorrorAudio {
     bolt.frequency.setValueAtTime(380, now);
     bolt.frequency.exponentialRampToValueAtTime(145, now + 0.045);
     const bg = this.ctx.createGain();
-    bg.gain.setValueAtTime(0.28, now);
+    bg.gain.setValueAtTime(0.28*volume, now);
     bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.052);
     bolt.connect(bg);
     bg.connect(dest);
@@ -791,7 +791,7 @@ export class HorrorAudio {
     this.doorCreakBuffer = await this._tryDecodeUrl(url);
   }
 
-  startDoorCreak(worldPos) {
+  startDoorCreak(worldPos, volume=1, speedScale=1) {
     if (!this.started) this.init();
     if (!this.ctx) return null;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -809,11 +809,11 @@ export class HorrorAudio {
       const baseRate = this.doorCreakBuffer.duration > 0.1
         ? Math.max(0.75, Math.min(1.55, this.doorCreakBuffer.duration / idealDur))
         : 1.0;
-      src.playbackRate.setValueAtTime(baseRate * (0.96 + Math.random() * 0.08), now);
+      src.playbackRate.setValueAtTime(Math.max(.50,baseRate*speedScale*(0.96+Math.random()*0.08)),now);
       src.connect(master);
-      master.gain.setTargetAtTime(0.95, now, 0.02);
+      master.gain.setTargetAtTime(0.95*volume, now, 0.02);
       src.start(now);
-      return { isSample: true, master, sampleSrc: src, stopped: false };
+      return { isSample: true, master, sampleSrc: src, stopped: false, gainScale:volume };
     }
 
     if (!this.pinkNoiseBuffer) return null;
@@ -833,7 +833,7 @@ export class HorrorAudio {
     rubGain.connect(master);
     rubSrc.start(now, Math.random() * 2.0);
 
-    return { isSample: false, master, rubSrc, rubFilter, stopped: false };
+    return { isSample: false, master, rubSrc, rubFilter, stopped: false, gainScale:volume };
   }
 
   updateDoorCreak(handle, speedNorm, progress) {
@@ -842,12 +842,12 @@ export class HorrorAudio {
     const clamped = Math.max(0, Math.min(1, speedNorm));
 
     if (handle.isSample) {
-      const targetGain = clamped > 0.02 ? (0.55 + clamped * 0.45) : 0.0001;
+      const targetGain = clamped > 0.02 ? (0.55+clamped*.45)*(handle.gainScale??1) : .0001;
       handle.master.gain.setTargetAtTime(targetGain, now, 0.03);
       return;
     }
 
-    const targetGain = clamped > 0.02 ? (0.14 + clamped * 0.42) : 0.0001;
+    const targetGain = clamped > 0.02 ? (.14+clamped*.42)*(handle.gainScale??1) : .0001;
     handle.master.gain.setTargetAtTime(targetGain, now, 0.03);
     handle.rubFilter.frequency.setTargetAtTime(240 + progress * 160 + clamped * 160, now, 0.04);
   }
@@ -867,7 +867,7 @@ export class HorrorAudio {
     }
   }
 
-  playDoorStopThud(worldPos, isClose = false) {
+  playDoorStopThud(worldPos, isClose = false, volume=1) {
     if (!this.started) this.init();
     if (!this.ctx || !this.pinkNoiseBuffer) return;
     if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -880,7 +880,7 @@ export class HorrorAudio {
     sub.frequency.exponentialRampToValueAtTime(28, now + (isClose ? 0.20 : 0.16));
     const sg = this.ctx.createGain();
     sg.gain.setValueAtTime(0.001, now);
-    sg.gain.linearRampToValueAtTime(isClose ? 0.55 : 0.42, now + 0.012);
+    sg.gain.linearRampToValueAtTime((isClose?.55:.42)*volume,now+.012);
     sg.gain.exponentialRampToValueAtTime(0.0008, now + (isClose ? 0.24 : 0.19));
     sub.connect(sg);
     sg.connect(dest);
@@ -893,14 +893,14 @@ export class HorrorAudio {
     bf.type = 'lowpass';
     bf.frequency.value = isClose ? 340 : 250;
     const bg = this.ctx.createGain();
-    bg.gain.setValueAtTime(isClose ? 0.42 : 0.30, now);
+    bg.gain.setValueAtTime((isClose?.42:.30)*volume,now);
     bg.gain.exponentialRampToValueAtTime(0.0008, now + 0.12);
     body.connect(bf);
     bf.connect(bg);
     bg.connect(dest);
     body.start(now, Math.random() * 2.0, 0.14);
 
-    if (isClose) this.playDoorLatchClick(worldPos);
+    if(isClose)this.playDoorLatchClick(worldPos,volume);
   }
 
   playDoor(opening, worldPos = null) {

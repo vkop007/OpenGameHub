@@ -18,17 +18,18 @@ import {
   HEX_RADIUS, WALL_HEIGHT, WALL_THICKNESS, ENTRANCE_KEY, EXIT_KEY, ENTRY_DOOR_DIR, EXIT_DOOR_DIR,
   buildMazeGraph, buildMaze3D, resolvePlayerCollisions, findRoomAt, getDoorWorldFrame,
   setDoorImmediate, updateDoors
-} from './maze.js?v=27';
-import { HorrorAudio } from './audio.js?v=25';
+} from './maze.js?v=28';
+import { HorrorAudio } from './audio.js?v=26';
 import { WaterBoundarySystem } from './water.js?v=25';
-import { HorrorCharacterAI } from './monster.js?v=27';
+import { HorrorCharacterAI } from './monster.js?v=28';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
 import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} from './horror-atmosphere.js?v=2';
-import {NoiseField} from './noise-field.js?v=2';
-import {createRoomDressing} from './room-dressing.js?v=1';
-import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=1';
+import {NoiseField} from './noise-field.js?v=3';
+import {createRoomDressing} from './room-dressing.js?v=2';
+import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=2';
 import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
+import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
 import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
@@ -45,6 +46,7 @@ const benchmarkMode = params.get('bench') === '1';
 const atmosphereEnabled = params.get('atmosphere') !== '0';
 const exteriorPortalCulling = params.get('portalExterior') !== '0';
 const roomDressingEnabled = params.get('dressing') !== '0';
+const facilityDetailEnabled=params.get('facilityDetail')!=='0';
 const wetSurfacesEnabled = params.get('wet') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
@@ -343,11 +345,12 @@ async function init() {
   const causewayMat=wetSurfacesEnabled?floorMat.clone():floorMat;
   const wetMode={value:wetSurfacesEnabled?1:0};
   const wetSeepCenter={value:new THREE.Vector2()};
+  const sedimentMode={value:facilityDetailEnabled&&wetSurfacesEnabled?1:0};
   let wetMaterialCount=0;
   if(wetSurfacesEnabled){
     const wetTexture=createWetnessTexture(THREE);
     if(patchWetSurface(THREE,wallMat,'wall',wetTexture,wetMode))wetMaterialCount++;
-    if(patchWetSurface(THREE,floorMat,'floor',wetTexture,wetMode,wetSeepCenter))wetMaterialCount++;
+    if(patchWetSurface(THREE,floorMat,'floor',wetTexture,wetMode,wetSeepCenter,forestMat.map,sedimentMode))wetMaterialCount++;
   }
 
   const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.96, metalness: 0.1 });
@@ -540,7 +543,8 @@ async function init() {
   // fixture is in the safe entrance room, so dangerous-room flashlight
   // gameplay remains unchanged and global light count stays constant.
   const roomDressing=roomDressingEnabled?createRoomDressing(
-    scene,mazeGraph,colliders,{lamp:pipeLampModel,utility:utilityBoxModel},doorFrameMat
+    scene,mazeGraph,colliders,{lamp:pipeLampModel,utility:utilityBoxModel},doorFrameMat,
+    {drainDetails:facilityDetailEnabled,drainMaterial:doorLeafMat}
   ):null;
   const hubLight = new THREE.PointLight(0xd92630, 0.0, 8, 2.0);
   hubLight.position.set(centerHub.center.x, 3.2, centerHub.center.z);
@@ -916,12 +920,24 @@ async function init() {
   let targetedDoor = null;
   let noiseLabel='Quiet';
   let lastNoiseUntil=0;
+  if(benchmarkMode)window.__BENCH_DOOR_STATE=()=>targetedDoor?{
+    id:targetedDoor.id,role:targetedDoor.doorRole,open:targetedDoor.open,progress:targetedDoor.progress,
+    gentle:targetedDoor.motionGentle,pendingGentle:targetedDoor.pendingMotion?.gentle??null
+  }:null;
+  if(benchmarkMode)window.__BENCH_NOISE_STATE=()=>{
+    const event=noiseField.events.at(-1);
+    return {label:noiseLabel,latest:event?{kind:event.kind,roomKey:event.roomKey,id:event.id,age:noiseField.time-event.start}:null};
+  };
   function emitPlayerNoise(kind,position=player.pos){
     const room=findRoomAt(player.pos.x,player.pos.z,mazeGraph);
     if(room)noiseField.emit(kind,position,room.key);
-    const labels={walk:'Footsteps',crouch:'Creep — quiet',sprint:'Sprint — loud',door:'Door sound',splash:'Water splash'};
+    const labels={walk:'Footsteps',crouch:'Creep — quiet',sprint:'Sprint — loud',door:'Door sound',doorQuiet:'Door eased — quiet',splash:'Water splash'};
     noiseLabel=labels[kind]||'Quiet';
     lastNoiseUntil=performance.now()+850;
+    // Immediate handling feedback remains readable even when software GPU
+    // stalls before the next rendered frame; the logical event is emitted
+    // independently and still has its own simulation-time expiry.
+    if(hudNoise){hudNoise.textContent=noiseLabel;hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet','Door eased — quiet'].includes(noiseLabel));}
   }
 
   function findTargetedDoor() {
@@ -955,14 +971,36 @@ async function init() {
     return best;
   }
 
+  function refreshTargetDoorPrompt(d){
+    if(!d||cleanMode){
+      crosshair.classList.remove('active','water-outlet');
+      interactPrompt.classList.remove('water-outlet');
+      interactPrompt.style.display='none';interactPrompt.textContent='';return;
+    }
+    crosshair.classList.add('active');interactPrompt.style.display='block';
+    const roleTag=d.doorRole==='entry'?' (Entry Door)':d.doorRole==='exit'?' (Exit Door)':d.doorRole==='water'?' • Deep water — no land':'';
+    interactPrompt.classList.toggle('water-outlet',d.doorRole==='water');
+    crosshair.classList.toggle('water-outlet',d.doorRole==='water');
+    const moving=Math.abs(d.progress-(d.open?1:0))>.015;
+    if(moving){
+      const gentle=d.pendingMotion?d.pendingMotion.gentle:motionProfile(d).gentle;
+      interactPrompt.textContent='[E] Reverse · '+(gentle?'Easing quietly':'Moving')+' '+Math.round(doorMotionProgress(d)*100)+'%'+roleTag;
+    }else{
+      const gentle=player.crouching&&!player.wasInWater;
+      interactPrompt.textContent=(gentle?(d.open?'[E] Ease Close':'[E] Ease Open'):(d.open?'[E] Close Door':'[E] Open Door'))+roleTag;
+    }
+  }
+
   function toggleDoor(d) {
-    if (!d) return;
-    d.open = !d.open;
+    if (!d||activePresetView||player.dead||player.won||overlay.style.display!=='none') return;
+    const motion=commandDoor(d,!d.open,player.crouching&&!player.wasInWater);
+    if(!motion)return;
     if (d.open) player.doorsOpenedCount++;
     const col = d.open ? 0x4ade80 : d.closedHex;
     d.indMat.color.setHex(col);
     d.indMat.emissive.setHex(col);
-    if(!activePresetView && !player.dead && !player.won && overlay.style.display==='none')emitPlayerNoise('door',d.center);
+    emitPlayerNoise(motion.noise,d.center);
+    refreshTargetDoorPrompt(d);
   }
 
   const overlay = document.getElementById('overlay');
@@ -1066,6 +1104,7 @@ async function init() {
     if(hudStance){hudStance.textContent='Standing';hudStance.classList.remove('quiet');}
     if(hudRooms)hudRooms.textContent='0 / 41';
     if(hudDoors)hudDoors.textContent='0';
+    targetedDoor=null;refreshTargetDoorPrompt(null);
     setPresetView(null);
   }
 
@@ -1090,6 +1129,7 @@ async function init() {
         player.crouching=!player.crouching;
         player.stance=player.crouching?'crouch':'walk';
         if(hudStance){hudStance.textContent=player.crouching?'Crouched':'Standing';hudStance.classList.toggle('quiet',player.crouching);}
+        refreshTargetDoorPrompt(targetedDoor);
       }
     } else if (e.code === 'KeyM') {
       showMinimap = !showMinimap;
@@ -1262,7 +1302,7 @@ async function init() {
         },
         onOpenDoor: (door, dist) => {
           if (!door.open) {
-            door.open = true;
+            commandDoor(door,true,false);
             door.indMat.color.setHex(0x4ade80);
             door.indMat.emissive.setHex(0x4ade80);
             if (dist < 12) audio.playPlayerGasp(0.55);
@@ -1437,31 +1477,14 @@ async function init() {
       if(performance.now()>lastNoiseUntil)noiseLabel='Quiet';
       if(hudNoise && hudNoise.textContent!==noiseLabel){
         hudNoise.textContent=noiseLabel;
-        hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet'].includes(noiseLabel));
+        hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet','Door eased — quiet'].includes(noiseLabel));
       }
 
       if(hudStance&&hudStance.textContent!==locomotion.label){
         hudStance.textContent=locomotion.label;hudStance.classList.toggle('quiet',locomotion.crouching);
       }
       targetedDoor = findTargetedDoor();
-      if (targetedDoor && !cleanMode) {
-        crosshair.classList.add('active');
-        interactPrompt.style.display = 'block';
-        const roleTag = targetedDoor.doorRole === 'entry'
-          ? ' (Entry Door)'
-          : targetedDoor.doorRole === 'exit'
-            ? ' (Exit Door)'
-            : targetedDoor.doorRole === 'water'
-              ? ' • Deep water — no land'
-              : '';
-        interactPrompt.classList.toggle('water-outlet', targetedDoor.doorRole==='water');
-        crosshair.classList.toggle('water-outlet',targetedDoor.doorRole==='water');
-        interactPrompt.textContent = (targetedDoor.open ? '[E] Close Door' : '[E] Open Door') + roleTag;
-      } else {
-        crosshair.classList.remove('active','water-outlet');
-        interactPrompt.classList.remove('water-outlet');
-        interactPrompt.style.display = 'none';
-      }
+      refreshTargetDoorPrompt(targetedDoor);
 
       drawMinimap();
     }
@@ -1469,6 +1492,7 @@ async function init() {
     // Query with the final post-movement camera and current doors, not the
     // previous frame's seam position. Exterior rendering never drives physics.
     syncExteriorRender(isAerialView);
+    roomDressing?.update(elapsed);
     wetMode.value=wetSurfacesEnabled&&!isAerialView?1:0;
     syncAtmosphere(flicker);
     renderer.info.reset();
@@ -1488,7 +1512,9 @@ async function init() {
         atmosphere:atmosphere.honeyMode.value, atmosphereMaterials:atmosphereMaterials.size, cookie:!!spotMain.map, noise:noiseLabel,
         exteriorRendered, outdoorBatches:exteriorProps.children.length, crocsRendered:waterSys.crocodiles.filter(c=>c.root.visible).length,
         dressing:roomDressingEnabled,dressingRooms:roomDressing?.groups.filter(x=>x.group.visible).length||0,
-        wetness:wetMode.value,wetMaterials:wetMaterialCount,stance:player.stance,eyeY:player.pos.y
+        facilityDetails:facilityDetailEnabled,drains:roomDressing?.drains.length||0,sediment:sedimentMode.value,
+        wetness:wetMode.value,wetMaterials:wetMaterialCount,stance:player.stance,eyeY:player.pos.y,
+        targetDoor:targetedDoor?{id:targetedDoor.id,role:targetedDoor.doorRole,open:targetedDoor.open,progress:targetedDoor.progress,gentle:targetedDoor.motionGentle}:null
       });
       if(samples.length>80) samples.shift();
     }
@@ -1510,6 +1536,7 @@ async function init() {
   // Apply the same conservative visible-room query before the expensive
   // initial compile and first render; do not submit every door at spawn.
   syncExteriorRender(activePresetView === 4);
+  roomDressing?.update(1.05);
   wetMode.value=wetSurfacesEnabled&&activePresetView!==4?1:0;
   syncAtmosphere(1);
   const initialVisibility = queryDoorVisibility(camera.position, activePresetView === 4);

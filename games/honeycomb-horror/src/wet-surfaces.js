@@ -74,6 +74,8 @@ uniform sampler2D honeyWetTexture;
 uniform float honeyWetEnabled;
 uniform vec2 honeyWetSeepCenter;
 uniform float honeyWetSeepEnabled;
+uniform sampler2D honeySedimentMap;
+uniform float honeySedimentEnabled;
 `;
 const FLOOR_COLOR=/* glsl */`
 #include <color_fragment>
@@ -97,6 +99,19 @@ if(honeyWetEnabled>.5){
   // Wet stone tends to darken; cool only slightly, never replace the
   // original cobblestone albedo/geometry with a flat artificial mirror.
   diffuseColor.rgb*=mix(vec3(1.),vec3(.65,.72,.74),honeyWet);
+  // Small sediment deposits around the drain's wet edge. Reuse the
+  // existing licensed outdoor mud/leaf albedo, never replace the cobble
+  // normal map or broadly obscure the stone. Uniform branch (stable
+  // texture derivatives), exactly one additional existing-map sample
+  // for the eligible floor shader, no asset or geometry cost.
+  if(honeySedimentEnabled>.5){
+    vec2 sedimentUV=vec2(honeyWetWorld.x*.19+honeyWetWorld.z*.04,
+                        honeyWetWorld.z*.18-honeyWetWorld.x*.03);
+    vec3 sedimentColor=texture2D(honeySedimentMap,sedimentUV).rgb;
+    float sedimentEdge=smoothstep(.12,.47,seepLocal)*(1.-smoothstep(.72,.98,seepLocal));
+    float deposit=clamp((.74*sedimentEdge+.26*seepLocal)*smoothstep(.30,.72,wetData.g),0.,1.)*.32;
+    diffuseColor.rgb=mix(diffuseColor.rgb,sedimentColor*vec3(.73,.72,.68),deposit);
+  }
 }
 `;
 const WALL_COLOR=/* glsl */`
@@ -132,7 +147,7 @@ const WALL_NORMAL=/* glsl */`
 if(honeyWet>.0001)normal=normalize(mix(normal,nonPerturbedNormal,honeyWet*.10));
 `;
 
-export function patchWetSurface(THREE,material,kind,texture,state={value:1},seepCenter=null){
+export function patchWetSurface(THREE,material,kind,texture,state={value:1},seepCenter=null,sedimentTexture=null,sedimentMode={value:0}){
   if(!material?.isMeshStandardMaterial||!texture||!['floor','wall'].includes(kind))return false;
   if(material.userData.honeyWetPatched)return true;
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey;
@@ -154,7 +169,9 @@ export function patchWetSurface(THREE,material,kind,texture,state={value:1},seep
     shader.uniforms.honeyWetTexture={value:texture};shader.uniforms.honeyWetEnabled=state;
     shader.uniforms.honeyWetSeepCenter=seepCenter||{value:new THREE.Vector2()};
     shader.uniforms.honeyWetSeepEnabled={value:floor&&seepCenter?1:0};
+    shader.uniforms.honeySedimentMap={value:floor?sedimentTexture:null};
+    shader.uniforms.honeySedimentEnabled=floor&&sedimentTexture?sedimentMode:{value:0};
   };
-  material.customProgramCacheKey=function(){return (defaultKey?String(previous):key.call(this))+'|honey-wet-r170-'+kind+'-v1'};
+  material.customProgramCacheKey=function(){return (defaultKey?String(previous):key.call(this))+'|honey-wet-r170-'+kind+'-v2'};
   material.userData.honeyWetPatched=true;material.needsUpdate=true;return true;
 }

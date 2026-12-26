@@ -469,6 +469,15 @@ export class HorrorCharacterAI {
     if (this.currentRoomKey && this.currentRoomKey !== nextKey) {
       const pairKey = [this.currentRoomKey, nextKey].sort().join('|');
       const door = this.doorByPair.get(pairKey);
+      // A player-eased door intentionally takes longer. Respect its physical
+      // passable threshold rather than letting an approaching monster walk
+      // through the still-solid animated leaf. No sight/chase authority or
+      // ordinary door rate changes; only wait at the near side of this door.
+      if(door?.open&&door.motionGentle&&Number.isFinite(door.progress)&&door.progress<=.65&&
+        Math.hypot(door.center.x-this.root.position.x,door.center.z-this.root.position.z)<1.05){
+        this._turnToward(door.center.x,door.center.z,dt,7.5);
+        return {arrived:false,openedDoor:false};
+      }
       if (door && !door.open) {
         const distDoor = Math.hypot(door.center.x - this.root.position.x, door.center.z - this.root.position.z);
         if (distDoor < 2.25) {
