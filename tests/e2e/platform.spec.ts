@@ -64,6 +64,24 @@ async function startProductionServer() {
   }
 }
 
+async function assertLocalFonts(page: Page) {
+  const fonts = await page.evaluate(async () => {
+    const sans = await document.fonts.load('400 16px "Geist"', "OpenGameHub");
+    const mono = await document.fonts.load('500 16px "Geist Mono"', "OpenGameHub");
+    await document.fonts.ready;
+    const resources = performance.getEntriesByType("resource").map((e) => new URL(e.name));
+    return {
+      sans: sans.some((f) => f.status === "loaded"),
+      mono: mono.some((f) => f.status === "loaded"),
+      paths: resources.filter((u) => u.origin === location.origin).map((u) => u.pathname),
+      externalFonts: resources.filter((u) => /(?:fonts\.googleapis\.com|fonts\.gstatic\.com)$/.test(u.hostname)).length
+    };
+  });
+  assert.ok(fonts.sans && fonts.mono, "Both Geist families must decode and load locally");
+  assert.ok(fonts.paths.includes("/fonts/Geist-Variable.woff2") && fonts.paths.includes("/fonts/GeistMono-Variable.woff2"), "Both fonts must use same-origin resources");
+  assert.equal(fonts.externalFonts, 0, "No external font requests");
+}
+
 async function assertVisible(page: Page, testId: string) {
   await page.getByTestId(testId).waitFor({ state: "visible" });
 }
@@ -160,8 +178,10 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
     const rememberError = (error: Error) => platformErrors.push(error.message);
     page.on("pageerror", rememberError);
 
+    await page.route(/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//, (route) => route.abort());
     await open(page, server.url);
     await assertVisible(page, "hero-heading");
+    await assertLocalFonts(page);
     for (const game of games) await assertVisible(page, `game-card-${game.id}`);
     assert.equal(await page.getByTestId("game-iframe").count(), 0, "Home must not eagerly load game iframes");
     await assertNoOverflow(page);
@@ -333,7 +353,9 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
     await preparePage(mobile);
     mobile.setDefaultTimeout(12000);
     mobile.setDefaultNavigationTimeout(25000);
+    await mobile.route(/^https:\/\/fonts\.(?:googleapis|gstatic)\.com\//, (route) => route.abort());
     await open(mobile, server.url);
+    await assertLocalFonts(mobile);
     await assertVisible(mobile, "hero-heading");
     await assertNoOverflow(mobile);
     await verifyCardImages(mobile, games);
