@@ -5,6 +5,7 @@ import { createVehicle } from './vehicle.js';
 import { createCinematic } from './cinematic.js';
 import './base.css';
 import { createUI } from './ui.js';
+import { routeGuidance } from './route-guidance.js';
 import { RescueMission, PROFILES, getProfile, blankRecords, recordResult, DRIVE_RADIUS } from './mission.js';
 import { advanceApproachCue, isStopApproachEligible } from './approach-advisory.js';
 
@@ -33,7 +34,7 @@ let phase = 'menu', elapsed = 0, checkpoints = 0, score = 0, notice = '', notice
 let quality = 'auto', appliedQuality = 'medium', sound = true, cameraMode = 'CHASE';
 let fpsMean = 0, performanceClock = 0, lastQualityTime = 0, accumulator = 0, lastFrame = 0;
 let speed = 0, steer = 0, yaw = 0, pitch = 0, roll = 0, throttle = 0, brake = 0, sideVelocity = 0;
-let snapCamera = true, distance = 0, direction = 0, offRoad = false;
+let snapCamera = true, distance = 0, offRoad = false;
 let cameraYaw = 0, roadCache, cpProgress = [], routeLengths = [], routeLength = 1;
 let approachCue = null; // advisory presentation only; never consulted by drive/mission
 const position = new THREE.Vector3();
@@ -425,17 +426,17 @@ function updateInterface() {
   const target = world.checkpoints[Math.min(checkpoints, world.checkpoints.length - 1)];
   targetDirection.subVectors(target, position);
   distance = Math.hypot(targetDirection.x, targetDirection.z);
-  direction = -wrap(Math.atan2(targetDirection.x, targetDirection.z) - yaw);
   const progress = roadCache?.progress || 0;
   const currentObjective = mission.getObjective({ progress, distance, speed:Math.max(Math.abs(speed),velocity.length()) });
   if(mission.hold>0&&phase==='playing'){const liveStatus=world.interactionStatus?.();if(liveStatus)currentObjective.status=liveStatus;}
+  const guidance = routeGuidance({position,yaw,nearest:roadCache,checkpoint:target,checkpointProgress:cpProgress[Math.min(checkpoints,world.checkpoints.length-1)],routeLength,routePoint,holdObjective:currentObjective.kind==='stop'||currentObjective.kind==='deliver',done:mission.done,offRoad});
   const currentRecord = records[selectedProfile];
   ui.update({
     speed: Math.round(speed * 3.6), elapsed, remaining: mission.remaining,
     checkpoint: checkpoints, checkpointCount: world.checkpoints.length, distance: Math.round(distance),
     route: world.route, checkpoints: world.checkpoints, position, heading: yaw, offRoad, quality,
     appliedQuality, paused: phase === 'paused', message: noticeLeft > 0 ? notice : '',
-    direction, bestTime:currentRecord.bestTime, camera: cameraMode, sound, score,
+    guidance, bestTime:currentRecord.bestTime, camera: cameraMode, sound, score,
     progress: clamp(progress / routeLength, 0, 1),
     profiles:PROFILES, profileId:selectedProfile, profile:mission.profile, records,
     objective:currentObjective, approachAdvice:updateApproachCue(currentObjective,progress,distance), integrity:Math.round(mission.integrity), crewOnboard:mission.crewOnboard,

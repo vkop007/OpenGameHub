@@ -72,3 +72,7 @@ Six grounded direction boards and fourteen small roadside markers replace the ov
 ### Authentic parked crew scout
 
 The stranded crew pickup now features a properly scaled, offline CC0 snowmobile in place of the duplicate orange service rover. The original compact support rover remains the fallback and the base site vehicle is unchanged. Only the visible validated scout uses its measured local collision envelope. No new mission or interactive vehicle.
+
+### Road-follow route guidance
+
+The driving HUD now guides toward a short look-ahead point on the actual curving road, rather than straight across terrain to a distant checkpoint. The true objective distance and original mission stop eligibility are unchanged. Compact views retain the visible route cue inline with the objective. Off-route, passed marker and in-zone directions explicitly reflect the original road and mission state.

@@ -1,5 +1,6 @@
 import { describeApproachCue } from './approach-advisory.js';
 import "./style.css";
+import { routeGuidanceText } from "./route-guidance.js";
 
 const ICONS = {
   mountain: '<path d="m2 19 7-10 3 4 4-7 6 13H2Z"/><path d="m7 12 2 2 2-2m3-2 2 2 2-2"/>',
@@ -85,7 +86,7 @@ export function createUI({
         <div class="fr-hud-label" data-hud-profile>Rescue operation</div>
         <strong class="fr-objective" data-objective>Reach next beacon</strong>
         <p class="fr-objective-description" data-objective-description hidden></p>
-        <div class="fr-objective-data"><span>CLEARED <b data-checkpoints>0 / 6</b></span><strong data-distance>—</strong></div>
+        <div class="fr-objective-data"><span>CLEARED <b data-checkpoints>0 / 6</b></span><div class="fr-compact-nav" data-compact-navigation role="img" aria-label="Route guidance" hidden>${svg("arrow", 'class="fr-compact-nav-icon"')}<span data-compact-nav-label></span></div><strong data-distance>—</strong></div>
         <div class="fr-progress" data-progress aria-hidden="true"></div>
       </div>
       <div class="fr-timer fr-hud-panel" data-timer><span class="fr-hud-label">Deadline</span><span class="fr-clock" data-time>—</span></div>
@@ -101,7 +102,7 @@ export function createUI({
         <div class="fr-delivery-bar" data-delivery-bar><i data-hold-progress></i></div>
         <span class="fr-delivery-help" data-delivery-help></span>
       </div>
-      <div class="fr-nav" data-navigation aria-label="Next checkpoint direction" hidden>
+      <div class="fr-nav" data-navigation role="img" aria-label="Route guidance" hidden>
         ${svg("arrow", 'class="fr-nav-icon"')}<span class="fr-nav-text" data-nav-label>Next beacon</span>
       </div>
       <div class="fr-map fr-hud-panel">
@@ -168,6 +169,8 @@ export function createUI({
   const noticeText = notice.querySelector("span");
   const nav = el("navigation");
   const routeArrow = nav.querySelector("svg");
+  const compactNav = el("compact-navigation");
+  const compactArrow = compactNav.querySelector("svg");
   const actionSound = root.querySelector('[data-action="sound"]');
   const actionCamera = root.querySelector('[data-action="camera"]');
   const progress = el("progress");
@@ -540,11 +543,19 @@ export function createUI({
     const message = state.message || (state.offRoad ? "Off route · surface grip reduced" : "");
     notice.hidden = !message;
     if (message) text(noticeText,message);
-    const direction = state.direction;
-    nav.hidden = !Number.isFinite(direction) || done;
+    const guidance = state.guidance;
+    const guidanceCopy = routeGuidanceText(guidance);
+    const direction = guidance?.direction;
+    nav.hidden = compactNav.hidden = !guidanceCopy || done;
     if (!nav.hidden) {
-      routeArrow.style.transform = `rotate(${direction}rad)`;
-      text(el("nav-label"),distanceLabel(state.distance));
+      for (const [container,arrow,label] of [[nav,routeArrow,el("nav-label")],[compactNav,compactArrow,el("compact-nav-label")]]) {
+        const pointing=Number.isFinite(direction);
+        arrow.toggleAttribute("hidden",!pointing);
+        if(pointing) arrow.style.transform=`rotate(${direction}rad)`;
+        else arrow.style.removeProperty("transform");
+        text(label,guidanceCopy.label);
+        if(container.getAttribute("aria-label")!==guidanceCopy.accessible)container.setAttribute("aria-label",guidanceCopy.accessible);
+      }
     }
     const delivery = el("delivery");
     const bar = el("delivery-bar");

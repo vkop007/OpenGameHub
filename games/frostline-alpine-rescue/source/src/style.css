@@ -367,3 +367,13 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .fr-delivery[data-advice="brake"], .fr-delivery[data-advice="slowing"] { border-top-color:#ffbf72;border-left-color:#ffbf72; }
 .fr-delivery[data-advice="brake"] .fr-delivery-title, .fr-delivery[data-advice="slowing"] .fr-delivery-title { color:#ffe4bf; }
 .fr-delivery[data-advice] .fr-delivery-amount { white-space:nowrap; }
+
+/* The map and center arrow are intentionally hidden in short touch viewports.
+   A compact direction cue stays inline in the existing objective data row
+   without pushing the delivery panel down toward touch pedals. */
+.fr-compact-nav {display:none;}
+@media(max-height:260px) {
+  .fr-objective-data>span:first-child,.fr-objective-data>strong {flex:none;white-space:nowrap;}
+  .fr-compact-nav {display:flex;align-items:center;gap:3px;flex:0 1 auto;min-width:0;color:#f2e0ba;font-size:8px;line-height:1.1;font-weight:750;letter-spacing:.01em;white-space:nowrap;}
+  .fr-compact-nav-icon {width:11px;height:11px;flex:none;color:var(--signal);}
+}
