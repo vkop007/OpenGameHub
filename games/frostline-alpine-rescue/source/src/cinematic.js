@@ -1,5 +1,6 @@
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import {NIGHTFALL_WEATHER} from './nightfall.js';
+import {chooseFrostlineBacking,applyFrostlineBacking} from './pixel-budget.js';
 
 /**
  * Frostline v2 lighting: real photographic sky surveys, HDR image-based
@@ -224,18 +225,23 @@ export async function createCinematic({ THREE, scene, renderer, quality = 'high'
   let activeQuality = 'medium', profile = QUALITY.medium;
   let sinceShadow = Infinity, sincePixelCheck = Infinity;
   let disposed = false;
-
-  function updateResolution() {
-    const size = renderer.getSize(rendererSize);
-    const width = Math.max(1, renderer.domElement.clientWidth || size.x);
-    const height = Math.max(1, renderer.domElement.clientHeight || size.y);
+  const initialSize=renderer.getSize(rendererSize),initialWidth=Math.max(1,initialSize.x),initialHeight=Math.max(1,initialSize.y);
+  let logicalWidth=initialWidth,logicalHeight=initialHeight,lastResolution=null;
+  const maxTexture=renderer.capabilities.maxTextureSize||4096;
+  let axisLimits={maxWidth:maxTexture,maxHeight:maxTexture};
+  try{
+    const gl=renderer.getContext(),viewport=gl.getParameter(gl.MAX_VIEWPORT_DIMS),renderbuffer=gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+    if(viewport?.length===2&&Number.isFinite(renderbuffer)&&renderbuffer>=1)axisLimits={maxWidth:Math.max(1,Math.min(maxTexture,renderbuffer,viewport[0])),maxHeight:Math.max(1,Math.min(maxTexture,renderbuffer,viewport[1]))};
+  }catch{/* conservative texture-derived axis limits */}
+  function updateResolution(width=logicalWidth,height=logicalHeight) {
+    logicalWidth=Math.max(1,Math.floor(width));logicalHeight=Math.max(1,Math.floor(height));
     const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
-    const budgetDpr = Math.sqrt(profile.pixelBudget / (width * height));
-    // Mild spatial supersampling is cheaper than additional screen-space
-    // composite passes at high quality. Hardware MSAA is independent.
+    // Keep existing high-quality spatial supersampling and tier budgets,
+    // but never allocate an unsafe old-DPR buffer during a resize.
     const wanted = activeQuality === 'high' && !software ? Math.max(1.25, dpr) : dpr;
-    const ratio = Math.round(clamp(Math.min(wanted, profile.pixelRatioCap, budgetDpr), .5, profile.pixelRatioCap) * 100) / 100;
-    if (Math.abs(renderer.getPixelRatio() - ratio) >= .01) renderer.setPixelRatio(ratio);
+    lastResolution=chooseFrostlineBacking(logicalWidth,logicalHeight,wanted,profile.pixelRatioCap,profile.pixelBudget,axisLimits);
+    applyFrostlineBacking(renderer,lastResolution,rendererSize);
+    return lastResolution;
   }
 
   function placeSun(position) {
@@ -371,7 +377,8 @@ export async function createCinematic({ THREE, scene, renderer, quality = 'high'
     renderer.shadowMap.enabled = original.shadowEnabled;
     renderer.shadowMap.type = original.shadowType;
     renderer.transmissionResolutionScale = original.transmissionScale;
-    renderer.setPixelRatio(original.pixelRatio);
+    // Restore original renderer logical size and ratio atomically after disposal.
+    renderer.setDrawingBufferSize(initialWidth,initialHeight,original.pixelRatio);
   }
 
   setMissionProfile('standard');
@@ -384,6 +391,8 @@ export async function createCinematic({ THREE, scene, renderer, quality = 'high'
     get photographicSky() { return !!selected.sky; },
     get realHdrEnvironment() { return !!selected.environment; },
     sun, hemisphere, setMissionProfile, setQuality, update, dispose,
+    resize: (width,height)=>updateResolution(width,height),
+    resolutionStats: ()=>lastResolution?{...lastResolution}:null,
     // Call after asynchronous world and vehicle assets have entered the scene.
     applySurfaceSampling: () => setSurfaceSampling(scene, renderer)
   };
