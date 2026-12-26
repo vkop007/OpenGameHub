@@ -32,6 +32,7 @@ import { DeckFinish } from "./deckFinish";
 import { createGlacierRidges } from "./glacierRidges.ts";
 import { contactShadowProfile } from "./contactShadow";
 import { practiceOptions, placePracticeRunner, PracticeSession, type PracticeOption } from "./practice";
+import { ClubTour } from "./clubTour";
 import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
 
 const FIXED = 1 / 60;
@@ -391,6 +392,7 @@ export class Game {
   private currentResult: FinishSummary | null = null;
   private raceSerial = 0;
   private practice:PracticeSession|null=null;
+  private tour:ClubTour|null=null;
   private ghostRuns = new GhostLibrary();
   private splitLibrary = new SessionSplitLibrary();
   private splitRecorder = new SplitRecorder();
@@ -824,7 +826,7 @@ export class Game {
   }
 
   /** Swap to another level (rebuilds the course and re-lights the world). */
-  setLevel(index: number) {
+  setLevel(index: number, preserveTour = false) {
     const i = clamp(index, 0, LEVELS.length - 1);
     const old = this.sim.course.group;
     this.courseBatches?.dispose();
@@ -832,6 +834,7 @@ export class Game {
     this.sim.balls.forEach((b) => this.scene.remove(b.mesh));
     this.levelIndex = i;
     this.practice=null;
+    if(!preserveTour)this.tour=null;
     this.sim = new RaceSim(LEVELS[i]);
     this.stageArt.dress(this.sim.course);
     this.mechanical.dress(this.sim.course);
@@ -956,6 +959,7 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   play() {
+    if(this.tour&&(this.tour.awaitingNext||this.tour.complete))return;
     // Practice may advance cumulative hazard phases (the existing
     // spinner angle deliberately evolves across an ordinary reset).
     // Returning to ranked mode uses the same fresh-course boundary as
@@ -965,8 +969,24 @@ export class Game {
     this.beginRun(null);
   }
 
+  startTour():boolean {
+    if(this.mode!=="title"||this.practice||this.tour)return false;
+    this.setLevel(0);
+    this.tour=new ClubTour();
+    return this.beginRun(null);
+  }
+
+  advanceTour():boolean {
+    if(!this.tour||this.practice||this.mode!=="playing"||this.sim.phase!=="finished"||!this.currentResult||!this.tour.awaitingNext)return false;
+    const next=this.tour.view().nextCourse;
+    const index=LEVELS.findIndex(l=>l.id===next);
+    if(index<0||!this.tour.advance())return false;
+    this.setLevel(index,true);
+    return this.beginRun(null);
+  }
+
   startPractice(startIndex:number):boolean {
-    if(this.mode!=="title"&&!this.practice)return false;
+    if(this.tour||this.mode!=="title"&&!this.practice)return false;
     const options=practiceOptions(this.sim.course),option=options.find(o=>o.startIndex===startIndex);
     if(!option)return false;
     this.beginRun(option,options);
@@ -985,7 +1005,10 @@ export class Game {
     });
   }
 
-  private beginRun(option:PracticeOption|null,options:readonly PracticeOption[]=[]) {
+  private beginRun(option:PracticeOption|null,options:readonly PracticeOption[]=[]):boolean {
+    // The tour owns exactly one live normal run per expected course.
+    // A retry arms a new serial; the old unfinished attempt cannot score.
+    if(this.tour&&(option||!this.tour.arm(this.level.id,this.raceSerial+1)))return false;
     sfx.unlock();
     sfx.countdown(3);
     const wasPractice=!!this.practice;
@@ -997,7 +1020,7 @@ export class Game {
         // A stale/unavailable option must never unexpectedly start a
         // ranked race. Keep the course menu and allow another selection.
         this.mode="title";this.paused=false;this.setSoloVisuals(false);
-        this.resetInput();this.pushHud();return;
+        this.resetInput();this.pushHud();return false;
       }
       this.practice=new PracticeSession(option,options);
     }
@@ -1025,6 +1048,7 @@ export class Game {
     this.quality.resetTiming();
     this.pushHud();
     this.emitProgress();
+    return true;
   }
 
   setMuted(m: boolean) {
@@ -1050,10 +1074,11 @@ export class Game {
     if(this.practice||this.currentResult||this.mode!=="playing"||this.sim.phase!=="finished"||!isCourse(this.level.id))return;
     const mine=this.sim.results?.find(r=>r.isPlayer);
     if(!mine?.finished)return;
-    this.currentResult=this.progression.record(this.raceSerial,{
+    const finishInput={
       levelId:this.level.id,finished:mine.finished,time:mine.time,place:mine.place,
       splashes:this.sim.player.splashes,zaps:this.sim.player.zaps,
-    });
+    };
+    this.currentResult=this.progression.record(this.raceSerial,finishInput);
     if(!this.currentResult)return;
     // The session ghost is the fastest fully recorded run within this
     // iframe session, even when a faster device-storage best preexists.
@@ -1062,6 +1087,9 @@ export class Game {
     // before updating the session library with the genuine completed result.
     this.splitResult=summarizeSplits(this.level.id,this.finishedSplits,this.splitReference);
     this.splitLibrary.record(this.level.id,this.finishedSplits,mine.finished);
+    // Only a validated, genuine ordinary player result can earn this
+    // local Tour round's points. Existing course records run unchanged.
+    this.tour?.accept(this.raceSerial,finishInput);
     this.finishedSplits=null;
     this.finishedClip=null;
     this.ghostVisual?.hide();
@@ -1138,6 +1166,7 @@ export class Game {
         levelName: this.sim.level.name,
         inRedLight: false,
         practiceOptions:practiceOptions(this.sim.course),
+        tour:this.tour?.view(),
       });
     } else if(this.practice){
       const p=this.sim.player,view=this.practice.view(p.pos.z,this.sim.time,p.splashes,p.zaps);
@@ -1147,7 +1176,7 @@ export class Game {
         phase:this.sim.phase==="countdown"?"countdown":"racing",finished:false,results:null,
         route:undefined,split:null});
     } else {
-      this.cb.onHud({...this.sim.getHud(),
+      this.cb.onHud({...this.sim.getHud(),tour:this.tour?.view(),
         route:routeTelemetry(this.sim.course,this.sim.player.checkpoint,this.sim.player.pos.z),
         split:this.sim.phase==="racing"&&!this.sim.player.finished?this.splitRecorder.live(this.splitReference,this.sim.time):null});
     }

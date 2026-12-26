@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { RouteTelemetry } from "./routeWayfinding";
 import type { LiveSplit } from "./sessionSplits";
 import type { PracticeOption, PracticeView } from "./practice";
+import type { TourView } from "./clubTour";
 
 /* ------------------------------------------------------------------ */
 /*  Tumble Club — shared constants, types and tiny math helpers        */
@@ -132,6 +133,7 @@ export interface HudState {
   split?: LiveSplit|null;
   practice?: PracticeView|null;
   practiceOptions?: PracticeOption[];
+  tour?: TourView;
 }
 
 export interface RaceResult {
