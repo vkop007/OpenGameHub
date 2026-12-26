@@ -1,0 +1,142 @@
+name: LastLight exact 1.20 native visual, healthy core and active terminal regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/lastlight-c20-native.yml'
+      - 'tests/e2e/lastlight-c20/portable-c20-visual.mjs'
+      - 'tests/e2e/lastlight-c20/portable-c20-native.mjs'
+      - 'tests/e2e/lastlight-c20/portable-c20-active-loss.mjs'
+      - 'tests/e2e/lastlight-c20/portable-c20-expected-manifest.json'
+      - 'tests/e2e/lastlight-c20/route-wall-observer.mjs'
+      - 'tests/e2e/lastlight-c20/expected-authored-cases.json'
+      - 'tests/e2e/lastlight-c20/prepare-c20-pair.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lastlight-native-visual-core:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-lastlight-c20" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-lastlight-c20/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Extract exact verified LastLight 1.19 source for baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=543a5df6f4307363f81090dd8c2ccfd086434306
+          git fetch --no-tags --depth=1 origin "$BASE"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          mkdir -p "$RUNNER_TEMP/c20-baseline-extract" "$RUNNER_TEMP/c20-baseline-adapter"
+          git archive "$BASE" -- games/last-light-rooftop-run | tar -x -C "$RUNNER_TEMP/c20-baseline-extract"
+          OGH_C20_BASELINE_COMMIT="$BASE" \
+          OGH_C20_BASELINE_SRC="$RUNNER_TEMP/c20-baseline-extract/games/last-light-rooftop-run" \
+          OGH_C20_BASELINE_ADAPTER="$RUNNER_TEMP/c20-baseline-adapter" \
+          OGH_C20_PAIR_CONFIG="$RUNNER_TEMP/c20-pair.json" \
+          node tests/e2e/lastlight-c20/prepare-c20-pair.mjs
+      - name: Exact published 1.20 matched native authored visual acquisition
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c20/node_modules/playwright" \
+          OGH_C20_PAIR_CONFIG="$RUNNER_TEMP/c20-pair.json" \
+          OGH_C20_RUN_NATIVE=1 \
+          OGH_C20_RESULT_DIR="$RUNNER_TEMP/lastlight-c20-visual" \
+          timeout --signal=TERM --kill-after=15s 480s node tests/e2e/lastlight-c20/portable-c20-visual.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c20-visual.log"
+      - name: Exact published 1.20 native compact desktop core diagnostic
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c20/node_modules/playwright" \
+          OGH_LASTLIGHT_REPORT="$RUNNER_TEMP/lastlight-c20-native-report.json" \
+          timeout --signal=TERM --kill-after=15s 600s node tests/e2e/lastlight-c20/portable-c20-native.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c20-native.log"
+      - name: Preserve all eight matched native images and core evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lastlight-c20-native-visual-core-report
+          path: |
+            ${{ runner.temp }}/lastlight-c20-visual/visual-pair-report.json
+            ${{ runner.temp }}/lastlight-c20-visual/*.png
+            ${{ runner.temp }}/lastlight-c20-visual.log
+            ${{ runner.temp }}/lastlight-c20-native-report.json
+            ${{ runner.temp }}/lastlight-c20-native.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  lastlight-active-terminal-routewalls:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-lastlight-c20-active" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-lastlight-c20-active/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Targeted active native controlled restore and terminal route walls pagehide
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c20-active/node_modules/playwright" \
+          OGH_LASTLIGHT_LOSS_REPORT="$RUNNER_TEMP/lastlight-c20-active-loss-report.json" \
+          timeout --signal=TERM --kill-after=15s 360s node tests/e2e/lastlight-c20/portable-c20-active-loss.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c20-active-loss.log"
+      - name: Preserve targeted active terminal regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lastlight-c20-active-terminal-routewalls-report
+          path: |
+            ${{ runner.temp }}/lastlight-c20-active-loss-report.json
+            ${{ runner.temp }}/lastlight-c20-active-loss.log
+          if-no-files-found: warn
+          retention-days: 7
