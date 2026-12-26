@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { makeContactShadowTexture } from "./contactShadow";
+import { LIVERY_WIDTH, LIVERY_HEIGHT, LIVERY_FINISH, paintRaceLivery } from "./liveryArt.ts";
 import { CharacterDef, CHARACTERS, canvasTexture, bumpTexture, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
 
 export interface BeanAnimState {
@@ -130,35 +131,7 @@ function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
 /** Original race bibs, painted onto the existing UV shell instead of adding
  * floating geometry or draw calls; each rival is identifiable from behind. */
 function raceLivery(def: CharacterDef) {
-  const id = CHARACTERS.indexOf(def) + 1;
-  const base = new THREE.Color(def.color);
-  const accent = new THREE.Color(def.accent);
-  const css = (c: THREE.Color) => '#' + c.getHexString();
-  return canvasTexture(512,256,ctx=>{
-    const coat = ctx.createLinearGradient(0,0,0,256);
-    coat.addColorStop(0,css(base.clone().lerp(new THREE.Color(0xffffff),.12)));
-    coat.addColorStop(.4,css(base));
-    coat.addColorStop(.78,css(base));
-    coat.addColorStop(1,css(base.clone().multiplyScalar(.56)));
-    ctx.fillStyle=coat;ctx.fillRect(0,0,512,256);
-    // Thin racing bands around the lower half of the bean.
-    ctx.fillStyle=css(accent);
-    ctx.fillRect(0,166,512,6);
-    ctx.fillStyle=css(base.clone().multiplyScalar(.65));ctx.fillRect(0,175,512,3);
-    // Outer border, cream bib and high-contrast numeral, curved by body UV.
-    const bx=384, by=115;
-    ctx.save();ctx.translate(bx,by);
-    ctx.fillStyle="#123c4a";
-    ctx.beginPath();ctx.roundRect(-39,-32,78,64,15);ctx.fill();
-    ctx.fillStyle="#fff6e6";
-    ctx.beginPath();ctx.roundRect(-34,-27,68,54,11);ctx.fill();
-    ctx.lineWidth=3;ctx.strokeStyle=css(accent);ctx.stroke();
-    ctx.fillStyle="#123c4a";ctx.font="bold 29px Fredoka, sans-serif";
-    ctx.textAlign="center";ctx.textBaseline="middle";
-    ctx.fillText(String(id>0?id:1).padStart(2,"0"),0,3);
-    ctx.fillStyle=css(accent);ctx.fillRect(-14,-19,28,4);
-    ctx.restore();
-  });
+  return canvasTexture(LIVERY_WIDTH,LIVERY_HEIGHT,ctx=>paintRaceLivery(ctx,def,CHARACTERS.indexOf(def)+1));
 }
 
 export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
@@ -177,9 +150,10 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   const shellMat = bodyMat.clone();
   shellMat.color.setHex(0xffffff);
   shellMat.map = livery;
-  shellMat.roughness = .38;
-  shellMat.clearcoat = .48;
-  shellMat.clearcoatRoughness = .21;
+  shellMat.roughness = LIVERY_FINISH.roughness;
+  shellMat.clearcoat = LIVERY_FINISH.clearcoat;
+  shellMat.clearcoatRoughness = LIVERY_FINISH.clearcoatRoughness;
+  shellMat.sheen = LIVERY_FINISH.sheen;
   shellMat.bumpMap = bumpTexture("grain") ?? null;
   shellMat.bumpScale = .045;
   const body = new THREE.Mesh(sphereGeo(1, 32, 24), shellMat);
