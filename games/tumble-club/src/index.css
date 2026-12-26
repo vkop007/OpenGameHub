@@ -436,3 +436,43 @@ canvas {
 
 .tc-practice-feedback {color:#287267;line-height:1.15;}
 @media (max-height:280px) {.tc-practice-feedback{font-size:10px;margin-top:.28rem;}}
+
+
+/* Three primary local modes: compact width remains legible, no hidden
+   primary start button. Tour UI is separate from the ordinary result card. */
+.tc-tour-open {white-space:nowrap;}
+.tc-tour-card {max-height:calc(100dvh - 1rem);overflow-y:auto;overscroll-behavior:contain;}
+.tc-tour-course-strip {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-top:.7rem;}
+.tc-tour-course-strip span {display:flex;gap:.26rem;align-items:center;justify-content:center;background:#e2f1e9;border:1px solid #97c9b1;border-radius:.6rem;color:#16463d;padding:.45rem .18rem;font-size:12px;font-weight:850;}
+.tc-tour-course-strip b {display:grid;place-items:center;width:1.15rem;height:1.15rem;border-radius:50%;background:#286e61;color:#fff;font-size:10px;}
+.tc-tour-explain {font-size:12px;font-weight:700;line-height:1.25;color:#315560;margin-top:.55rem;}
+.tc-tour-actions {margin-top:.8rem;}
+.tc-tour-actions button {min-height:40px;}
+.tc-tour-result-heading {display:flex;align-items:center;justify-content:space-between;gap:.55rem;}
+.tc-tour-round-caption {font-size:12px;font-weight:750;color:#315560;margin-top:.28rem;line-height:1.15;}
+.tc-tour-score {display:flex;flex-shrink:0;align-items:baseline;gap:.15rem;background:#173b46;color:#fff9ec;border-radius:.65rem;padding:.42rem .58rem;font-family:var(--font-display);}
+.tc-tour-score b {font-size:1.75rem;line-height:1;}
+.tc-tour-score span {font-size:.72rem;font-weight:800;}
+.tc-tour-totals {margin-top:.4rem;font-size:12px;font-weight:800;color:#285d54;}
+.tc-tour-rounds {display:grid;gap:.2rem;margin-top:.6rem;}
+.tc-tour-rounds>div {display:grid;grid-template-columns:1fr 1.3fr .65fr;align-items:center;gap:.2rem;background:#fff9ed;border-radius:.45rem;padding:.33rem .45rem;font-size:11px;line-height:1.1;color:#173b46;font-weight:700;}
+.tc-tour-rounds>div strong {text-align:right;color:#286e61;}
+@media(max-height:410px){.tc-tour-open{font-size:1rem;padding-block:.42rem;} .tc-tour-card{padding:.8rem;border-radius:1.2rem;} .tc-tour-card h2{font-size:1.55rem;}}
+@media(max-height:285px){
+  .tc-title-card .tc-title-actions{grid-template-columns:1.16fr 1fr 1fr;gap:.35rem;}
+  .tc-tour-open {font-size:.9rem;padding:.32rem .35rem;border-radius:.65rem;}
+  .tc-tour-card{padding:.52rem .66rem;max-height:calc(100dvh - .7rem);}
+  .tc-tour-card h2{font-size:1.25rem;}
+  .tc-tour-course-strip{margin-top:.35rem;gap:.25rem;}
+  .tc-tour-course-strip span{font-size:10px;padding:.22rem .1rem;}
+  .tc-tour-course-strip b{width:.95rem;height:.95rem;font-size:9px;}
+  .tc-tour-explain{font-size:9.5px;line-height:1.17;margin-top:.32rem;}
+  .tc-tour-actions{margin-top:.4rem;gap:.3rem;}
+  .tc-tour-actions button{min-height:34px;padding:.25rem .35rem;font-size:12px;}
+  .tc-tour-score{padding:.28rem .42rem;}
+  .tc-tour-score b{font-size:1.38rem;}
+  .tc-tour-score span{font-size:10px;}
+  .tc-tour-round-caption,.tc-tour-totals{font-size:10px;margin-top:.18rem;}
+  .tc-tour-rounds{margin-top:.3rem;gap:.12rem;}
+  .tc-tour-rounds>div{font-size:9.5px;padding:.2rem .35rem;}
+}

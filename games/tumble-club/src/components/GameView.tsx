@@ -179,6 +179,7 @@ export default function GameView() {
   const [glError, setGlError] = useState(false);
   const [levelIdx, setLevelIdx] = useState(0);
   const [practiceMenu,setPracticeMenu]=useState(false);
+  const [tourMenu,setTourMenu]=useState(false);
   const [practiceStart,setPracticeStart]=useState(0);
   const [progress, setProgress] = useState<ProgressView>(initialProgressView);
 
@@ -227,8 +228,19 @@ export default function GameView() {
     activePointers.current.clear();
     setPaused(false);
     setPracticeMenu(false);
+    setTourMenu(false);
     gameRef.current?.play();
   }, []);
+  const startTour=useCallback(()=>{
+    const g=gameRef.current;if(!g)return;
+    activePointers.current.clear();setPaused(false);setPracticeMenu(false);
+    if(g.startTour()){setTourMenu(false);setLevelIdx(0);}
+  },[]);
+  const continueTour=useCallback(()=>{
+    const g=gameRef.current;if(!g)return;
+    activePointers.current.clear();setPaused(false);
+    if(g.advanceTour()){setLevelIdx(LEVELS.findIndex(l=>l.id===g.level.id));}
+  },[]);
   const startPractice=useCallback((index:number)=>{
     const g=gameRef.current;
     if(!g)return;
@@ -245,6 +257,7 @@ export default function GameView() {
   const selectLevel = useCallback((i: number) => {
     setLevelIdx(i);
     setPracticeMenu(false);
+    setTourMenu(false);
     setPracticeStart(0);
     activePointers.current.clear();
     setPaused(false);
@@ -272,15 +285,22 @@ export default function GameView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if(e.repeat) return;
-      if(practiceMenu){
-        if(e.code==="Escape"){e.preventDefault();setPracticeMenu(false);}
-        return; // Native select / focused modal action retains Enter.
+      if(practiceMenu||tourMenu){
+        if(e.code==="Escape"){e.preventDefault();setPracticeMenu(false);setTourMenu(false);}
+        return; // Native focused modal actions retain Enter.
       }
       if ((e.code === "Escape" || e.code === "KeyP") && (hud.phase === "countdown" || hud.phase === "racing")&&!hud.practice?.complete) {
         e.preventDefault();
         togglePause();
       }
       if (e.code !== "Enter") return;
+      if(hud.tour&&hud.phase==="finished"){
+        if((e.target as HTMLElement|null)?.closest?.("button,select,input,a,[contenteditable=true]"))return;
+        e.preventDefault();
+        if(hud.tour.awaitingNext)continueTour();
+        else if(!hud.tour.complete)restart();
+        return;
+      }
       if(hud.practice?.complete){
         // Focused result buttons retain native Enter; a shortcut from
         // the game canvas/background retries the same training sector.
@@ -291,14 +311,14 @@ export default function GameView() {
         // Preserve ordinary Enter-to-race shortcut, except the explicit
         // focused Practice button must activate its native menu rather
         // than unexpectedly starting a ranked race.
-        if(hud.phase==="title"&&(e.target as HTMLElement|null)?.closest?.(".tc-practice-open"))return;
+        if(hud.phase==="title"&&(e.target as HTMLElement|null)?.closest?.(".tc-practice-open,.tc-tour-open"))return;
         e.preventDefault();
         play();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hud.phase,hud.practice?.complete,practiceMenu,play,restart,togglePause]);
+  }, [hud.phase,hud.practice?.complete,hud.tour?.awaitingNext,hud.tour?.complete,practiceMenu,tourMenu,play,restart,togglePause,continueTour]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -332,6 +352,8 @@ export default function GameView() {
   };
 
   const practice=hud.practice??null;
+  const tour=hud.tour??null;
+  const latestTourRound=tour?.rounds.find(r=>r.course===tour.course);
   const practiceChoices=hud.practiceOptions??[];
   const selectedPractice=practiceChoices.find(o=>o.startIndex===practiceStart)??practiceChoices[0];
   const showTitle = hud.phase === "title";
@@ -496,7 +518,7 @@ export default function GameView() {
               </p>
             </div>
 
-            <div className="tc-title-actions mt-4 grid grid-cols-[1.45fr_1fr] gap-2">
+            <div className="tc-title-actions mt-4 grid grid-cols-[1.2fr_1fr_1fr] gap-2">
               <button
                 onClick={play}
                 className="tc-play group flex w-full items-center justify-center gap-2.5 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-4 py-3.5 font-display text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2"
@@ -507,6 +529,10 @@ export default function GameView() {
               <button type="button" disabled={practiceChoices.length===0} onClick={()=>{setPracticeStart(practiceChoices[0]?.startIndex??0);setPracticeMenu(true);}}
                 className="tc-practice-open rounded-2xl border-2 border-[var(--navy)]/15 border-b-4 bg-white/90 px-3 py-2 font-display text-lg font-bold text-[var(--navy)] shadow-sm disabled:opacity-40">
                 Practice
+              </button>
+              <button type="button" onClick={()=>setTourMenu(true)}
+                className="tc-tour-open rounded-2xl border-2 border-[#528f89]/35 border-b-4 bg-[#d9efe8] px-2 py-2 font-display text-lg font-bold text-[var(--navy)] shadow-sm">
+                Club Tour
               </button>
             </div>
 
@@ -554,6 +580,27 @@ export default function GameView() {
         </div>
       )}
 
+      {showTitle&&tourMenu&&(
+        <div className="tc-practice-overlay absolute inset-0 z-40 flex items-center justify-center bg-[var(--navy)]/35 p-3">
+          <section role="dialog" aria-modal="true" aria-label="Club Tour" className="tc-tour-card w-[min(92vw,420px)] rounded-3xl border-4 border-white/80 bg-[var(--cream)] p-5 shadow-xl"
+            onKeyDown={e=>{if(e.key==="Tab"){const bs=e.currentTarget.querySelectorAll("button");const first=bs[0],last=bs[bs.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}}}}>
+            <div className="tc-practice-kicker">THREE REAL RANKED RACES</div>
+            <h2 className="font-display text-3xl font-bold leading-none">Club Tour</h2>
+            <div className="tc-tour-course-strip" aria-label="Courses in order">
+              {LEVELS.map((lv,i)=><span key={lv.id}><b>{i+1}</b> {lv.name.split(" ")[0]}</span>)}
+            </div>
+            <p className="tc-tour-explain">Earn 8 points for first down to 1 for eighth. Aim for 24 across three rounds. Course medals, times and ghosts still count; Tour score isn’t saved when you leave or reload.</p>
+            <div className="tc-tour-actions grid grid-cols-[1.5fr_1fr] gap-2">
+              <button autoFocus type="button" onClick={startTour} className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-2 font-display font-bold text-white">Start Tour</button>
+              <button type="button" onClick={()=>setTourMenu(false)} className="rounded-xl border-2 border-white bg-white/80 px-3 py-2 font-display font-bold">Back</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {tour&&showCountdown&&(
+        <div className="tc-practice-countdown-badge pointer-events-none absolute left-3 top-3 z-30" data-tour-round={tour.round}>Club Tour · Round {tour.round}/3</div>
+      )}
       {practice&&showCountdown&&(
         <div className="tc-practice-countdown-badge pointer-events-none absolute left-3 top-3 z-30" data-practice-unranked="true">Practice · Unranked</div>
       )}
@@ -598,7 +645,7 @@ export default function GameView() {
                   {hud.place}
                 </div>
                 <div className="leading-none">
-                  <div className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/40">Position</div>
+                  <div className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/40" data-tour-live={tour?.round}>{tour?"Tour "+tour.round+"/3":"Position"}</div>
                   <div className="font-display text-sm font-bold">
                     {ordinal(hud.place)} <span className="text-[var(--navy)]/35">/ {hud.total}</span>
                   </div>
@@ -745,13 +792,13 @@ export default function GameView() {
         <div className="absolute inset-0 z-50 grid place-items-center bg-[var(--navy)]/65 p-3 backdrop-blur-[3px]">
           <section role="dialog" aria-modal="true" aria-label="Race paused" className="tc-pause-card max-h-[94dvh] w-[min(92vw,370px)] overflow-y-auto rounded-[1.5rem] border-4 border-white/85 bg-[var(--cream)] p-4 shadow-2xl sm:p-5">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[var(--navy)]/55">{LEVELS[levelIdx].name} · Take a breather</p>
-            <h2 className="font-display text-3xl leading-none font-bold">{practice?"Practice paused":"Race paused"}</h2>
+            <h2 className="font-display text-3xl leading-none font-bold">{practice?"Practice paused":tour?"Tour paused":"Race paused"}</h2>
             <button autoFocus onClick={togglePause} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-2.5 font-display text-xl font-bold text-white shadow-md active:translate-y-0.5">
               <PlayIcon className="h-5 w-5"/> Resume
             </button>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <button onClick={restart} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">{practice?"Restart sector":"Restart race"}</button>
-              <button onClick={()=>selectLevel(levelIdx)} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Course select</button>
+              <button onClick={restart} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">{practice?"Restart sector":tour?"Restart round":"Restart race"}</button>
+              <button onClick={()=>selectLevel(levelIdx)} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">{tour?"Abandon tour":"Course select"}</button>
             </div>
             <div className={`mt-2 grid gap-2 ${ghostAvailable&&!practice?"grid-cols-2":"grid-cols-1"}`}>
               <button onClick={toggleMute} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)]/8 p-2 text-xs font-bold" aria-label={muted?"Unmute":"Mute"}>
@@ -764,6 +811,7 @@ export default function GameView() {
                 </button>
               )}
             </div>
+            {tour&&<p className="tc-tour-explain" data-tour-pause>Round {tour.round}/3 · {tour.points}/24 points earned. Restart retries only this round; abandon loses tour progress, not completed course records.</p>}
             {practice&&<aside className="tc-sector-coach" data-practice-coach={practice.coach.title} aria-label="Sector briefing">
               <div className="tc-sector-coach-head"><span>Training focus · {practice.coach.title}</span></div>
               <p>{practice.coach.tip}</p>
@@ -793,8 +841,35 @@ export default function GameView() {
         </div>
       )}
 
+      {tour&&!practice&&hud.phase==="finished"&&results.length>0&&(
+        <div className="tc-results-overlay absolute inset-0 z-40 flex items-center justify-center p-3">
+          <section role="dialog" aria-modal="true" aria-label={tour.complete?"Club Tour complete":"Club Tour result"} className="tc-tour-card tc-tour-result w-[min(94vw,460px)] rounded-3xl border-4 border-white/80 bg-[var(--cream)] p-5 shadow-xl"
+            data-tour-complete={tour.complete} data-tour-score={tour.points} data-tour-round={tour.round}>
+            <div className="tc-practice-kicker">CLUB TOUR · ROUND {tour.round}/3</div>
+            <div className="tc-tour-result-heading">
+              <div><h2 className="font-display text-3xl font-bold leading-none">{tour.complete?"Tour complete!":tour.awaitingNext?"Round complete!":"Round not scored"}</h2>
+                {latestTourRound&&<p className="tc-tour-round-caption">{LEVELS.find(l=>l.id===latestTourRound.course)?.name} · {ordinal(latestTourRound.place)} · +{latestTourRound.points} pts{raceSummary?" · "+medalNames[raceSummary.medal]+" medal":""}</p>}
+              </div>
+              <div className="tc-tour-score" aria-label={tour.points+" of "+tour.maxPoints+" points"}><b>{tour.points}</b><span>/{tour.maxPoints} pts</span></div>
+            </div>
+            <p className="tc-tour-totals">Total time {fmt(tour.elapsed)} · {tour.falls} falls · {tour.zaps} zaps</p>
+            <div className="tc-tour-actions grid gap-2" style={{gridTemplateColumns:tour.complete?"1fr":"1.4fr 1fr"}}>
+              {tour.awaitingNext&&<button autoFocus type="button" onClick={continueTour} className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-2 py-2 font-display font-bold text-white">Next: {LEVELS.find(l=>l.id===tour.nextCourse)?.name.split(" ")[0]} →</button>}
+              {!tour.complete&&!tour.awaitingNext&&<button autoFocus type="button" onClick={restart}
+                className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-2 py-2 font-display font-bold text-white">Retry round</button>}
+              <button autoFocus={tour.complete} type="button" onClick={()=>selectLevel(levelIdx)}
+                className={tour.complete?"rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-2 py-2 font-display font-bold text-white":"rounded-xl border-2 border-white bg-white/80 px-2 py-2 font-display font-bold"}>{tour.complete?"Finish Tour":"Abandon tour"}</button>
+            </div>
+            <div className="tc-tour-rounds" aria-label="Your completed round scores">
+              {LEVELS.map((lv,i)=>{const round=tour.rounds.find(r=>r.course===lv.id);return <div key={lv.id} data-tour-course={lv.id} data-tour-earned={round?.points??""}><span><b>{i+1}.</b> {lv.name.split(" ")[0]}</span><span>{round?ordinal(round.place)+" · "+fmt(round.time):"Yet to race"}</span><strong>{round?round.points+" pt"+(round.points===1?"":"s"):"—"}</strong></div>;})}
+            </div>
+            <p className="tc-tour-explain">Only your round scores count. Leaving discards the Tour score; completed course records still count.</p>
+          </section>
+        </div>
+      )}
+
       {/* ---------------- FINISH ---------------- */}
-      {!practice && hud.phase === "finished" && results.length > 0 && (
+      {!practice && !tour && hud.phase === "finished" && results.length > 0 && (
         <div className="tc-results-overlay absolute inset-0 z-40 flex items-center justify-center p-4">
           <div role="dialog" aria-label="Race results" className="tc-results-card max-h-[92dvh] w-[min(94vw,470px)] animate-pop overflow-y-auto rounded-[2rem] border-4 border-white/80 bg-[var(--cream)] p-5 shadow-[0_24px_60px_rgba(18,60,74,0.4)] sm:p-6">
             <div className="tc-results-heading flex items-center gap-3">

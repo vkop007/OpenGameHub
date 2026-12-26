@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T10:00:15.231Z",
+  "generatedAt": "2026-12-26T10:06:49.126Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
@@ -111,7 +111,7 @@
     {
       "id": "tumble-club",
       "name": "Tumble Club",
-      "description": "Race through three colorful 3D obstacle worlds, earn medals, chase your session replay ghost, or practice a sector unranked.",
+      "description": "Race through three colorful 3D obstacle worlds, earn medals, chase your session replay ghost, practice a sector unranked, or take the three-course Club Tour.",
       "author": "vkop007",
       "engine": "threejs",
       "framework": "react",
@@ -125,8 +125,8 @@
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/tumble-club.png",
-      "playUrl": "/_games/tumble-club/1.16.0/index.html",
-      "version": "1.16.0",
+      "playUrl": "/_games/tumble-club/1.17.0/index.html",
+      "version": "1.17.0",
       "status": "published",
       "controls": [
         "WASD / Arrow Keys to Move",
@@ -139,7 +139,7 @@
         "On-screen touch controls"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 2480582
+      "bundleSizeBytes": 2491428
     }
   ],
   "failedGames": []

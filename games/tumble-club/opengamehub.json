@@ -1,7 +1,7 @@
 {
   "name": "Tumble Club",
-  "description": "Race through three colorful 3D obstacle worlds, earn medals, chase your session replay ghost, or practice a sector unranked.",
-  "version": "1.16.0",
+  "description": "Race through three colorful 3D obstacle worlds, earn medals, chase your session replay ghost, practice a sector unranked, or take the three-course Club Tour.",
+  "version": "1.17.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "react",
