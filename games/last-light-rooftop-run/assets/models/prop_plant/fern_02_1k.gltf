@@ -65,6 +65,10 @@
         "metallicRoughnessTexture": {
           "index": 2
         }
+      },
+      "occlusionTexture": {
+        "index": 2,
+        "strength": 1.0
       }
     }
   ],
@@ -152,9 +156,9 @@
       "uri": "textures/fern_02_diff_1k.png"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "fern_02_rough",
-      "uri": "textures/fern_02_arm_1k.jpg"
+      "uri": "textures/fern_02_arm_1k.png"
     }
   ],
   "accessors": [

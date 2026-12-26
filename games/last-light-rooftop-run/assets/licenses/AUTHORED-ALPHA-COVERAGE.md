@@ -30,3 +30,7 @@ positions, indices, original bounds and collisions unchanged. Same
 image dimensions/resident RGBA upper-bound, no extra runtime texture
 sampler or separate mask asset. Original JPG superseded by PNG; original
 source credits retained. No external runtime URLs.
+
+Version 1.7 follow-up: [LOSSLESS-SOURCE-MATERIALS.md](LOSSLESS-SOURCE-MATERIALS.md)
+documents the later source RGB/ARM refinement; this note describes the
+previous version and its originally verified inputs.

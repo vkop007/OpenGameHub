@@ -87,7 +87,7 @@
       "mesh": 5,
       "name": "modular_chainlink_fence_end_01",
       "translation": [
-        -0.000004291534423828125,
+        -4.291534423828125e-06,
         0,
         -0.9999998211860657
       ]
@@ -96,7 +96,7 @@
       "mesh": 6,
       "name": "modular_chainlink_fence_end_02",
       "translation": [
-        -0.0000035762786865234375,
+        -3.5762786865234375e-06,
         0,
         -1.9999996423721313
       ]
@@ -105,7 +105,7 @@
       "mesh": 7,
       "name": "modular_chainlink_fence_door_frame",
       "translation": [
-        -0.000004291534423828125,
+        -4.291534423828125e-06,
         0,
         0
       ]
@@ -150,7 +150,7 @@
       "mesh": 12,
       "name": "modular_chainlink_fence_double",
       "translation": [
-        -0.0000040531158447265625,
+        -4.0531158447265625e-06,
         0,
         0
       ]
@@ -292,6 +292,23 @@
           },
           "index": 5
         }
+      },
+      "occlusionTexture": {
+        "extensions": {
+          "KHR_texture_transform": {
+            "offset": [
+              -3.999999999999996,
+              1.00000017484556
+            ],
+            "rotation": 1.5707963705062866,
+            "scale": [
+              4,
+              4
+            ]
+          }
+        },
+        "index": 5,
+        "strength": 1.0
       }
     }
   ],
@@ -669,9 +686,9 @@
       "uri": "textures/modular_chainlink_fence_posts_diff_1k.jpg"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "modular_chainlink_fence_posts_metal-modular_chainlink_fence_posts_rough",
-      "uri": "textures/modular_chainlink_fence_posts_arm_1k.jpg"
+      "uri": "textures/modular_chainlink_fence_posts_arm_1k.png"
     },
     {
       "mimeType": "image/jpeg",
@@ -684,9 +701,9 @@
       "uri": "textures/modular_chainlink_fence_wire_diff_1k.png"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "modular_chainlink_fence_wire_metal-modular_chainlink_fence_wire_rough",
-      "uri": "textures/modular_chainlink_fence_wire_arm_1k.jpg"
+      "uri": "textures/modular_chainlink_fence_wire_arm_1k.png"
     }
   ],
   "accessors": [
@@ -765,12 +782,12 @@
       "max": [
         0.8507245182991028,
         0.7899999022483826,
-        -0.0000018636372942637536
+        -1.8636372942637536e-06
       ],
       "min": [
         0.049261633306741714,
         -0.8950001001358032,
-        -0.0000019073486328125
+        -1.9073486328125e-06
       ],
       "type": "VEC3"
     },
@@ -1042,7 +1059,7 @@
       "min": [
         0.07000207901000977,
         0.06999993324279785,
-        -0.000002175810323024052
+        -2.175810323024052e-06
       ],
       "type": "VEC3"
     },
