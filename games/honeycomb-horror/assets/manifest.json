@@ -63,7 +63,11 @@
       "path": "assets/models/fir_tree_opt/fir_tree_opt.gltf",
       "role": "vegetation",
       "expectedHeight": 9.5,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "https://polyhaven.com/a/fir_sapling_medium",
       "license": "CC0",
       "notes": "Optimized game-ready LOD extracted from Poly Haven fir_sapling_medium"
@@ -72,7 +76,11 @@
       "path": "assets/models/dead_tree_trunk/dead_tree_trunk_1k.gltf",
       "role": "prop",
       "expectedHeight": 1.4,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "https://polyhaven.com/a/dead_tree_trunk",
       "license": "CC0"
     },
@@ -80,7 +88,11 @@
       "path": "assets/models/boulder_01/boulder_01_1k.gltf",
       "role": "prop",
       "expectedHeight": 1.6,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "https://polyhaven.com/a/boulder_01",
       "license": "CC0"
     },
@@ -88,7 +100,11 @@
       "path": "assets/models/Lantern_01/Lantern_01_1k.gltf",
       "role": "prop",
       "expectedHeight": 0.42,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "https://polyhaven.com/a/Lantern_01",
       "license": "CC0"
     },
@@ -96,7 +112,11 @@
       "path": "assets/models/Barrel_01/Barrel_01_1k.gltf",
       "role": "prop",
       "expectedHeight": 0.92,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "https://polyhaven.com/a/Barrel_01",
       "license": "CC0"
     },
@@ -104,7 +124,11 @@
       "path": "assets/models/crawling_creature/crawling_creature.glb",
       "role": "character",
       "expectedHeight": 1.15,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "Blender Session (TheCrawlingCreature)",
       "license": "Custom / Project Asset",
       "animations": [
@@ -124,7 +148,11 @@
       "path": "assets/models/horror_girl/horror_girl.glb",
       "role": "character",
       "expectedHeight": 1.65,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "Blender Session (HorrorGirl_Character)",
       "license": "Custom / Project Asset",
       "animations": [
@@ -144,7 +172,11 @@
       "path": "assets/models/the_butcher/the_butcher.glb",
       "role": "character",
       "expectedHeight": 2.25,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "Blender Session (The_Butcher)",
       "license": "Custom / Project Asset",
       "animations": [
@@ -162,7 +194,11 @@
       "path": "assets/models/the_nurse/the_nurse.glb",
       "role": "character",
       "expectedHeight": 1.8,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "Blender Session (The_Nurse_AAA)",
       "license": "Custom / Project Asset",
       "animations": [
@@ -180,7 +216,11 @@
       "path": "assets/models/wooden_horror_door/wooden_horror_door.glb",
       "role": "door",
       "expectedHeight": 2.61,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "Blender Session (WoodenHorrorDoor)",
       "license": "Custom / Project Asset",
       "animations": [
@@ -191,7 +231,11 @@
       "path": "assets/models/horror_crocodile/horror_crocodile.glb",
       "role": "creature",
       "expectedHeight": 0.45,
-      "rotationFix": [0, 0, 0],
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
       "source": "Blender Session (HorrorCrocodile)",
       "license": "Custom / Project Asset",
       "animations": [
@@ -200,5 +244,10 @@
         "Croc_03_Bite_Lunge"
       ]
     }
+  },
+  "audio": {
+    "doorCreak": "assets/audio/sfxmint-door-creak-42.wav",
+    "voices": {},
+    "sfx": {}
   }
 }

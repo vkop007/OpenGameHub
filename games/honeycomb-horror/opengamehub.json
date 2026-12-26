@@ -1,7 +1,7 @@
 {
   "name": "Honeycomb Horror",
   "description": "Explore a 41-room honeycomb maze, evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",
@@ -9,7 +9,13 @@
   "entry": "index.html",
   "thumbnail": "thumbnail.png",
   "category": "action",
-  "tags": ["3d", "horror", "survival", "maze", "threejs"],
+  "tags": [
+    "3d",
+    "horror",
+    "survival",
+    "maze",
+    "threejs"
+  ],
   "controls": [
     "WASD to move",
     "Mouse to look",

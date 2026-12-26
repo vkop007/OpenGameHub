@@ -11,6 +11,7 @@
  *   (~3,876 door draw calls -> ~300–450 active nearby draw calls with identical visuals).
  */
 import * as THREE from 'three';
+import { canRenderDoorFrom } from './visibility.js?v=2';
 
 export const HEX_RADIUS = 5.8; // Outer radius in meters (flat-to-flat ~10.05m)
 export const WALL_HEIGHT = 4.2;
@@ -728,7 +729,7 @@ export function setDoorImmediate(d, isOpen, audio = null) {
  * Advances active doors' hinged animations, drives frame-exact 3D spatial audio,
  * and applies zero-quality-loss fog-distance culling (hiding doors beyond 36m in FP mode).
  */
-export function updateDoors(doors, dt, audio = null, camPos = null, disableCulling = false) {
+export function updateDoors(doors, dt, audio = null, camPos = null, disableCulling = false, visibilityQuery = null) {
   const cullDistSq = 36.0 * 36.0;
 
   for (let i = 0; i < doors.length; i++) {
@@ -741,7 +742,7 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
       } else {
         const dx = d.center.x - camPos.x;
         const dz = d.center.z - camPos.z;
-        d.pivot.visible = (dx * dx + dz * dz) <= cullDistSq;
+        d.pivot.visible = (dx * dx + dz * dz) <= cullDistSq && canRenderDoorFrom(d, visibilityQuery);
       }
     }
 
