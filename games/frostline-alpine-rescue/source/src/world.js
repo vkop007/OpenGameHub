@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { gridHeightSampler, makeSurfaceProjector } from "./surface-projection.js";
 import { createSnowTracks } from "./snow-tracks.js";
 import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BLEND_END} from "./measured-terrain.js";
+import {createRoadWeather,loadGeologyNormal} from "./surface-detail.js";
 import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
@@ -177,7 +178,7 @@ function makeTexture(w, h, fn, color = true) {
   return t;
 }
 
-function buildTerrain(scene, road, maps, contactField) {
+function buildTerrain(scene, road, maps, contactField, geology=null) {
   // Dense meshes inside the broad playing valley, coarse vertices further
   // away. Non-uniform spacing avoids cracks and separate LOD patches.
   function axis(start, low, high, end, inner, outer) {
@@ -232,7 +233,7 @@ function buildTerrain(scene, road, maps, contactField) {
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1)); geo.computeVertexNormals();
-  const mat = terrainMaterial(maps,contactField);
+  const mat = terrainMaterial(maps,contactField,geology);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = "Alpine valley and mountain range"; mesh.receiveShadow = true;
   scene.add(mesh);
@@ -267,8 +268,8 @@ function ribbon(road, offsets, yLift, colors, mat, uvScale = 1) {
   return mesh;
 }
 
-function buildTrack(scene, road,maps) {
-  const roadMat = roadMaterial(maps);
+function buildTrack(scene, road,maps,weather=null) {
+  const roadMat = roadMaterial(maps,weather);
   const track = ribbon(road, [-ROAD_HALF, -5.2, -2, 0, 2, 5.2, ROAD_HALF], 0.12, null, roadMat, 13);
   track.name = "Winter highway";
   scene.add(track);
@@ -1066,7 +1067,10 @@ function buildHeroCliffs(scene,road,surfaceHeight,nature,lod,details){
 }
 
 export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true}={}) {
-  const [maps,rawPremium,measuredRelief]=await Promise.all([loadWorldAssets(),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null)]);
+  const [maps,rawPremium,measuredRelief,loadedGeology]=await Promise.all([loadWorldAssets(),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null),measuredTerrain?loadGeologyNormal():Promise.resolve(null)]);
+  // A geological derivative map belongs only to its exact measured height
+  // source. Never apply it to the original procedural fallback terrain.
+  const geology=measuredRelief?loadedGeology:null;if(!measuredRelief)loadedGeology?.dispose();
   const details=createDetailController();
   const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null};
   if(premium.boulder)snowCoatedStone(premium.boulder.material,maps.snow_02.map,{amount:.93,cool:.67});
@@ -1074,10 +1078,11 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   if(premium.barrier)snowCoatedStone(premium.barrier.material,maps.snow_02.map,{amount:.48,cool:.24});
   const preexisting = new Set(scene.children);
   const road = buildRoad(measuredRelief);
+  const roadWeather=createRoadWeather(road);
   const lowMemory=typeof matchMedia==="function"&&(matchMedia("(pointer: coarse)").matches||Math.min(screen.width,screen.height)<460);
   const contactField=createContactField(lowMemory?{width:512,height:1024}:{width:1024,height:2048});
-  const terrainHeight=buildTerrain(scene, road,maps,contactField);
-  const ribbonSurfaces=buildTrack(scene, road,maps);
+  const terrainHeight=buildTerrain(scene, road,maps,contactField,geology);
+  const ribbonSurfaces=buildTrack(scene, road,maps,roadWeather);
   const surfaceHeight=makeSurfaceProjector(terrainHeight,ribbonSurfaces);
   const nature = buildNature(scene, road,maps,contactField,premium.boulder);
   const cliffs=buildHeroCliffs(scene,road,surfaceHeight,nature,premium.cliff,details);
@@ -1104,12 +1109,15 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
     checkpointGates: furniture.gates.map(g => g.group),
     setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);mission.setStage(index);},
     setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);mission.setStage(index+1);},
-    setMissionProfile: id=>{snowUpdate.setProfile(id);tracks.setProfile(id);},
+    setMissionProfile: id=>{snowUpdate.setProfile(id);tracks.setProfile(id);roadWeather.setProfile(id);},
     recordTracks: tracks.record,
     resetTracks: tracks.reset,
     breakTrackTrace: tracks.breakTrace,
     setTracksEnabled: tracks.setEnabled,
-    setGraphicsQuality:(tier,cameraPosition)=>{graphicsQuality=tier;nature.setQuality(tier,cameraPosition);details.update(cameraPosition,tier);},
+    setGraphicsQuality:(tier,cameraPosition)=>{graphicsQuality=tier;nature.setQuality(tier,cameraPosition);details.update(cameraPosition,tier);geology?.setQuality(tier);},
+    setRoadWeatherEnabled:value=>roadWeather.setEnabled(value),
+    setGeologyEnabled:value=>geology?.setEnabled(value),
+    setSurfaceEffectsEnabled:value=>{roadWeather.setEnabled(value);geology?.setEnabled(value);},
     setPremiumEnabled:value=>{nature.setPremiumEnabled(value);details.setEnabled(value);},
     colliders: mission.colliders,
     update:(dt,vehiclePos,cameraPos=vehiclePos)=>{
@@ -1117,6 +1125,6 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
       snowUpdate.update(dt,vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"}})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null}})
   };
 }

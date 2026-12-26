@@ -44,7 +44,7 @@ float frostNoise(vec2 p){
 }
 `;
 
-export function terrainMaterial(maps, contactField=null) {
+export function terrainMaterial(maps, contactField=null, geology=null) {
   const snow=maps.snow_02, rock=maps.rock_face_04;
   const mat = new THREE.MeshStandardMaterial({
     ...snow, color:'#f3f4f0', roughness:1, metalness:0,
@@ -55,6 +55,7 @@ export function terrainMaterial(maps, contactField=null) {
       frostRockColor:{value:rock.map}, frostRockNormal:{value:rock.normalMap},
       frostRockRough:{value:rock.roughnessMap},
     });
+    if(geology)Object.assign(sh.uniforms,{frostGeologyMap:{value:geology.texture},frostGeologyBounds:geology.bounds,frostGeologyScale:geology.scale,frostGeologyStrength:geology.strength,frostLeanSnow:geology.lean});
     sh.vertexShader=sh.vertexShader.replace('#include <common>',`
       #include <common>
       varying vec3 frostPos;
@@ -69,6 +70,11 @@ export function terrainMaterial(maps, contactField=null) {
       uniform sampler2D frostRockColor;
       uniform sampler2D frostRockNormal;
       uniform sampler2D frostRockRough;
+      ${geology?`uniform sampler2D frostGeologyMap;
+      uniform vec4 frostGeologyBounds;
+      uniform float frostGeologyScale;
+      uniform float frostGeologyStrength;
+      uniform float frostLeanSnow;`:''}
       varying vec3 frostPos;
       varying vec3 frostNormal;
       ${noiseGLSL}
@@ -82,7 +88,22 @@ export function terrainMaterial(maps, contactField=null) {
           + texture2D(sampleMap,pos.xy*scale)*w.z;
       }
     `).replace('#include <map_fragment>',`
-      vec3 frostN=normalize(frostNormal);
+      vec3 frostBaseN=normalize(frostNormal);
+      vec3 frostN=frostBaseN;
+      ${geology?`// The measured slope residual restores real geological
+      // micro-relief omitted by the finite terrain grid, preserving the
+      // geometric base and original PBR texture detail. Coherent uniform
+      // branch skips the extra texture read on the Low quality preset.
+      if(frostGeologyStrength>.001){
+        vec2 geoUV=(frostPos.xz-frostGeologyBounds.xy)*frostGeologyBounds.zw;
+        float geoInside=step(0.,geoUV.x)*step(geoUV.x,1.)*step(0.,geoUV.y)*step(geoUV.y,1.);
+        float geoFootprint=max(length(dFdx(frostPos.xz)),length(dFdy(frostPos.xz)));
+        float geoFade=1.-smoothstep(18.,55.,geoFootprint);
+        vec2 geoDelta=(texture2D(frostGeologyMap,clamp(geoUV,0.,1.)).rg*255.-128.)*(frostGeologyScale/127.);
+        geoDelta*=frostGeologyStrength*geoInside*geoFade;
+        float geoNy=max(.08,frostBaseN.y);
+        frostN=normalize(vec3(frostBaseN.x-geoDelta.x*geoNy,frostBaseN.y,frostBaseN.z-geoDelta.y*geoNy));
+      }`:''}
       vec3 frostW=frostWeights(frostN);
       float frostSlope=1.-abs(frostN.y);
       float frostMacro=frostNoise(frostPos.xz*.031 + frostPos.y*.017);
@@ -100,8 +121,12 @@ export function terrainMaterial(maps, contactField=null) {
       rockD*=vec3(.73,.79,.85)*(.77+.28*frostMacro);
       diffuseColor.rgb*=mix(snowD,rockD,frostMix);
     `).replace('#include <roughnessmap_fragment>',`
+      // The measured snow_02 map has low roughness variance (~.013 std).
+      // Only the Low preset optionally uses its verified mean; all rock
+      // roughness and the authored normal maps remain unchanged.
+      float frostSnowRough=${geology?'frostLeanSnow>.5?.80236:texture2D(roughnessMap,frostSnowUV).g':'texture2D(roughnessMap,frostSnowUV).g'};
       float roughnessFactor=roughness*mix(
-        texture2D(roughnessMap,frostSnowUV).g,
+        frostSnowRough,
         frostTriplanar(frostRockRough,frostPos,frostW,.115).g,
         frostMix
       );
@@ -120,6 +145,17 @@ export function terrainMaterial(maps, contactField=null) {
       mat3 frostRockTBN=getTangentFrame(-vViewPosition,normal,frostRockUV);
       vec3 frostRockView=normalize(frostRockTBN*frostRockN);
       normal=normalize(mix(frostSnowView,frostRockView,frostMix*.76));
+      ${geology?`// Shortest-arc rotation from the stock interpolated
+      // geometric frame into the corrected measured frame: retain relative
+      // fine PBR perturbation rather than replacing it with macro normals.
+      if(frostGeologyStrength>.001){
+        vec3 geoFrom=normalize(mat3(viewMatrix)*frostBaseN);
+        vec3 geoTo=normalize(mat3(viewMatrix)*frostN);
+        vec3 geoAxis=cross(geoFrom,geoTo);
+        float geoDot=clamp(dot(geoFrom,geoTo),-.98,1.);
+        vec3 geoCross=cross(geoAxis,normal);
+        normal=normalize(normal+geoCross+cross(geoAxis,geoCross)/(1.+geoDot));
+      }`:''}
     `);
     if(contactField){
       Object.assign(sh.uniforms,{
@@ -149,11 +185,11 @@ export function terrainMaterial(maps, contactField=null) {
       `);
     }
   };
-  mat.customProgramCacheKey = ()=>'frostline-terrain-v2-3'+(contactField?'-contact-ao-v1':'');
+  mat.customProgramCacheKey = ()=>'frostline-terrain-v2-3'+(contactField?'-contact-ao-v1':'')+(geology?'-measured-normal-v1':'');
   return mat;
 }
 
-export function roadMaterial(maps) {
+export function roadMaterial(maps,weather=null) {
   const asphalt=maps.asphalt_snow, churn=maps.snow_05;
   const mat=new THREE.MeshStandardMaterial({
     ...asphalt,color:'#c4c6c4',roughness:1,metalness:.025,
@@ -166,12 +202,18 @@ export function roadMaterial(maps) {
       frostSnowRoadNormal:{value:churn.normalMap},
       frostSnowRoadRough:{value:churn.roughnessMap},
     });
+    if(weather)Object.assign(sh.uniforms,{frostRoadWetness:weather.wetness,frostRoadIce:weather.ice,frostRoadPowder:weather.powder,frostRoadEffects:weather.strength,frostIceRange:weather.hazard});
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`
       #include <common>
       uniform sampler2D frostSnowRoad;
       uniform sampler2D frostCleanShoulder;
       uniform sampler2D frostSnowRoadNormal;
       uniform sampler2D frostSnowRoadRough;
+      ${weather?`uniform float frostRoadWetness;
+      uniform float frostRoadIce;
+      uniform float frostRoadPowder;
+      uniform float frostRoadEffects;
+      uniform vec2 frostIceRange;`:''}
       ${noiseGLSL}
     `).replace('#include <map_fragment>',`
       vec2 roadUV=vMapUv;
@@ -184,11 +226,24 @@ export function roadMaterial(maps) {
         max(exp(-pow(abs(roadUV.x-.63)/.050,2.)),exp(-pow(abs(roadUV.x-.80)/.050,2.))));
       float snowMask=clamp(max(smoothstep(.68,.99,edge+(roadNoise-.5)*.20),
         .13+roadNoise*.21-tracks*.31+roadFine*.10),.0,.96);
+      float roadWet=0.;
+      ${weather?`// Fresh powder in Whiteout, exposed wheel lanes and glazed
+      // packed ice with patchy actual albedo/roughness/normal response. The
+      // ice band matches the mission's existing hazardous route sector.
+      float powder=frostRoadPowder*frostRoadEffects*(1.-tracks*.72)*(.58+.42*roadNoise);
+      snowMask=clamp(snowMask+powder*(1.-snowMask),0.,.96);
+      float iceBand=smoothstep(frostIceRange.x,frostIceRange.x+1.35,roadUV.y)*(1.-smoothstep(frostIceRange.y-1.35,frostIceRange.y,roadUV.y));
+      float wetPatch=smoothstep(.27,.72,roadNoise*.69+roadFine*.31+tracks*.16);
+      float damp=frostRoadWetness*wetPatch*(.28+.72*tracks)*mix(1.,.18,snowMask);
+      float glaze=frostRoadIce*iceBand*smoothstep(.22,.65,roadNoise+tracks*.19)*mix(.90,.24,snowMask);
+      roadWet=clamp(max(damp,glaze)*frostRoadEffects,0.,.90);`:''}
       vec3 asphaltD=texture2D(map,asphaltUV).rgb;
       asphaltD*=.78*mix(1.,.62,tracks*.70);
       vec3 packedD=texture2D(frostSnowRoad,packedUV).rgb;
       packedD=mix(packedD,texture2D(frostCleanShoulder,packedUV).rgb,smoothstep(.72,.98,edge));
       vec3 roadD=mix(asphaltD,packedD,snowMask);
+      // Darker, cooler water/ice film only where the road is actually wet.
+      roadD*=mix(vec3(1.),vec3(.62,.66,.71),roadWet);
       // Worn centre dashes are part of the road surface, not floating decal.
       float stripe=(1.-smoothstep(.006,.012,abs(roadUV.x-.5)))*
         (1.-smoothstep(.33,.39,fract(roadUV.y)))*smoothstep(.19,.40,roadFine);
@@ -198,15 +253,16 @@ export function roadMaterial(maps) {
       float roughnessFactor=mix(texture2D(roughnessMap,asphaltUV).g,
         texture2D(frostSnowRoadRough,packedUV).g,snowMask);
       roughnessFactor=clamp(roughnessFactor-tracks*.13,.36,.94);
+      roughnessFactor=mix(roughnessFactor,max(.14,roughnessFactor*.34),roadWet);
     `).replace('#include <normal_fragment_maps>',`
       vec3 asphaltN=texture2D(normalMap,asphaltUV).xyz*2.-1.;
       vec3 packedN=texture2D(frostSnowRoadNormal,packedUV).xyz*2.-1.;
       vec3 roadN=normalize(mix(asphaltN,packedN,snowMask));
-      roadN.xy*=normalScale;
+      roadN.xy*=normalScale*(1.-roadWet*.48);
       normal=normalize(tbn*roadN);
     `);
   };
-  mat.customProgramCacheKey=()=>'frostline-road-v2-3';
+  mat.customProgramCacheKey=()=>'frostline-road-v2-3'+(weather?'-weather-film-v1':'');
   return mat;
 }
 
