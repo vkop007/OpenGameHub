@@ -44,7 +44,7 @@ export const OBJECTIVES = Object.freeze([
     kind: 'stop', completed: 'Relief supplies loaded'
   }),
   Object.freeze({
-    title: 'Cross the avalanche pass', description: 'Drive carefully through the ice hazard and reach the next gate. Respect the speed limit.',
+    title: 'Cross the avalanche pass', description: 'Drive carefully through the ice hazard and reach the next marked route point. Respect the speed limit.',
     kind: 'hazard', completed: 'Avalanche pass cleared'
   }),
   Object.freeze({
@@ -217,7 +217,7 @@ export class RescueMission {
     const close = distance <= STOP_RADIUS;
     const hazard = this.isHazard(progress);
     const kmh = Math.abs(speed * 3.6);
-    let status = 'Approach the marked gate';
+    let status = 'Approach the marked route point';
     if (this.done) status = this.success ? 'All rescue objectives completed' : 'Mission ended';
     else if (stop) {
       if (!close) status = 'Approach the marked loading zone';

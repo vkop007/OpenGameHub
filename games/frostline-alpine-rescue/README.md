@@ -64,3 +64,7 @@ Frostline uses original game design and code alongside credited, legally reusabl
 ### Drawing-buffer budget
 
 The manual High, Medium and Low presets retain the existing art, tier settings and physical resolution policy whenever its rounded ratio is within budget. Extreme large or high-DPR viewports are now strictly bounded to 2.75 million, 1.6 million or 0.8 million physical backing pixels respectively. Resize updates the logical dimensions and ratio together without changing canvas CSS, camera aspect, HUD or controls. A synchronous one-pixel bridge is used only for unsafe intermediate browser canvas setter cross-products. This is a physical pixel allocation correction, not a measured hardware FPS gain.
+
+### Human-scale rescue wayfinding
+
+Six grounded direction boards and fourteen small roadside markers replace the overhead frames. Two existing snowbank loading access openings are made by tapering the original berm height, without adding transparent overlays or changing road, collision or mission rules.
