@@ -105,7 +105,16 @@ let browser,context,page;let diagnosticPhase="core";const partial=setInterval(sa
   g.snapCamera=true;g.updateVisuals(1/60);g.updateCamera(1/60);g.updateVisuals(0);g.pushHud();g.renderer.render(g.scene,g.camera);
  });
  await wait(()=>window.__game.sim.phase==='racing'&&!!document.querySelector('.tc-touch'));
- const up=await button('up'),before=await snapshot();noRank(before);assert.equal(before.ground,'snow-up');assert.ok(Math.abs(before.pos[1]-.8)<1e-8);
+ const up=await button('up'),before=await snapshot();
+ // The fixed 190 idle steps include nine actual racing ticks. The existing
+ // ramp acceleration moves the grounded player slightly uphill even with no
+ // directional input. Test actual current support, not the original anchor.
+ const rampAtTouch=authored.ramp,currentZ=before.pos[2],rampT=(currentZ-rampAtTouch.z0)/(rampAtTouch.z1-rampAtTouch.z0);
+ const currentTop=rampAtTouch.y0+(rampAtTouch.y1-rampAtTouch.y0)*Math.max(0,Math.min(1,rampT));
+ report.proof.preTouch={fixedIdleSteps:190,before,currentTop,rampT,sourceSpawnY:authored.anchor.y,sourceSpawnGroundY:authored.anchor.groundY};save();
+ noRank(before);assert.equal(before.phase,'racing');assert.equal(before.cp,3);assert.equal(before.racers,1);assert.equal(before.ground,'snow-up');assert.equal(before.grounded,true);assert.equal(before.falls,0);
+ assert.ok(Math.abs(before.time-.15)<1e-8&&Math.abs(before.pos[0]-authored.anchor.x)<1e-8&&currentZ<authored.anchor.z&&Math.abs(currentZ-authored.anchor.z)<.05&&rampT>=0&&rampT<=1&&Math.abs(currentTop-before.pos[1])<1e-8&&Math.abs(currentTop-before.groundY)<1e-8,JSON.stringify(report.proof.preTouch));
+ console.log('ACTUAL SETTLED RAMP SUPPORT AT CURRENT Z',JSON.stringify({time:before.time,pos:before.pos,ground:before.ground,currentTop}));
  await touch('touchStart',up);await wait(()=>window.__game.readInput().z===-1);
  await frame.evaluate(()=>{const g=window.__game;window.__qaStartLive();g.last=performance.now();g.loop(g.last);});
  await wait(t=>window.__game.sim.time>t+.2,before.time,35000);await touch('touchCancel');await wait(()=>window.__game.readInput().z===0);
