@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.12
+# FROSTLINE — Alpine Rescue · 2.13
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -60,3 +60,7 @@ Node 22 or later is recommended. The production build appears in source/dist/; t
 The OpenGameHub static adapter copies the tested static production output; it does not install or execute the development project on deployment.
 
 Frostline uses original game design and code alongside credited, legally reusable assets. It aims for cinematic realism within browser GPU constraints, not a claim of studio-produced AAA assets.
+
+### Drawing-buffer budget
+
+The manual High, Medium and Low presets retain the existing art, tier settings and physical resolution policy whenever its rounded ratio is within budget. Extreme large or high-DPR viewports are now strictly bounded to 2.75 million, 1.6 million or 0.8 million physical backing pixels respectively. Resize updates the logical dimensions and ratio together without changing canvas CSS, camera aspect, HUD or controls. A synchronous one-pixel bridge is used only for unsafe intermediate browser canvas setter cross-products. This is a physical pixel allocation correction, not a measured hardware FPS gain.

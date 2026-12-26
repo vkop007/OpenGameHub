@@ -565,7 +565,9 @@ function keyboard(event, pressed) {
 
 function resize() {
   const w = Math.max(1, $game.clientWidth || innerWidth), h = Math.max(1, $game.clientHeight || innerHeight);
-  renderer.setSize(w, h, false);
+  // Cinematic chooses exact physical backing cap and applies size+DPR
+  // atomically; no over-budget allocation at stale DPR during fullscreen.
+  if(cinema?.resize)cinema.resize(w,h);else renderer.setSize(w,h,false);
   camera.aspect = w / h; camera.updateProjectionMatrix();
   needsRender = true;
 }
