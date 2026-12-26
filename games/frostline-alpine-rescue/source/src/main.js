@@ -433,6 +433,7 @@ function changeQuality(value) {
   // Small viewports still get the full scene; pixel resolution and shadows are adjusted.
   appliedQuality = actual;
   cinema.setQuality(actual);
+  world.setGraphicsQuality?.(actual,camera.position);
   needsRender = true;
   qualityTimerReset();
   updateInterface();
@@ -447,6 +448,7 @@ function adapt(dt) {
     if (next !== appliedQuality) {
       appliedQuality = next;
       cinema.setQuality(next);
+      world.setGraphicsQuality?.(next,camera.position);
       needsRender = true;
       lastQualityTime = performanceClock;
     }
@@ -528,7 +530,7 @@ function draw(now) {
   if (phase === 'playing' || menu) {
     updateVehicle(dt, now / 1000);
     updateCamera(dt, menu, now / 1000);
-    world.update(dt, position);
+    world.update(dt, position, camera.position);
   }
   if (phase === 'playing' || menu || needsRender) {
     if (!menu && phase !== 'playing') updateVehicle(0, now / 1000);
@@ -619,7 +621,7 @@ async function init() {
     resize();
     updateVehicle(STEP, 0); updateCamera(STEP, true, 0);
     cinema.update(camera, position, STEP);
-    world.update(STEP, position);
+    world.update(STEP, position, camera.position);
     renderer.render(scene, camera);
     boot.remove();
     $game.dataset.ready = 'true';

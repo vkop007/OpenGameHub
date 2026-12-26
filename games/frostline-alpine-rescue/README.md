@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.0
+# FROSTLINE — Alpine Rescue · 2.1
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -26,7 +26,7 @@ Successful runs earn time/condition-based scores and Gold, Silver, or Bronze med
 - Three.js 0.187.0 and Vite 7 production build, with relative asset URLs for OpenGameHub’s strictly sandboxed iframe.
 - Photographic, locally bundled openly licensed material/lighting assets and detailed PBR rover model adapted for the rescue setting. See asset-directory credit notices and rendering-techniques.md.
 - Original generated alpine course, rescue mission and interface implementation; speed-sensitive terrain handling, fixed 60 Hz integration, ice slip, braking distance and obstacle response.
-- Scalable lighting and graphics quality, physically based material response, atmospheric perspective, camera-following shadows and adaptive resolution. Hardware capability affects visual fidelity and frame rate.
+- Scalable lighting and graphics quality, physically based material response, atmospheric perspective, camera-following shadows and adaptive resolution. Spatially batched scenery and camera-distance forest detail reduce distant rendering work while preserving the close-range rescue rover, landmarks and materials. Hardware capability affects visual fidelity and frame rate.
 - No remote runtime asset requests, analytics, accounts or external service dependencies. Engine and wind sound effects are synthesized locally on a user gesture.
 
 ## Develop and test

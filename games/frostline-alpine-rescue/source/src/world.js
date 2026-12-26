@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
+import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
 
 /**
  * FROSTLINE: Alpine Rescue
@@ -285,12 +286,12 @@ function instanced(scene, geometry, material, objects, shadow = true) {
 
 // Tree branch geometry consists of tapered, scalloped radial tiers rather than
 // identical traffic-cone solids. Snow rests on the top surface of each tier.
-function evergreenGeometry(distant = false, variant=0) {
+function evergreenGeometry(distant = false, variant=0, ultra=false) {
   // Real scanned fir-twig textures are alpha cutout foliage: layers of
   // individual radial branch fans with irregular tips, sag and snow masks.
   // Far trees reduce card density while retaining the actual needle outline.
   const pos=[], uv=[],idx=[];
-  const layers=distant?6:10, branches=distant?6:9;
+  const layers=ultra?4:distant?6:10, branches=ultra?5:distant?6:9;
   const seed=variant*213;
   function card(a, y, len, tilt, snow, type, root=0.012, width=1.04) {
     const dx=Math.sin(a),dz=Math.cos(a),nx=Math.cos(a),nz=-Math.sin(a);
@@ -314,7 +315,7 @@ function evergreenGeometry(distant = false, variant=0) {
       const length=(.245*Math.pow(1-t,.79)+.012)*(.87+hash(k,65)*.40);
       const snow=hash(k,98)>.37;
       card(a,yy,length,(hash(k,18)-.5)*.58,snow,b%2===0);
-      if(!distant || b%2===0) card(a+.08,yy+.007,length*.91,(b%2===0?1:-1)*(.77+hash(k,22)*.45),snow && hash(k,45)>.24,b%2!==0,.03,1.0);
+      if(!ultra && (!distant || b%2===0)) card(a+.08,yy+.007,length*.91,(b%2===0?1:-1)*(.77+hash(k,22)*.45),snow && hash(k,45)>.24,b%2!==0,.03,1.0);
       if(!distant && b%3===0)card(a-.22,yy-.022,length*.78,-.65,snow,b%2===0,.028,.78);
     }
   }
@@ -362,27 +363,72 @@ function buildNature(scene, road,maps) {
     }
   }
   const trunkMat=pbr(maps,"pine_bark","#c0b4a2",1,4,{normalScale:new THREE.Vector2(.62,.62)});
-  // Spatial batches allow camera and shadow frustum culling while keeping
-  // geometry instanced, including alpha-tested foliage.
-  function chunks(objects, geo, mat, shadow) {
-    const bins = new Map();
-    for (const o of objects) {
-      const key = Math.floor(o.z / 210);
-      if (!bins.has(key)) bins.set(key, []);
-      bins.get(key).push(o);
+  // True two-dimensional spatial cells improve camera frustum culling.
+  // Foliage LOD is measured from the actual camera to the cell bounds, rather
+  // than spending near-road detail along the entire 2.15 km course.
+  function bins(objects, cellX=420, cellZ=210) {
+    const result=new Map();
+    for(const o of objects){
+      const key=Math.floor(o.x/cellX)+"/"+Math.floor(o.z/cellZ);
+      if(!result.has(key))result.set(key,[]);
+      result.get(key).push(o);
     }
-    for (const group of bins.values()) instanced(scene, geo, mat, group, shadow);
+    return result.values();
+  }
+  function chunks(objects,geo,mat,shadow,cellX=420,cellZ=210){
+    const result=[];
+    for(const group of bins(objects,cellX,cellZ)) {
+      const mesh=instanced(scene,geo,mat,group,shadow);
+      if(mesh)result.push(mesh);
+    }
+    return result;
   }
   const treeMat=new THREE.MeshStandardMaterial({map:maps.fir,color:"#ffffff",roughness:.93,metalness:0,side:THREE.DoubleSide,alphaTest:.28,alphaToCoverage:true});
   treeMat.shadowSide=THREE.DoubleSide;
-  chunks(trunks,new THREE.CylinderGeometry(.43,1,1,8),trunkMat,false);
+  const trunkChunks=chunks(trunks,new THREE.CylinderGeometry(.43,1,1,8),trunkMat,false);
   const detail=pine.filter(p=>p.distance<82);
   const shaded=detail.filter(p=>p.distance<42), middle=detail.filter(p=>p.distance>=42);
   const far=pine.filter(p=>p.distance>=82);
-  const nearGeometry=evergreenGeometry(false,0);
-  chunks(shaded,nearGeometry,treeMat,true);
-  chunks(middle,nearGeometry,treeMat,false);
-  chunks(far,evergreenGeometry(true,1),treeMat,false);
+  const geometry={
+    near:evergreenGeometry(false,0),
+    medium:evergreenGeometry(true,1),
+    ultra:evergreenGeometry(true,1,true)
+  };
+  const foliage=[];
+  function treeCells(objects,nearRoad,shadowEligible){
+    // Each cell is one instanced mesh. Change the geometry reference, not the
+    // instance matrices/textures: no second per-tree copy or runtime download.
+    for(const group of bins(objects)){
+      const tier=nearRoad?"near":"medium";
+      const mesh=instanced(scene,geometry[tier],treeMat,group,shadowEligible);
+      const bound={minX:Infinity,maxX:-Infinity,minZ:Infinity,maxZ:-Infinity,minY:Infinity,maxY:-Infinity};
+      for(const o of group){
+        const radius=Math.max(o.sx??o.s??1,o.sz??o.s??1)*.40;
+        bound.minX=Math.min(bound.minX,o.x-radius);bound.maxX=Math.max(bound.maxX,o.x+radius);
+        bound.minZ=Math.min(bound.minZ,o.z-radius);bound.maxZ=Math.max(bound.maxZ,o.z+radius);
+        bound.minY=Math.min(bound.minY,o.y-.2);bound.maxY=Math.max(bound.maxY,o.y+(o.sy??o.s??1)*1.12);
+      }
+      // A conservative cell bound covers all three geometry variants.
+      const center=new THREE.Vector3((bound.minX+bound.maxX)*.5,(bound.minY+bound.maxY)*.5,(bound.minZ+bound.maxZ)*.5);
+      mesh.boundingSphere=new THREE.Sphere(center,Math.hypot(bound.maxX-center.x,bound.maxY-center.y,bound.maxZ-center.z));
+      foliage.push({mesh,bounds:bound,tier,nearRoad,shadowEligible,count:group.length});
+    }
+  }
+  treeCells(shaded,true,true);treeCells(middle,true,false);treeCells(far,false,false);
+  let lastX=Infinity,lastZ=Infinity,changes=0,quality="medium";
+  function updateLod(cameraPosition,force=false){
+    if(!cameraPosition||!Number.isFinite(cameraPosition.x)||!Number.isFinite(cameraPosition.z))return;
+    if(!force&&Math.hypot(cameraPosition.x-lastX,cameraPosition.z-lastZ)<3.5)return;
+    lastX=cameraPosition.x;lastZ=cameraPosition.z;
+    for(const tile of foliage){
+      const d=distanceToHorizontalBounds(tile.bounds,cameraPosition);
+      const next=treeTier(tile.tier,d,tile.nearRoad,quality);
+      if(next!==tile.tier){tile.mesh.geometry=geometry[next];tile.tier=next;changes++;}
+      // The local shadow camera covers at most 54m around the rover; don't
+      // submit distant forest cells to its depth pass.
+      tile.mesh.castShadow=tile.shadowEligible&&d<125;
+    }
+  }
   // Smaller snow-coated granite landmarks near the road and lower slopes.
   for (let k = 0; k < 850; k++) {
     const x = (random() - 0.5) * 900, z = random() * 1900 - 100;
@@ -428,7 +474,18 @@ function buildNature(scene, road,maps) {
       .replace("#include <color_fragment>","");
   };
   stoneMat.customProgramCacheKey=()=>"frostline-rock-v2";
-  instanced(scene, rockGeo, stoneMat, rock, false);
+  const rockChunks=chunks(rock,rockGeo,stoneMat,false,420,210);
+  function stats(){
+    const levels={near:0,medium:0,ultra:0},instances={near:0,medium:0,ultra:0};
+    for(const tile of foliage){levels[tile.tier]++;instances[tile.tier]+=tile.count;}
+    return {cells:foliage.length,levels,instances,changes,trunkCells:trunkChunks.length,rockCells:rockChunks.length,treeCount:pine.length,rockCount:rock.length};
+  }
+  function setQuality(tier,cameraPosition){
+    quality=["low","medium","high"].includes(tier)?tier:"medium";
+    if(cameraPosition)updateLod(cameraPosition,true);
+    else if(Number.isFinite(lastX))updateLod({x:lastX,z:lastZ},true);
+  }
+  return {updateLod,stats,setQuality};
 }
 
 function material(color, roughness = 0.8, metalness = 0) {
@@ -795,7 +852,7 @@ function buildMissionProps(scene, road, maps) {
       if(completed<3&&index<0)colliders.push(cacheCollider);
     }
   }
-  return {colliders,setStage};
+  return {colliders,setStage,dynamicRoots:[...strandedPeople,cacheCargo]};
 }
 
 function buildSnow(scene) {
@@ -843,12 +900,19 @@ function buildSnow(scene) {
 
 export async function createWorld(scene) {
   const maps=await loadWorldAssets();
+  const preexisting = new Set(scene.children);
   const road = buildRoad();
   buildTerrain(scene, road,maps); buildTrack(scene, road,maps);
-  buildNature(scene, road,maps);
+  const nature = buildNature(scene, road,maps);
   const furniture = buildFurniture(scene, road);
   buildStations(scene, road,maps);
   const mission = buildMissionProps(scene,road,maps);
+  // Batch only groups authored by this world pass, never the concurrently
+  // loaded rover, cinematic lights, terrain ribbons or instanced nature.
+  const staticRoots = scene.children.filter(root=>!preexisting.has(root)&&root.isGroup);
+  const staticBatchStats = batchStaticScenery(scene,staticRoots,{
+    excluded:[...furniture.gates.map(g=>g.group),...mission.dynamicRoots],tileSize:96
+  });
   const snowUpdate = buildSnow(scene);
   return {
     heightAt: road.heightAt,
@@ -859,7 +923,12 @@ export async function createWorld(scene) {
     setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);mission.setStage(index);},
     setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);mission.setStage(index+1);},
     setMissionProfile: snowUpdate.setProfile,
+    setGraphicsQuality: nature.setQuality,
     colliders: mission.colliders,
-    update: snowUpdate.update
+    update:(dt,vehiclePos,cameraPos=vehiclePos)=>{
+      nature.updateLod(cameraPos);
+      snowUpdate.update(dt,vehiclePos);
+    },
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats()})
   };
 }
