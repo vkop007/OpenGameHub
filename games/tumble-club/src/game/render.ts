@@ -841,7 +841,7 @@ export class Game {
     this.courseResources=null;
     this.courseBatches?.dispose();
     this.scene.remove(old);
-    this.sim.balls.forEach((b) => this.scene.remove(b.mesh));
+    this.sim.clearBallMeshes();
     this.levelIndex = i;
     this.practice=null;
     if(!preserveTour)this.tour=null;
@@ -1479,6 +1479,7 @@ export class Game {
     // established disposal/restoration path below. Detach the raw root now,
     // retire the captured owner only after those paths have completed.
     this.scene.remove(this.sim.course.group);
+    this.sim.clearBallMeshes();
     if(this.courseResources)this.retiredCourseResources.push(this.courseResources);
     this.courseResources=null;
     this.disposeScenery();

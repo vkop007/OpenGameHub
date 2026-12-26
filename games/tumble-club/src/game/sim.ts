@@ -34,6 +34,7 @@ import {
   buildCourse,
   Course,
   createBallMesh,
+  disposeBallBands,
   createSnowballMesh,
   geyserState,
   geyserTimeToErupt,
@@ -183,14 +184,21 @@ export class RaceSim {
     this.reset();
   }
 
+  clearBallMeshes() {
+    for (const b of this.balls) {
+      this.course.group.remove(b.mesh);
+      disposeBallBands(b.mesh);
+    }
+    this.balls = [];
+  }
+
   reset() {
     const course = this.course;
     this.groundIndex=new SurfaceBroadphase(course.surfaces,course.movers);
     this.time = 0;
     this.phase = "countdown";
     this.countdown = 3.0;
-    this.balls.forEach((b) => course.group.remove(b.mesh));
-    this.balls = [];
+    this.clearBallMeshes();
     this.effects = [];
     this.ballTimer = 1.2;
     this.snowTimer = 2.0;
@@ -513,6 +521,7 @@ export class RaceSim {
     this.balls = this.balls.filter((b) => {
       if (b.state === "dead" && (b.pos.y < WATER_Y - 1 || b.mesh.scale.x < 0.2)) {
         this.course.group.remove(b.mesh);
+        disposeBallBands(b.mesh);
         return false;
       }
       return true;

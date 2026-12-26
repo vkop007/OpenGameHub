@@ -443,6 +443,14 @@ function buildWatcher() {
   return { group: g, eyeMat };
 }
 
+const ownedBallBands = new WeakMap<THREE.Group, readonly THREE.BufferGeometry[]>();
+export function disposeBallBands(mesh: THREE.Group) {
+  const owned = ownedBallBands.get(mesh);
+  if (!owned) return;
+  ownedBallBands.delete(mesh);
+  for (const geometry of owned) geometry.dispose();
+}
+
 export function createBallMesh(radius: number) {
   const g = new THREE.Group();
   const colors = [PALETTE.coral, PALETTE.yellow, PALETTE.turquoise, PALETTE.pink];
@@ -459,6 +467,7 @@ export function createBallMesh(radius: number) {
   const band2 = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.99, radius * 0.13, 10, 28), bandMat);
   band2.rotation.y = Math.PI / 2;
   g.add(band2);
+  ownedBallBands.set(g, [band.geometry, band2.geometry]);
   return g;
 }
 
