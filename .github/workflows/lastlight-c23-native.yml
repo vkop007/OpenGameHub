@@ -1,0 +1,173 @@
+name: LastLight exact 1.23 native visual, healthy core and active terminal regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/lastlight-c23-native.yml'
+      - 'tests/e2e/lastlight-c23/portable-c23-visual.mjs'
+      - 'tests/e2e/lastlight-c23/portable-c23-native.mjs'
+      - 'tests/e2e/lastlight-c23/portable-c23-active-loss.mjs'
+      - 'tests/e2e/lastlight-c23/portable-c23-expected-manifest.json'
+      - 'tests/e2e/lastlight-c23/pbr-scale-observer.mjs'
+      - 'tests/e2e/lastlight-c23/expected-authored-cases.json'
+      - 'tests/e2e/lastlight-c23/expected-city-buckets.json'
+      - 'tests/e2e/lastlight-c23/expected-vault-pins.json'
+      - 'tests/e2e/lastlight-c23/expected-pbr-pins.json'
+      - 'tests/e2e/lastlight-c23/prepare-c23-pair.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lastlight-native-visual-core:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Verify exact independent C23 diagnostic pins
+        run: |
+          sha256sum -c <<'PINS'
+          1125d812e0c18b2a3021dbde367d62455692523536332d58534805703a056d68  tests/e2e/lastlight-c23/expected-authored-cases.json
+          c235499c254afc45f5f15a23f3b200a5d3e0c470a2661b0416975869d57f2f85  tests/e2e/lastlight-c23/expected-city-buckets.json
+          10ae6010c75785bae83724ae9195d6a7323bf4f5443c0b11ee9681687c1c3e20  tests/e2e/lastlight-c23/expected-pbr-pins.json
+          b234635138c952f5acf450c8fb67a6e4d8cd713cbc9405c2b9c067357cc01985  tests/e2e/lastlight-c23/expected-vault-pins.json
+          9f740ccf6f65010eb000fbd313ce748159e1f5f71fc1917e20948c94cd7a0a34  tests/e2e/lastlight-c23/pbr-scale-observer.mjs
+          8450055fb63946429002fa64b081c7b10d1808b3d483a7574f9b0db1e6a2d1a6  tests/e2e/lastlight-c23/portable-c23-active-loss.mjs
+          bc6b9a713dc9a165734837745d0fbdaf4590237e6cd0bfdcc5830139b1fda473  tests/e2e/lastlight-c23/portable-c23-expected-manifest.json
+          aa64befa783075959c4d47c20b99de47fdd3363dd6ae919229bcadabffe4f9b9  tests/e2e/lastlight-c23/portable-c23-native.mjs
+          5bfb5491613a3869fedd34c6e04d1f4297552cfdec05124a4c6a0018d9b14423  tests/e2e/lastlight-c23/portable-c23-visual.mjs
+          1469a7efe472de41d8faefb1e502b5e256aba2b780bf9d50fcc69351486d88c5  tests/e2e/lastlight-c23/prepare-c23-pair.mjs
+          PINS
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-lastlight-c23" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-lastlight-c23/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Extract exact verified LastLight 1.22 source for baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=744b425ff80e5cc44b7c19b2aa4e75a300b5dfa7
+          git fetch --no-tags --depth=1 origin "$BASE"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          mkdir -p "$RUNNER_TEMP/c23-baseline-extract" "$RUNNER_TEMP/c23-baseline-adapter"
+          git archive "$BASE" -- games/last-light-rooftop-run | tar -x -C "$RUNNER_TEMP/c23-baseline-extract"
+          OGH_C23_BASELINE_COMMIT="$BASE" \
+          OGH_C23_BASELINE_SRC="$RUNNER_TEMP/c23-baseline-extract/games/last-light-rooftop-run" \
+          OGH_C23_BASELINE_ADAPTER="$RUNNER_TEMP/c23-baseline-adapter" \
+          OGH_C23_PAIR_CONFIG="$RUNNER_TEMP/c23-pair.json" \
+          node tests/e2e/lastlight-c23/prepare-c23-pair.mjs
+      - name: Exact published 1.23 controlled matched native close PBR visual and micro-motion acquisition
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c23/node_modules/playwright" \
+          OGH_C23_PAIR_CONFIG="$RUNNER_TEMP/c23-pair.json" \
+          OGH_C23_RUN_NATIVE=1 \
+          OGH_C23_RESULT_DIR="$RUNNER_TEMP/lastlight-c23-visual" \
+          timeout --signal=TERM --kill-after=15s 720s node tests/e2e/lastlight-c23/portable-c23-visual.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c23-visual.log"
+      - name: Exact published 1.23 native compact desktop core diagnostic
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c23/node_modules/playwright" \
+          OGH_LASTLIGHT_REPORT="$RUNNER_TEMP/lastlight-c23-native-report.json" \
+          timeout --signal=TERM --kill-after=15s 600s node tests/e2e/lastlight-c23/portable-c23-native.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c23-native.log"
+      - name: Preserve all 48 matched native images and core evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lastlight-c23-native-visual-core-report
+          path: |
+            ${{ runner.temp }}/lastlight-c23-visual/visual-pair-report.json
+            ${{ runner.temp }}/lastlight-c23-visual/*.png
+            ${{ runner.temp }}/lastlight-c23-visual.log
+            ${{ runner.temp }}/lastlight-c23-native-report.json
+            ${{ runner.temp }}/lastlight-c23-native.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  lastlight-active-terminal-vault:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Verify exact independent C23 diagnostic pins
+        run: |
+          sha256sum -c <<'PINS'
+          1125d812e0c18b2a3021dbde367d62455692523536332d58534805703a056d68  tests/e2e/lastlight-c23/expected-authored-cases.json
+          c235499c254afc45f5f15a23f3b200a5d3e0c470a2661b0416975869d57f2f85  tests/e2e/lastlight-c23/expected-city-buckets.json
+          10ae6010c75785bae83724ae9195d6a7323bf4f5443c0b11ee9681687c1c3e20  tests/e2e/lastlight-c23/expected-pbr-pins.json
+          b234635138c952f5acf450c8fb67a6e4d8cd713cbc9405c2b9c067357cc01985  tests/e2e/lastlight-c23/expected-vault-pins.json
+          9f740ccf6f65010eb000fbd313ce748159e1f5f71fc1917e20948c94cd7a0a34  tests/e2e/lastlight-c23/pbr-scale-observer.mjs
+          8450055fb63946429002fa64b081c7b10d1808b3d483a7574f9b0db1e6a2d1a6  tests/e2e/lastlight-c23/portable-c23-active-loss.mjs
+          bc6b9a713dc9a165734837745d0fbdaf4590237e6cd0bfdcc5830139b1fda473  tests/e2e/lastlight-c23/portable-c23-expected-manifest.json
+          aa64befa783075959c4d47c20b99de47fdd3363dd6ae919229bcadabffe4f9b9  tests/e2e/lastlight-c23/portable-c23-native.mjs
+          5bfb5491613a3869fedd34c6e04d1f4297552cfdec05124a4c6a0018d9b14423  tests/e2e/lastlight-c23/portable-c23-visual.mjs
+          1469a7efe472de41d8faefb1e502b5e256aba2b780bf9d50fcc69351486d88c5  tests/e2e/lastlight-c23/prepare-c23-pair.mjs
+          PINS
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-lastlight-c23-active" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-lastlight-c23-active/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Targeted active native controlled restore and terminal vault warning pagehide
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c23-active/node_modules/playwright" \
+          OGH_LASTLIGHT_LOSS_REPORT="$RUNNER_TEMP/lastlight-c23-active-loss-report.json" \
+          timeout --signal=TERM --kill-after=15s 360s node tests/e2e/lastlight-c23/portable-c23-active-loss.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c23-active-loss.log"
+      - name: Preserve targeted active terminal regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lastlight-c23-active-terminal-vault-report
+          path: |
+            ${{ runner.temp }}/lastlight-c23-active-loss-report.json
+            ${{ runner.temp }}/lastlight-c23-active-loss.log
+          if-no-files-found: warn
+          retention-days: 7

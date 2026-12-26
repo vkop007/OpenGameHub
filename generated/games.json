@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T15:53:04.158Z",
+  "generatedAt": "2026-12-26T16:02:09.849Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
@@ -89,8 +89,8 @@
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/last-light-rooftop-run.jpg",
-      "playUrl": "/_games/last-light-rooftop-run/1.22.0/index.html",
-      "version": "1.22.0",
+      "playUrl": "/_games/last-light-rooftop-run/1.23.0/index.html",
+      "version": "1.23.0",
       "status": "published",
       "controls": [
         "W/A/D or Arrow Keys to Move",
@@ -106,7 +106,7 @@
         "Standard-Mapped Gamepad Supported"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 43876812
+      "bundleSizeBytes": 43881621
     },
     {
       "id": "tumble-club",

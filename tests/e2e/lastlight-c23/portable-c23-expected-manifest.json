@@ -1,0 +1,542 @@
+[
+  {
+    "path": "assets/CREDITS.md",
+    "bytes": 5128,
+    "sha256": "78e4f9c93f58112c37893c36b264507cfc5e6582a3fc4bb0b885bc8fc83a1831"
+  },
+  {
+    "path": "assets/adaptive-resolution.mjs",
+    "bytes": 2791,
+    "sha256": "b50c3c80192fb976fedfbc5a48482e1158c8de2e58fc5bac4dd0fa95ae7a7957"
+  },
+  {
+    "path": "assets/city-art/facade002-arm.png",
+    "bytes": 79410,
+    "sha256": "94e584099145172e4553690433562e685ab8d662b022a54c8e7c8af5b793d045"
+  },
+  {
+    "path": "assets/city-art/facade002-color.png",
+    "bytes": 154679,
+    "sha256": "35e5df1f8f54f3a91e565e28d835176ccb78cef14bdbf1140768f5dbfb725fa7"
+  },
+  {
+    "path": "assets/city-art/facade002-emission.png",
+    "bytes": 32957,
+    "sha256": "e901bb4b2e7d4be0d03e6305c8e1345d6d9833219a4527c73d03dc46b69b41dc"
+  },
+  {
+    "path": "assets/city-art/facade002-normal.png",
+    "bytes": 2884,
+    "sha256": "5e6a246557ed5e0250aae598c6d3e6573e81f408af72a35846c1381c92ada93d"
+  },
+  {
+    "path": "assets/city-art/facade018a-arm.png",
+    "bytes": 190379,
+    "sha256": "5bdf7327d108bebc484f32f5d5381a058c734d4070ffcb3ca2b00a8b649961ec"
+  },
+  {
+    "path": "assets/city-art/facade018a-color.png",
+    "bytes": 174292,
+    "sha256": "5d4f4822a089fb61d1f4ff73589cccf8c5c84774f5bcdfdc31c2b13667184961"
+  },
+  {
+    "path": "assets/city-art/facade018a-normal.png",
+    "bytes": 175491,
+    "sha256": "06abc764499f8d23c6e3c65b6136a461fff41afae89d0dbfa8c47b810ba4e421"
+  },
+  {
+    "path": "assets/city-art/facade021b-arm.png",
+    "bytes": 44739,
+    "sha256": "9fa4ec1639a832a39e5b056178fcbb7f0412c8828f7b128cc93d3141b7da5bb3"
+  },
+  {
+    "path": "assets/city-art/facade021b-color.png",
+    "bytes": 187279,
+    "sha256": "c08e899e6bdaec133b326c0e3045edcfb5f183d131cd7078517b5c4fbc35528d"
+  },
+  {
+    "path": "assets/city-art/facade021b-emission.png",
+    "bytes": 165123,
+    "sha256": "309ed6303cf4ca6e4fe03179ec4dffb63e3f0edfcc50256067d9f91eadd43203"
+  },
+  {
+    "path": "assets/city-art/facade021b-normal.png",
+    "bytes": 19393,
+    "sha256": "34257c62fd9e232ecee66a5aa0d9b7eae98a677192e6ae570c7c4e95449c8bc3"
+  },
+  {
+    "path": "assets/city-art-assets.mjs",
+    "bytes": 3142,
+    "sha256": "bbe7181e95d66c252c0d1fadf80e67d6ea5d9838640196c59266a976067348bb"
+  },
+  {
+    "path": "assets/city-art.mjs",
+    "bytes": 20079,
+    "sha256": "83542a8134ffa0bcf277cae2f6a7b742f06d33bafce96f6a29f95148b546db9f"
+  },
+  {
+    "path": "assets/course-atlas.mjs",
+    "bytes": 8040,
+    "sha256": "636ae27fc75ef7c37bc88ddb83ff42644ee605577fc3770577c6f1bd9cfddb9d"
+  },
+  {
+    "path": "assets/crane-lattice.mjs",
+    "bytes": 7487,
+    "sha256": "f4d919d4bef953466609e03c0bbaf93eb5a90b4d6d7651aa5415cc160d8118cb"
+  },
+  {
+    "path": "assets/far-district-plan.mjs",
+    "bytes": 3018,
+    "sha256": "31f27832f678dc67d3b39c85a7d73b8f0d642ebc56d496059cc06e9c7f10ca6c"
+  },
+  {
+    "path": "assets/fern-variants.mjs",
+    "bytes": 6689,
+    "sha256": "387038ab440029a1f1ffab57bca7e1adc2d2d22cdb23cf81c09733011771c878"
+  },
+  {
+    "path": "assets/fonts/Inter-OFL.txt",
+    "bytes": 4377,
+    "sha256": "5b9321a4298cfeb6b34354164a1c3afc3db114569984c502b9b35d988fd58c57"
+  },
+  {
+    "path": "assets/fonts/JetBrainsMono-OFL.txt",
+    "bytes": 4399,
+    "sha256": "b2fe5e8987594e9ffd1d2ca52a2f5d73eb8335243893c5d6254b5ad69269591d"
+  },
+  {
+    "path": "assets/fonts/inter-latin-variable.woff2",
+    "bytes": 48368,
+    "sha256": "7607354f1c7c3affaa83d5efbc70b35528d5f4a9d2976f5537c21a5ffc9caa90"
+  },
+  {
+    "path": "assets/fonts/jetbrains-mono-latin-variable.woff2",
+    "bytes": 31432,
+    "sha256": "83c005d49d8a6a50474c73a5a36ac0468076e9c4a29da7bdb14995d80560a5be"
+  },
+  {
+    "path": "assets/graphics-capability.mjs",
+    "bytes": 939,
+    "sha256": "877fb2f5f7930bb8b0a11572d7cb3dfdb6652c545b5b97541144c6b31148dbcb"
+  },
+  {
+    "path": "assets/hdri/shanghai_bund/shanghai-bund-night-skyline_2k.hdr",
+    "bytes": 4691333,
+    "sha256": "26f662632ff532d9527e4d87e93c2dff1c9bfb3e24a9cc8ab881f93ee3e97bf6"
+  },
+  {
+    "path": "assets/hdri/sunset_jhbcentral/sunset_jhbcentral_2k.hdr",
+    "bytes": 6099369,
+    "sha256": "d906ad6158a3bb9571ec82d238cdad7390211040aea506b3670b52475ad69737"
+  },
+  {
+    "path": "assets/index-BQozMYvA.js",
+    "bytes": 2896624,
+    "sha256": "b6b837e946e517cf1b378a507b8b71f8057848c06dcaa625c7ed654688ecc876"
+  },
+  {
+    "path": "assets/index-DK4tqX2F.css",
+    "bytes": 9902,
+    "sha256": "334952f8ca7508ffa251aa99668e039302966bc845dc3c371297ed5050c182e9"
+  },
+  {
+    "path": "assets/last-light-bootstrap.js",
+    "bytes": 2194,
+    "sha256": "b584bbcb56ea66ac60d7f74c39b01cb6a54202658da03429493be0620fd636b0"
+  },
+  {
+    "path": "assets/last-light-session.css",
+    "bytes": 16362,
+    "sha256": "25de51ade42508d86b2ba7fd3291a015dc1ef171d17a5f383f78a49cdd90b7b3"
+  },
+  {
+    "path": "assets/last-light-session.js",
+    "bytes": 16152,
+    "sha256": "5ab09be75ec87c2e81b33f51f104babf21d9a9849f1a524a7f7892f7f5dadb5b"
+  },
+  {
+    "path": "assets/last-light-shell.css",
+    "bytes": 11624,
+    "sha256": "b8bb947d8fd8bce41f4f2846c3dba91d03fcdb614910edfe221e2396b6a59d62"
+  },
+  {
+    "path": "assets/last-light-shell.js",
+    "bytes": 11853,
+    "sha256": "2661dbf59f6888d7840cec2849622cbc2796906d893051f60dcf58160721d93d"
+  },
+  {
+    "path": "assets/licenses/AUTHORED-ALPHA-COVERAGE.md",
+    "bytes": 2370,
+    "sha256": "439cb2a30c7dbc7bfaa30c33e83ac0c5fb63b37065886a7ef725c9d2109e7ffe"
+  },
+  {
+    "path": "assets/licenses/CITY-FACADE-ART.md",
+    "bytes": 3672,
+    "sha256": "e5f0321ede0229b38b625a5212df55b4a53c2997c688eda1f98264660a805548"
+  },
+  {
+    "path": "assets/licenses/FERN-VARIANT-CORRECTNESS.md",
+    "bytes": 2652,
+    "sha256": "9f4d61bf67c1763fd6de4ef976e1e3bd52c681f0871c70265417137f575c8ae8"
+  },
+  {
+    "path": "assets/licenses/LIL-GUI-0.20.0-MIT.txt",
+    "bytes": 1077,
+    "sha256": "8cf4a9691239b14c715613ed8e41580d18ee433c862e263058393b35be6c8e53"
+  },
+  {
+    "path": "assets/licenses/LOSSLESS-SOURCE-MATERIALS.md",
+    "bytes": 3654,
+    "sha256": "0e690d005b5cdd1b370815ebe737025b2a19ad71225e5c6189a3c7e803ba1e71"
+  },
+  {
+    "path": "assets/licenses/NIGHT-SKYLINE.md",
+    "bytes": 2775,
+    "sha256": "fba428427b489ef7072a8c077224f65fa85b0558c1322c1e9e779877745e5dea"
+  },
+  {
+    "path": "assets/licenses/PBR-AMBIENT-OCCLUSION.md",
+    "bytes": 2039,
+    "sha256": "66bd1f87f7b4b73865d04b973b6777316e169f2d48b4f4786466f9b06b28e69e"
+  },
+  {
+    "path": "assets/licenses/RAPIER3D-COMPAT-0.14.0-APACHE-2.0.txt",
+    "bytes": 11343,
+    "sha256": "4c05555705e3efde601fb1252ae48f1d63992af8a8fb8947745b7fa834e8f519"
+  },
+  {
+    "path": "assets/licenses/ROUGHNESS-RG8-STORAGE.md",
+    "bytes": 2358,
+    "sha256": "758c5b4f5a4679095f4c6667ac73ac512eea456084c6031274a1b2950735d6ee"
+  },
+  {
+    "path": "assets/licenses/STATIC-PROP-INDEX-OPTIMIZATION.md",
+    "bytes": 1269,
+    "sha256": "dc98dfffa7b45a0cbcb5a83b6128df00d17ed77f6ab55d25c612281880bad7e4"
+  },
+  {
+    "path": "assets/licenses/THIRD-PARTY-NOTICES.md",
+    "bytes": 2016,
+    "sha256": "68e3d5b4586aa2b1fabe840b14afb9fa2e17ab7225c04d4b09260ca99aec5686"
+  },
+  {
+    "path": "assets/licenses/THREE-0.175.0-MIT.txt",
+    "bytes": 1081,
+    "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+  },
+  {
+    "path": "assets/licenses/TOWER-CRANE-PROVENANCE.json",
+    "bytes": 2761,
+    "sha256": "1f0e3d49fbc0b341f2893f75dedd9edf4accdefcd9eae094f1bef205d0b7cb08"
+  },
+  {
+    "path": "assets/manifest-night.json",
+    "bytes": 3992,
+    "sha256": "8fc0a0cce1a96928f2d070249e07729566be9944322655168065d5f09604f209"
+  },
+  {
+    "path": "assets/manifest.json",
+    "bytes": 3915,
+    "sha256": "2ab6731dcc01014d3fe7338ef01d59cae86142a8c3212dc42e6e10c61f4cc437"
+  },
+  {
+    "path": "assets/mission-lighting.mjs",
+    "bytes": 3716,
+    "sha256": "e70ff0b34d120969376c773b68eaf03266129e6843475c0bd90678f846356408"
+  },
+  {
+    "path": "assets/models/chaser/hollow_stalker.glb",
+    "bytes": 2492124,
+    "sha256": "60a1dd3268c78a85698f62ad6f8c8039d8c7a342fd4d228a0e7cfcca7eaf82a8"
+  },
+  {
+    "path": "assets/models/player/fps_arms.glb",
+    "bytes": 2283432,
+    "sha256": "5f5bfee6fee603f1b8597380676ae7e43552f67b9663758426f0345254eb246c"
+  },
+  {
+    "path": "assets/models/prop_barrel/Barrel_01.bin",
+    "bytes": 81756,
+    "sha256": "fe8369c1ac796059b62a091c0db7367dc420aa2cee212672e48f991f4208da98"
+  },
+  {
+    "path": "assets/models/prop_barrel/Barrel_01_1k.gltf",
+    "bytes": 2792,
+    "sha256": "3163cbc9d5253fe4168acd26e38235a668dff2fdeaa43828ba7a60ddca128d29"
+  },
+  {
+    "path": "assets/models/prop_barrel/textures/Barrel_01_explosive_arm_1k.jpg",
+    "bytes": 229518,
+    "sha256": "8f65a26e4329efae268d167a3aa0dcffcd89e87ed397e38ef38838bdf6a1c9a1"
+  },
+  {
+    "path": "assets/models/prop_barrel/textures/Barrel_01_explosive_diff_1k.jpg",
+    "bytes": 171280,
+    "sha256": "689af07f3ade26521a118112489c68d301fcf63f24309979d10baabf07c82d59"
+  },
+  {
+    "path": "assets/models/prop_barrel/textures/Barrel_01_explosive_nor_gl_1k.jpg",
+    "bytes": 172174,
+    "sha256": "a62b92fd911680b515018395ee9350904b98313c946b684e1ed86fe97f6445ec"
+  },
+  {
+    "path": "assets/models/prop_barrier/modular_chainlink_fence.bin",
+    "bytes": 3168016,
+    "sha256": "0288a332e8d79228e0130c1f923382ea61c36b02749bb2f1838b9097229ac6ea"
+  },
+  {
+    "path": "assets/models/prop_barrier/modular_chainlink_fence_1k.gltf",
+    "bytes": 42277,
+    "sha256": "2ffa8864d2a19dc3897b67d9f66624743d2055a9cebe9ee2bd39a5b9dabe24d6"
+  },
+  {
+    "path": "assets/models/prop_barrier/textures/modular_chainlink_fence_posts_arm_1k.png",
+    "bytes": 965205,
+    "sha256": "aee45f50405e8965139080ee16cd04a94fd93485640bcc7ced75e64c6d200258"
+  },
+  {
+    "path": "assets/models/prop_barrier/textures/modular_chainlink_fence_posts_diff_1k.jpg",
+    "bytes": 646049,
+    "sha256": "41f84b8391f231e9ec8e3ff7425f0864cb7465ddd590396d23cf80e2b53f05cc"
+  },
+  {
+    "path": "assets/models/prop_barrier/textures/modular_chainlink_fence_posts_nor_gl_1k.jpg",
+    "bytes": 451626,
+    "sha256": "be162259aefc3b919ae4039977f8b661bbfb106b50a750af9976003c215fda78"
+  },
+  {
+    "path": "assets/models/prop_barrier/textures/modular_chainlink_fence_wire_arm_1k.png",
+    "bytes": 854579,
+    "sha256": "9f6d212fd8b4f57ab7460e5b085c5c5739b3664f08608edcb1e000ff2155ea78"
+  },
+  {
+    "path": "assets/models/prop_barrier/textures/modular_chainlink_fence_wire_diff_1k.png",
+    "bytes": 919511,
+    "sha256": "3077f4ccb4c9ef110f69bd34fb065fcb1a104afca29c5d5f073fb40aa9669702"
+  },
+  {
+    "path": "assets/models/prop_barrier/textures/modular_chainlink_fence_wire_nor_gl_1k.jpg",
+    "bytes": 597741,
+    "sha256": "8fa2215fbca3d9d6ca6228d467bb43acf0a25a79dfc95867dcafb2fe74e51139"
+  },
+  {
+    "path": "assets/models/prop_plant/fern_02.bin",
+    "bytes": 176176,
+    "sha256": "fe1abb762bcbbc7ad9e86925c8080437a62add257d9280e9142fdc85c226e64c"
+  },
+  {
+    "path": "assets/models/prop_plant/fern_02_1k.gltf",
+    "bytes": 6979,
+    "sha256": "6a32513cecbb6789f1bfdbe54564462219c7af03d8a85e91e97665f7fe5c337c"
+  },
+  {
+    "path": "assets/models/prop_plant/textures/fern_02_arm_1k.png",
+    "bytes": 361395,
+    "sha256": "0e255c901e3c0bfd5b2ef829c37ddf1d48170e97dd9b59b1b68792958ea8feab"
+  },
+  {
+    "path": "assets/models/prop_plant/textures/fern_02_diff_1k.png",
+    "bytes": 654782,
+    "sha256": "2a67c3b05876a64d8793990809c98e91e5bc4b0c51fc95ce0960b6995d9a54da"
+  },
+  {
+    "path": "assets/models/prop_plant/textures/fern_02_nor_gl_1k.jpg",
+    "bytes": 340235,
+    "sha256": "d3ef380821e97fb13afde3b3c9f53fd89e7bb13999c90a7af310344fd6a296c1"
+  },
+  {
+    "path": "assets/models/prop_utility/power_box_01.bin",
+    "bytes": 782096,
+    "sha256": "a5a851eeadce6db22731031969ccaa7076a3d1d3321b40c54e29aa20195c9c75"
+  },
+  {
+    "path": "assets/models/prop_utility/power_box_01_1k.gltf",
+    "bytes": 4498,
+    "sha256": "f5b821533f46bc9228ae4bd6f2d29e8ea548bcd10c49721e98fa069f1e4f4892"
+  },
+  {
+    "path": "assets/models/prop_utility/textures/power_box_01_arm_1k.jpg",
+    "bytes": 735444,
+    "sha256": "3e9c3a47e62c1492d4cfe16a6af913da4b2bd037d7ba30c767b35d027ee871e4"
+  },
+  {
+    "path": "assets/models/prop_utility/textures/power_box_01_diff_1k.jpg",
+    "bytes": 457725,
+    "sha256": "e0c1ddfdcf8c8d59b9f5aba4ae6195aa9b390a1f69e0d701402513d9d05bc863"
+  },
+  {
+    "path": "assets/models/prop_utility/textures/power_box_01_nor_gl_1k.jpg",
+    "bytes": 593061,
+    "sha256": "eefc65c960c482e5131423ed02a24428e7aff11443540b0e653bbfdf8fe3be29"
+  },
+  {
+    "path": "assets/models/tower_crane/tower-crane-native-envelope-lod2.glb",
+    "bytes": 634932,
+    "sha256": "95f8c628c515e1a5029b05dd46bff731cc830842cd2b56b1824974c73310794f"
+  },
+  {
+    "path": "assets/recovery-feedback.mjs",
+    "bytes": 5037,
+    "sha256": "11dd7340d8359b7134849d9e9d2fb16c0cba9deca6e39f3f89fec0968efb0a6b"
+  },
+  {
+    "path": "assets/roof-pbr-scale.mjs",
+    "bytes": 4430,
+    "sha256": "12567cb3b259e5ccdbb6db43fff57481e6f0faba3ab475b96740a935b4da0f12"
+  },
+  {
+    "path": "assets/roughness-rg8.mjs",
+    "bytes": 6912,
+    "sha256": "ebad4647cccff790754780db56367fe437a68483b4cd4d30d1c37574b1234430"
+  },
+  {
+    "path": "assets/route-building-identities.mjs",
+    "bytes": 5790,
+    "sha256": "e7872607d47944b13c0326bdb6e57003cbf4a9bad61aa932ae9de7c4aa1ce314"
+  },
+  {
+    "path": "assets/route-walls.mjs",
+    "bytes": 7198,
+    "sha256": "3fc23387fb0a750b97a7bee66b804ae869d0b1f97651c62f3976a93bac0bf79d"
+  },
+  {
+    "path": "assets/run-challenge.mjs",
+    "bytes": 7526,
+    "sha256": "84494222741b1e5a66bbd94f454bfb7a74cd6fab266d8f5b8afb479ce6e2efae"
+  },
+  {
+    "path": "assets/run-insights.mjs",
+    "bytes": 7665,
+    "sha256": "b678946b02fe2821eff96941297ca5b044e29d98d36afc1e7f6a8f1ae2c4c7aa"
+  },
+  {
+    "path": "assets/scene-profile.mjs",
+    "bytes": 9882,
+    "sha256": "1988d30fb3aeebed17a36c7b7b4714df8c42875614ed2778e7785ad0431f524f"
+  },
+  {
+    "path": "assets/scenic-gallery.mjs",
+    "bytes": 12246,
+    "sha256": "75077147a29fdceb63236de3a6f1cac8ccdf49124c2cc511a913d554eb0f49ff"
+  },
+  {
+    "path": "assets/scenic-lighting-presets.mjs",
+    "bytes": 2932,
+    "sha256": "13c15afa6befb0c9f6e1b20241600b383af6c77594c465bb3f41033f15b5c898"
+  },
+  {
+    "path": "assets/street-grade.mjs",
+    "bytes": 8500,
+    "sha256": "977fd52417542d624bcaae5a1302af8a3496f8f1abe6844fc18acad2bb6927c9"
+  },
+  {
+    "path": "assets/street-plan.mjs",
+    "bytes": 7700,
+    "sha256": "5d55f01c624be483d9e316623e3f5729cfa975d3062d5a8e5319096129780c1a"
+  },
+  {
+    "path": "assets/textures/asphalt_roof/diffuse.jpg",
+    "bytes": 693806,
+    "sha256": "bb6ed1f0b6c25cc5329492bd430e03ba4fcee65dd6caa1f71e25d132f24a932c"
+  },
+  {
+    "path": "assets/textures/asphalt_roof/normal.jpg",
+    "bytes": 1169714,
+    "sha256": "8a875908b096829cb345d84d49c3c7a4ec246a09c760b36b175d64b61f40b843"
+  },
+  {
+    "path": "assets/textures/asphalt_roof/roughness.jpg",
+    "bytes": 498011,
+    "sha256": "8da5254df82a8040d4c9b4517aa5ff09866e112ce05ef434616d13035aa610a2"
+  },
+  {
+    "path": "assets/textures/concrete_roof/diffuse.jpg",
+    "bytes": 644288,
+    "sha256": "ecb638a4493d5b501a98b849dd2a354bfe49b9c2726f654fa5c4a21433055649"
+  },
+  {
+    "path": "assets/textures/concrete_roof/normal.jpg",
+    "bytes": 547435,
+    "sha256": "73d8db327b548a5b904710e3a4b87bf59bd37e2e6087f5a372c0fcb4b77c30f2"
+  },
+  {
+    "path": "assets/textures/concrete_roof/roughness.jpg",
+    "bytes": 556070,
+    "sha256": "7ab3809a6e51eede7d685a8c97c17238c8efcf312b4a6fa91b5b1f96af1ba9a5"
+  },
+  {
+    "path": "assets/textures/corrugated_metal/diffuse.jpg",
+    "bytes": 658271,
+    "sha256": "6eddb3f594f5e9ab96bf20c1f98a0ec9411e8fc98ec87ac45bd43bb7f8393660"
+  },
+  {
+    "path": "assets/textures/corrugated_metal/normal.jpg",
+    "bytes": 698063,
+    "sha256": "8d69703caafd35234a3a95ad4ec0a8c40d662f6aa1fec4318cf26a4e0004aca1"
+  },
+  {
+    "path": "assets/textures/corrugated_metal/roughness.jpg",
+    "bytes": 423298,
+    "sha256": "8a95345111639f197bbc3d07f2e1a7301ff2e542d69cdd95cab050b5627e47b1"
+  },
+  {
+    "path": "assets/textures/facade_concrete/diffuse.jpg",
+    "bytes": 428870,
+    "sha256": "ef68b7aec426f257c23907a70921bb2815a68c975873c458a4348de51df1b676"
+  },
+  {
+    "path": "assets/textures/facade_concrete/normal.jpg",
+    "bytes": 919951,
+    "sha256": "41ef12a7f081db68f1ba5841249b0dc7bbeaaccc0a871b6225cce14c77556cc3"
+  },
+  {
+    "path": "assets/textures/facade_concrete/roughness.jpg",
+    "bytes": 342928,
+    "sha256": "6755a60dea12c73b29ea2e693b4c4c8e9d14110d63af9419c8d401fedb72d524"
+  },
+  {
+    "path": "assets/textures/weathered_metal/diffuse.jpg",
+    "bytes": 638348,
+    "sha256": "fb042ccc01f8e6a116484d7359b0d9d69b2474ce3da2f931780f4189fb282ad9"
+  },
+  {
+    "path": "assets/textures/weathered_metal/normal.jpg",
+    "bytes": 708239,
+    "sha256": "abc1cdaa96d3531ddff786b171c1e3dab56b5dd8f76f882857e0a931bd864992"
+  },
+  {
+    "path": "assets/textures/weathered_metal/roughness.jpg",
+    "bytes": 699806,
+    "sha256": "15e77d98fe02465e63044fafa60b612d5831875195f9e2f6d426bdeac34c03ee"
+  },
+  {
+    "path": "assets/textures/wood_planks/diffuse.jpg",
+    "bytes": 494642,
+    "sha256": "e7e8af3e2856203159085cdb132d4997b03aafce25282bdb99e4a1459d21d725"
+  },
+  {
+    "path": "assets/textures/wood_planks/normal.jpg",
+    "bytes": 144064,
+    "sha256": "84ac9cd2c8d9e2ec27ec537845e3464f9e7ee621ea953d63e2cbe257fd7ab7e1"
+  },
+  {
+    "path": "assets/textures/wood_planks/roughness.jpg",
+    "bytes": 348139,
+    "sha256": "da4272cf6d4a1760971d6eca1af143f2ad3b73c1a639b10987bdefc9a6035da4"
+  },
+  {
+    "path": "assets/vault-warning-art.mjs",
+    "bytes": 6713,
+    "sha256": "8772a361514bd5511584ebfcc1f6731c3a2c4041c3380f2cdfca097e652e4c05"
+  },
+  {
+    "path": "index.html",
+    "bytes": 22872,
+    "sha256": "734389fc7438f33fafa27e324ae79bc1fc1819cb24f0a79dfbe07af657170986"
+  },
+  {
+    "path": "thumbnail.jpg",
+    "bytes": 148254,
+    "sha256": "02cdc088c1104d7a6ca53c6f2d24cef4bd2d3f0932c4fe30c2c8d95ddd51a247"
+  }
+]
