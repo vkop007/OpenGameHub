@@ -1,11 +1,12 @@
 import React from "react";
+import { Gamepad2 } from "lucide-react";
 import { getPublishedGames } from "@/lib/registry";
 import { GameExplorer } from "@/components/game-explorer";
 import { PageHeader } from "@/components/page-header";
 
 export const metadata = {
   title: "Explore games — OpenGameHub",
-  description: "Browse, search, and filter all community-contributed browser games on OpenGameHub."
+  description: "Discover free, community-contributed browser games. Play instantly on OpenGameHub, no downloads required."
 };
 
 export default function GamesLibraryPage() {
@@ -15,32 +16,26 @@ export default function GamesLibraryPage() {
     <>
       <PageHeader
         breadcrumbs={[{ label: "Home", href: "/" }, { label: "Games" }]}
-        eyebrow="Game library"
+        eyebrow="The library"
         titleTestId="library-heading"
         title="Explore games"
-        description={
-          <>
-            Every game is discovered from <code>/games</code>, built into a static bundle and played in
-            an isolated sandbox. Pick one and jump in.
-          </>
-        }
+        description="Discover new worlds, replay your favorites, and try something unexpected. Every game is free to play right in your browser."
         aside={
-          <div className="inline-flex items-center gap-2.5 rounded-full border border-line-strong bg-white/[0.03] px-4 py-2 text-sm text-muted">
-            <span className="relative flex size-2">
-              <span className="absolute inline-flex size-full animate-ping rounded-full bg-accent opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-accent" />
-            </span>
-            <span>
-              <span className="font-semibold text-fg tabular-nums">{games.length}</span>{" "}
-              {games.length === 1 ? "game" : "games"} playable now
-            </span>
+          <div className="inline-flex items-center gap-3 rounded-xl border border-line bg-panel p-3.5 pr-5">
+            <div className="grid size-10 shrink-0 place-items-center rounded-lg border border-accent-line bg-accent-soft text-accent">
+              <Gamepad2 aria-hidden="true" className="size-5" strokeWidth={1.75} />
+            </div>
+            <div>
+              <p className="text-xl font-semibold leading-none tracking-tight text-fg tabular-nums">{games.length}</p>
+              <p className="mt-1.5 text-xs text-muted">{games.length === 1 ? "Game" : "Games"} ready to play</p>
+            </div>
           </div>
         }
       />
 
-      <div className="page-shell pb-16 pt-8">
+      <section aria-label="Browse the game library" className="page-shell pb-16 pt-8 sm:pb-20 sm:pt-10">
         <GameExplorer games={games} />
-      </div>
+      </section>
     </>
   );
 }

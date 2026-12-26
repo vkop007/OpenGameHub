@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowUpRight, Menu, Plus, Search, X } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { ArrowUpRight, Github, Menu, Plus, Search, X } from "lucide-react";
 import { buttonStyles } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 const REPO_URL = "https://github.com/vkop007/OpenGameHub";
+const SEARCH_HREF = "/games#game-search";
 
 const NAV_LINKS = [
+  { href: "/", label: "Discover", testId: "nav-home" },
   { href: "/games", label: "Games", testId: "nav-games" },
   { href: "/docs", label: "Docs", testId: "nav-docs" },
   { href: "/contribute", label: "Contribute", testId: "nav-contribute" }
@@ -17,163 +19,242 @@ const NAV_LINKS = [
 
 export function LogoMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={className} fill="none">
-      <rect width="32" height="32" rx="9" className="fill-accent" />
+    <svg viewBox="0 0 36 36" aria-hidden="true" focusable="false" className={className} fill="none">
+      <rect width="36" height="36" rx="9" className="fill-accent" />
       <path
-        d="M12 9.6c0-1 1.1-1.6 1.95-1.07l9.1 5.9c.77.5.77 1.64 0 2.14l-9.1 5.9C13.1 22.97 12 22.37 12 21.4V9.6Z"
-        fill="#1a1203"
-        transform="translate(-0.5 1)"
+        d="M12.7 11.2a1.25 1.25 0 0 1 1.95-1.04l11.1 6.8a1.25 1.25 0 0 1 0 2.08l-11.1 6.8a1.25 1.25 0 0 1-1.95-1.04V11.2Z"
+        className="fill-accent-ink"
       />
-      <circle cx="23" cy="9" r="2.2" fill="#1a1203" fillOpacity="0.55" />
+      <circle cx="26.8" cy="9" r="2" className="fill-accent-ink" fillOpacity=".55" />
     </svg>
+  );
+}
+
+function Wordmark() {
+  return (
+    <>
+      <LogoMark className="size-8 shrink-0" />
+      <span className="whitespace-nowrap text-[16px] font-bold tracking-[-0.035em] text-fg">
+        OpenGameHub
+      </span>
+    </>
   );
 }
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [scrolled, setScrolled] = useState(false);
+  const router = useRouter();
+  const headerRef = useRef<HTMLElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
-  // Close the mobile menu whenever the route changes
+  // Route changes, including client-side back/forward, close the disclosure.
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
 
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMenuOpen(false);
+
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setMenuOpen(false);
+        menuButtonRef.current?.focus();
+      }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const closeOutside = (event: PointerEvent) => {
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const closeOnDesktop = (event: MediaQueryListEvent) => {
+      if (event.matches) setMenuOpen(false);
+    };
+
+    document.addEventListener("keydown", closeOnEscape);
+    document.addEventListener("pointerdown", closeOutside);
+    desktop.addEventListener("change", closeOnDesktop);
+    return () => {
+      document.removeEventListener("keydown", closeOnEscape);
+      document.removeEventListener("pointerdown", closeOutside);
+      desktop.removeEventListener("change", closeOnDesktop);
+    };
   }, [menuOpen]);
 
-  const isActive = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  // The library itself owns filtering. On other routes this shortcut brings
+  // people directly to the search, rather than relying on a page-specific hotkey.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.shiftKey) return;
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "k") return;
+
+      const input = document.getElementById("game-search");
+      if (input instanceof HTMLInputElement) {
+        // GameExplorer handles this when it is present.
+        return;
+      }
+      event.preventDefault();
+      setMenuOpen(false);
+      router.push(SEARCH_HREF);
+    };
+
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [router]);
+
+  const isActive = (href: string) =>
+    href === "/"
+      ? pathname === "/"
+      : pathname === href || pathname.startsWith(`${href}/`) ||
+        (href === "/games" && pathname.startsWith("/play/"));
+
+  const handleSearch = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    setMenuOpen(false);
+    if (pathname !== "/games" || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+
+    const input = document.getElementById("game-search");
+    if (input instanceof HTMLInputElement) {
+      event.preventDefault();
+      input.focus();
+    }
+  };
 
   return (
     <header
+      ref={headerRef}
       data-purpose="primary-navigation"
-      className={cn(
-        "sticky top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300",
-        scrolled || menuOpen
-          ? "border-b border-line bg-canvas/90 backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
-      )}
+      className="sticky top-0 z-50 border-b border-line bg-canvas/95 backdrop-blur-xl"
     >
-      <div className="page-shell flex h-16 items-center justify-between gap-6">
-        <div className="flex items-center gap-10">
-          <Link
-            href="/"
-            aria-label="OpenGameHub home"
-            className="group flex items-center gap-2.5 rounded-lg"
-          >
-            <LogoMark className="size-7 transition-transform duration-300 group-hover:rotate-[-8deg] group-hover:scale-105" />
-            <span className="text-[15px] font-semibold tracking-tight text-fg">OpenGameHub</span>
-          </Link>
+      <div className="page-shell flex h-16 items-center justify-between gap-3 lg:h-[4.5rem] lg:gap-6">
+        <Link
+          href="/"
+          aria-label="OpenGameHub home"
+          onClick={() => setMenuOpen(false)}
+          className="flex shrink-0 items-center gap-2.5 rounded-lg"
+        >
+          <Wordmark />
+        </Link>
 
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                data-testid={link.testId}
-                aria-current={isActive(link.href) ? "page" : undefined}
-                className={cn(
-                  "relative rounded-lg px-3 py-1.5 text-sm transition-colors",
-                  isActive(link.href)
-                    ? "text-fg"
-                    : "text-muted hover:text-fg"
-                )}
-              >
-                {link.label}
-                {isActive(link.href) && (
-                  <span className="absolute inset-x-3 -bottom-[13px] h-px bg-accent" />
-                )}
-              </Link>
-            ))}
-          </nav>
-        </div>
+        <nav aria-label="Primary" className="hidden min-w-0 items-stretch gap-1 self-stretch lg:flex">
+          {NAV_LINKS.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              data-testid={link.testId}
+              aria-current={isActive(link.href) ? "page" : undefined}
+              className={cn(
+                "relative flex items-center whitespace-nowrap rounded-sm px-3 text-sm font-medium transition-colors",
+                isActive(link.href) ? "text-fg" : "text-muted hover:text-fg"
+              )}
+            >
+              {link.label}
+              {isActive(link.href) && (
+                <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-accent" />
+              )}
+            </Link>
+          ))}
+        </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <Link
-            href="/games"
+            href={SEARCH_HREF}
             aria-label="Search games"
-            className={buttonStyles({ variant: "ghost", size: "sm", className: "hidden sm:inline-flex" })}
+            aria-keyshortcuts="Meta+K Control+K"
+            onClick={handleSearch}
+            className={cn(
+              buttonStyles({ variant: "ghost", size: "md" }),
+              "h-11 w-11 px-0 sm:h-10 sm:w-auto sm:px-3"
+            )}
           >
-            <Search className="size-4" />
-            <span>Search</span>
+            <Search aria-hidden="true" className="size-[18px]" />
+            <span className="hidden sm:inline">Search games</span>
           </Link>
           <a
             href={REPO_URL}
             target="_blank"
-            rel="noreferrer"
-            className={buttonStyles({ variant: "ghost", size: "sm", className: "hidden lg:inline-flex" })}
+            rel="noopener noreferrer"
+            aria-label="Open the OpenGameHub GitHub repository"
+            className={buttonStyles({
+              variant: "ghost",
+              size: "md",
+              className: "hidden w-10 px-0 xl:inline-flex"
+            })}
           >
-            <span>GitHub</span>
-            <ArrowUpRight className="size-3.5 opacity-70" />
+            <Github aria-hidden="true" className="size-[18px]" />
           </a>
           <Link
             href="/contribute"
-            className={buttonStyles({ variant: "primary", size: "sm", className: "hidden sm:inline-flex" })}
+            className={buttonStyles({
+              variant: "primary",
+              size: "md",
+              className: "hidden lg:inline-flex"
+            })}
           >
-            <Plus className="size-3.5" strokeWidth={2.5} />
-            <span>Submit a game</span>
+            <Plus aria-hidden="true" className="size-4" strokeWidth={2.5} />
+            Submit a game
           </Link>
 
           <button
+            ref={menuButtonRef}
             type="button"
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="inline-flex size-9 items-center justify-center rounded-lg border border-line-strong text-fg transition-colors hover:bg-white/[0.06] md:hidden"
+            onClick={() => setMenuOpen((value) => !value)}
+            className={cn(
+              "inline-flex size-11 items-center justify-center rounded-lg border border-line-strong text-fg transition-colors hover:bg-white/[0.07] lg:hidden",
+              menuOpen && "bg-raised"
+            )}
           >
-            {menuOpen ? <X className="size-4" /> : <Menu className="size-4" />}
+            {menuOpen ? <X aria-hidden="true" className="size-5" /> : <Menu aria-hidden="true" className="size-5" />}
           </button>
         </div>
       </div>
 
-      {menuOpen && (
-        <div id="mobile-menu" className="page-shell pb-5 md:hidden">
-          <nav aria-label="Mobile" className="flex flex-col gap-1 border-t border-line pt-3">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive(link.href) ? "page" : undefined}
-                className={cn(
-                  "rounded-xl px-3 py-3 text-base font-medium transition-colors",
-                  isActive(link.href) ? "bg-white/[0.06] text-fg" : "text-muted hover:text-fg"
-                )}
-              >
-                {link.label}
-              </Link>
-            ))}
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noreferrer"
-              className="rounded-xl px-3 py-3 text-base font-medium text-muted transition-colors hover:text-fg"
-            >
-              GitHub
-            </a>
+      <div
+        id="mobile-menu"
+        hidden={!menuOpen}
+        className="page-shell border-t border-line pb-5 pt-3 lg:hidden"
+      >
+        <nav aria-label="Mobile" className="flex flex-col gap-1">
+          {NAV_LINKS.map((link) => (
             <Link
-              href="/contribute"
-              className={buttonStyles({ variant: "primary", size: "lg", className: "mt-3" })}
+              key={link.href}
+              href={link.href}
+              onClick={() => setMenuOpen(false)}
+              data-testid={`mobile-${link.testId}`}
+              aria-current={isActive(link.href) ? "page" : undefined}
+              className={cn(
+                "flex min-h-12 items-center justify-between rounded-lg px-3 py-3 text-base font-medium transition-colors",
+                isActive(link.href) ? "bg-raised text-fg" : "text-muted hover:bg-white/[0.05] hover:text-fg"
+              )}
             >
-              <Plus className="size-4" strokeWidth={2.5} />
-              <span>Submit a game</span>
+              {link.label}
+              {isActive(link.href) && <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />}
             </Link>
-          </nav>
-        </div>
-      )}
+          ))}
+          <a
+            href={REPO_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => setMenuOpen(false)}
+            className="flex min-h-12 items-center justify-between rounded-lg px-3 py-3 text-base font-medium text-muted transition-colors hover:bg-white/[0.05] hover:text-fg"
+          >
+            GitHub
+            <ArrowUpRight aria-hidden="true" className="size-4" />
+          </a>
+          <Link
+            href="/contribute"
+            onClick={() => setMenuOpen(false)}
+            className={buttonStyles({ variant: "primary", size: "lg", className: "mt-3" })}
+          >
+            <Plus aria-hidden="true" className="size-4" strokeWidth={2.5} />
+            Submit a game
+          </Link>
+        </nav>
+      </div>
     </header>
   );
 }
@@ -183,27 +264,28 @@ const FOOTER_COLUMNS: {
   links: { label: string; href: string; external?: boolean }[];
 }[] = [
   {
-    title: "Platform",
+    title: "Play",
     links: [
-      { label: "Browse games", href: "/games" },
-      { label: "Contribute", href: "/contribute" },
-      { label: "Documentation", href: "/docs" }
+      { label: "Discover", href: "/" },
+      { label: "Game library", href: "/games" }
     ]
   },
   {
-    title: "Developers",
+    title: "Build",
     links: [
+      { label: "Submit a game", href: "/contribute" },
+      { label: "Documentation", href: "/docs" },
       { label: "Manifest schema", href: "/docs#schema" },
-      { label: "AI migration prompt", href: "/contribute#ai-prompt" },
-      { label: "Local commands", href: "/contribute#commands" }
+      { label: "AI migration prompt", href: "/contribute#ai-prompt" }
     ]
   },
   {
     title: "Community",
     links: [
       { label: "GitHub", href: REPO_URL, external: true },
-      { label: "Open an issue", href: `${REPO_URL}/issues`, external: true },
-      { label: "Pull requests", href: `${REPO_URL}/pulls`, external: true }
+      { label: "Report an issue", href: `${REPO_URL}/issues`, external: true },
+      { label: "Pull requests", href: `${REPO_URL}/pulls`, external: true },
+      { label: "Local commands", href: "/contribute#commands" }
     ]
   }
 ];
@@ -211,40 +293,47 @@ const FOOTER_COLUMNS: {
 export function SiteFooter() {
   return (
     <footer data-purpose="site-footer" className="relative z-10 border-t border-line bg-sunken">
-      <div className="page-shell py-12">
-        <div className="grid gap-12 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <div className="max-w-xs space-y-4">
-            <Link href="/" className="inline-flex items-center gap-2.5 rounded-lg">
-              <LogoMark className="size-7" />
-              <span className="text-[15px] font-semibold tracking-tight">OpenGameHub</span>
+      <div className="page-shell pb-6 pt-10 sm:pt-12">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:grid-cols-[minmax(0,1.5fr)_repeat(3,minmax(0,1fr))] lg:gap-10">
+          <div className="col-span-2 max-w-sm space-y-4 lg:col-span-1">
+            <Link href="/" aria-label="OpenGameHub home" className="inline-flex items-center gap-2.5 rounded-lg">
+              <Wordmark />
             </Link>
-            <p className="text-sm leading-relaxed text-subtle">
-              An open-source home for browser games. One game, one folder, no platform code to touch.
+            <p className="text-sm leading-relaxed text-muted">
+              A home for independent browser games, built and maintained by an open-source community.
             </p>
+            <a
+              href={REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group inline-flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-fg transition-colors hover:bg-raised"
+            >
+              <Github aria-hidden="true" className="size-4" />
+              View source
+              <ArrowUpRight aria-hidden="true" className="size-3.5 text-subtle transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+            </a>
           </div>
 
-          {FOOTER_COLUMNS.map((col) => (
-            <div key={col.title}>
-              <h2 className="text-xs font-medium uppercase tracking-[0.08em] text-subtle">
-                {col.title}
-              </h2>
+          {FOOTER_COLUMNS.map((column) => (
+            <nav key={column.title} aria-label={`Footer ${column.title}`}>
+              <h2 className="text-sm font-semibold text-fg">{column.title}</h2>
               <ul className="mt-4 space-y-3">
-                {col.links.map((link) => (
+                {column.links.map((link) => (
                   <li key={link.label}>
                     {link.external ? (
                       <a
                         href={link.href}
                         target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-muted transition-colors hover:text-fg"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-sm leading-relaxed text-muted transition-colors hover:text-fg hover:underline"
                       >
                         {link.label}
-                        <ArrowUpRight className="size-3 opacity-60" />
+                        <ArrowUpRight aria-hidden="true" className="size-3 shrink-0 text-subtle" />
                       </a>
                     ) : (
                       <Link
                         href={link.href}
-                        className="text-sm text-muted transition-colors hover:text-fg"
+                        className="text-sm leading-relaxed text-muted transition-colors hover:text-fg hover:underline"
                       >
                         {link.label}
                       </Link>
@@ -252,13 +341,18 @@ export function SiteFooter() {
                   </li>
                 ))}
               </ul>
-            </div>
+            </nav>
           ))}
         </div>
 
-        <div className="mt-10 flex flex-col justify-between gap-3 border-t border-line pt-6 text-[13px] text-subtle sm:flex-row sm:items-center">
-          <span>MIT licensed. Built by the OpenGameHub community.</span>
-          <span>Games run in sandboxed iframes.</span>
+        <div className="mt-10 flex flex-col gap-3 border-t border-line pt-5 text-[13px] leading-relaxed text-subtle sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            OpenGameHub is <a href={`${REPO_URL}/blob/main/LICENSE.md`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg hover:underline">MIT licensed</a>.
+          </p>
+          <p className="inline-flex items-center gap-2">
+            <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-success" />
+            Games run in isolated browser sandboxes.
+          </p>
         </div>
       </div>
     </footer>

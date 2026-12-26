@@ -1,11 +1,21 @@
 import React from "react";
 import Link from "next/link";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Braces,
+  FolderOpen,
+  Gamepad2,
+  GitPullRequest,
+  Globe2,
+  Play,
+  ShieldCheck,
+  TerminalSquare
+} from "lucide-react";
+import type { PublishedGameEntry } from "@opengamehub/game-registry";
 import { getPublishedGames, ENGINE_LABELS } from "@/lib/registry";
 import { GameExplorer } from "@/components/game-explorer";
-import { GameThumbnail } from "@/components/game-card";
-import { SectionHeading } from "@/components/page-header";
 import { buttonStyles } from "@/components/ui/button";
-import { ArrowRight, ArrowUpRight, GitPullRequest, Play, ShieldCheck } from "lucide-react";
 
 const TECH_STACK = [
   "Three.js",
@@ -23,296 +33,213 @@ const TECH_STACK = [
 
 const STEPS = [
   {
-    title: "Add your game folder",
-    body: "Fork the repo and drop your project into games/your-game. Static HTML or Vite, any supported engine."
+    title: "Bring your game",
+    body: "Add your HTML5 or Vite project to its own folder in the repository.",
+    icon: FolderOpen
   },
   {
-    title: "Validate locally",
-    body: "Run one command. The discovery engine detects your stack and flags missing assets before you push."
+    title: "Validate the build",
+    body: "Run the CLI to detect your stack, check assets and build your game.",
+    icon: TerminalSquare
   },
   {
-    title: "Open a pull request",
-    body: "CI builds a static bundle and sandboxes it. When checks pass and it merges, your game goes live."
+    title: "Share it with players",
+    body: "Open a pull request. Once it merges, the publishing pipeline does the rest.",
+    icon: GitPullRequest
   }
 ];
 
-const rise = (i: number) => ({ "--i": i }) as React.CSSProperties;
+/** Prefer a deliberately curated pick, then a game with custom cover art. */
+function pickFeaturedGame(games: PublishedGameEntry[]) {
+  return (
+    games.find((game) => game.id === "tumble-club") ??
+    games.find((game) => /\.(png|jpe?g|webp|avif)$/i.test(game.thumbnail)) ??
+    games[0]
+  );
+}
+
+function FeaturedGame({ game }: { game: PublishedGameEntry }) {
+  return (
+    <Link
+      href={`/games/${game.id}`}
+      aria-label={`Play ${game.name}`}
+      className="group block min-w-0 overflow-hidden rounded-2xl border border-line-strong bg-panel transition-[border-color,box-shadow] duration-300 hover:border-accent-line hover:shadow-lift"
+    >
+      <div className="relative aspect-video overflow-hidden bg-raised">
+        {game.thumbnail ? (
+          <img
+            src={game.thumbnail}
+            alt=""
+            fetchPriority="high"
+            className="absolute inset-0 size-full object-cover transition-transform duration-500 ease-out-expo group-hover:scale-[1.03]"
+          />
+        ) : (
+          <div className="absolute inset-0 grid place-items-center bg-raised text-muted">
+            <Gamepad2 aria-hidden="true" className="size-16 opacity-60" strokeWidth={1.3} />
+          </div>
+        )}
+        <div className="absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 sm:p-4">
+          <span className="inline-flex items-center gap-1.5 rounded-md bg-canvas/90 px-2.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.11em] text-accent shadow-sm backdrop-blur-sm">
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-accent" />
+            Featured game
+          </span>
+          <span className="rounded-md bg-canvas/90 px-2.5 py-1.5 text-xs font-medium capitalize text-fg shadow-sm backdrop-blur-sm">
+            {game.category}
+          </span>
+        </div>
+      </div>
+      <div className="flex items-center justify-between gap-4 border-t border-line p-4 sm:p-5">
+        <div className="min-w-0">
+          <h2 className="truncate text-xl font-semibold leading-tight tracking-[-0.025em] sm:text-2xl" title={game.name}>
+            {game.name}
+          </h2>
+          <p className="mt-1.5 line-clamp-2 text-sm leading-relaxed text-muted">{game.description}</p>
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-subtle">
+            <span>{ENGINE_LABELS[game.engine] ?? game.engine}</span>
+            <span aria-hidden="true" className="size-1 rounded-full bg-line-strong" />
+            <span className="truncate">By {game.author}</span>
+          </div>
+        </div>
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-ink transition-colors group-hover:bg-accent-strong sm:h-11 sm:w-auto sm:gap-2 sm:px-4">
+          <Play aria-hidden="true" className="ml-0.5 size-4 fill-current" />
+          <span className="sr-only sm:not-sr-only sm:text-sm sm:font-semibold">Play now</span>
+        </span>
+      </div>
+    </Link>
+  );
+}
 
 export default function HomePage() {
   const games = getPublishedGames();
-  const featured = games[0];
-  const engineCount = new Set(games.map((g) => g.engine)).size;
-  const engineLabel = featured ? (ENGINE_LABELS[featured.engine] ?? featured.engine) : "";
+  const featured = pickFeaturedGame(games);
+  const engineCount = new Set(games.map((game) => game.engine)).size;
 
   return (
     <div className="relative">
-      {/* HERO */}
-      <section
-        aria-labelledby="hero-title"
-        data-purpose="hero-banner"
-        className="relative overflow-hidden border-b border-line"
-      >
-        <div className="ambient" />
-        <div className="dot-grid" />
-
-        <div className="page-shell relative grid items-center gap-12 pb-14 pt-10 sm:pt-14 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-18 lg:pt-16">
-          <div className="max-w-xl">
-            <a
-              href="#games-directory"
-              className="rise group inline-flex items-center gap-2 rounded-full border border-line-strong bg-white/[0.03] py-1 pl-1 pr-3.5 text-[13px] text-muted transition-colors hover:border-white/25 hover:text-fg"
-              style={rise(0)}
-            >
-              <span className="whitespace-nowrap rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-ink">
-                Open source
-              </span>
-              <span className="whitespace-nowrap">Built by the community</span>
-              <ArrowRight className="size-3.5 transition-transform group-hover:translate-x-0.5" />
-            </a>
-
+      <section aria-labelledby="hero-title" data-purpose="hero-banner" className="border-b border-line">
+        <div className={`page-shell grid items-center gap-8 py-9 sm:gap-10 sm:py-12 lg:gap-12 lg:py-14 ${featured ? "lg:grid-cols-[0.92fr_1.28fr]" : "max-w-3xl"}`}>
+          <div className="min-w-0 max-w-xl">
+            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-accent">
+              <Gamepad2 aria-hidden="true" className="size-4" />
+              The open-source arcade
+            </span>
             <h1
               id="hero-title"
               data-testid="hero-heading"
-              className="rise mt-7 text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.04em] sm:text-6xl lg:text-[4.25rem]"
-              style={rise(1)}
+              className="mt-5 text-[clamp(2.75rem,5.3vw,4.3rem)] font-semibold leading-[1.04] tracking-[-0.055em]"
             >
-              <span className="bg-gradient-to-b from-white to-white/65 bg-clip-text text-transparent">
-                Play great games.
-              </span>
-              <br />
-              <span className="text-muted">Ship your own.</span>
+              Great games.<br />Open to everyone<span className="text-accent">.</span>
             </h1>
-
-            <p
-              className="rise mt-6 max-w-lg text-base leading-relaxed text-muted sm:text-lg"
-              style={rise(2)}
-            >
-              OpenGameHub is an open library of browser games. Drop a Three.js, Phaser, PixiJS or plain
-              HTML5 project into <code>/games</code> and it is built, sandboxed and published for you.
+            <p className="mt-5 max-w-[29rem] text-base leading-relaxed text-muted sm:text-lg">
+              Discover browser games built by the community. Jump straight into the action, or bring your own game to the world.
             </p>
-
-            <div className="rise mt-9 flex flex-wrap items-center gap-3" style={rise(3)}>
-              <Link
-                href="/games"
-                data-testid="hero-browse-games"
-                className={buttonStyles({ variant: "primary", size: "lg" })}
-              >
-                Browse games
-                <ArrowRight className="size-4" />
+            <div className="mt-7 flex flex-wrap items-center gap-x-3 gap-y-3 sm:mt-8">
+              <Link href="/games" data-testid="hero-browse-games" className={buttonStyles({ variant: "primary", size: "lg" })}>
+                Explore games
+                <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
-              <Link
-                href="/contribute"
-                data-testid="hero-contribute-cta"
-                className={buttonStyles({ variant: "secondary", size: "lg" })}
-              >
-                <GitPullRequest className="size-4 text-muted" />
-                Contribute a game
+              <Link href="/contribute" data-testid="hero-contribute-cta" className={buttonStyles({ variant: "secondary", size: "lg" })}>
+                Contribute
+                <ArrowUpRight aria-hidden="true" className="size-4 text-muted" />
               </Link>
             </div>
-
-            <dl
-              className="rise mt-9 grid max-w-md grid-cols-3 gap-6 border-t border-line pt-6"
-              style={rise(4)}
-            >
-              {[
-                { value: games.length, label: games.length === 1 ? "Game live" : "Games live" },
-                { value: engineCount || 1, label: engineCount === 1 ? "Engine in use" : "Engines in use" },
-                { value: "MIT", label: "Licensed" }
-              ].map((stat) => (
-                <div key={stat.label} className="flex flex-col">
-                  <dd className="order-first text-3xl font-semibold tracking-tight tabular-nums">
-                    {stat.value}
-                  </dd>
-                  <dt className="mt-1 text-[13px] text-subtle">{stat.label}</dt>
-                </div>
-              ))}
+            <dl className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 text-sm text-muted sm:mt-9">
+              <div className="flex items-baseline gap-1.5">
+                <dd className="order-first text-lg font-semibold tabular-nums text-fg">{games.length}</dd>
+                <dt>{games.length === 1 ? "playable game" : "playable games"}</dt>
+              </div>
+              <div className="flex items-baseline gap-1.5 border-l border-line pl-5 sm:pl-6">
+                <dd className="order-first text-lg font-semibold tabular-nums text-fg">{engineCount}</dd>
+                <dt>{engineCount === 1 ? "engine" : "engines"}</dt>
+              </div>
             </dl>
           </div>
-
-          {/* Featured game */}
-          {featured && (
-            <div className="rise relative" style={rise(3)}>
-              <div
-                aria-hidden="true"
-                className="absolute -inset-6 -z-10 rounded-[2rem] bg-[radial-gradient(closest-side,rgb(255_180_41/0.16),transparent)] blur-2xl"
-              />
-              <Link
-                href={`/games/${featured.id}`}
-                aria-label={`Play ${featured.name}`}
-                className="glow-ring group relative block overflow-hidden rounded-3xl border border-line bg-panel shadow-pop"
-              >
-                <GameThumbnail game={featured} className="aspect-[16/11]" />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/85 to-transparent"
-                />
-
-                <div className="absolute inset-0 grid place-items-center">
-                  <span className="grid size-16 place-items-center rounded-full bg-accent text-accent-ink shadow-[0_12px_40px_-8px_rgb(255_180_41/0.7)] transition-transform duration-300 ease-out-expo group-hover:scale-110">
-                    <Play className="ml-1 size-6 fill-current" />
-                  </span>
-                </div>
-
-                <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-accent">Featured</p>
-                    <p className="mt-1 truncate text-xl font-semibold tracking-tight text-white">
-                      {featured.name}
-                    </p>
-                    <p className="mt-0.5 text-[13px] text-white/70">
-                      {engineLabel} · by @{featured.author}
-                    </p>
-                  </div>
-                  <span className="hidden shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md sm:inline-flex">
-                    <ShieldCheck className="size-3.5 text-accent" />
-                    Sandboxed
-                  </span>
-                </div>
-              </Link>
-            </div>
-          )}
+          {featured && <FeaturedGame game={featured} />}
         </div>
       </section>
 
-      {/* TECH STRIP */}
-      <section aria-label="Supported technologies" className="border-b border-line bg-sunken">
-        <div className="page-shell flex flex-col gap-4 py-6 lg:flex-row lg:items-center lg:gap-8">
-          <p className="shrink-0 text-sm text-subtle lg:w-44">Bring the stack you already use</p>
-          <div className="marquee -mx-5 min-w-0 flex-1 sm:-mx-8 lg:mx-0">
-            <div className="marquee-track">
-              {[false, true].map((hidden) => (
-                <ul
-                  key={String(hidden)}
-                  aria-hidden={hidden || undefined}
-                  className="flex shrink-0 gap-2.5 pr-2.5"
-                >
-                  {TECH_STACK.map((tech) => (
-                    <li
-                      key={tech}
-                      className="inline-flex h-9 items-center whitespace-nowrap rounded-full border border-line bg-white/[0.02] px-4 text-sm font-medium text-muted"
-                    >
-                      {tech}
-                    </li>
-                  ))}
-                </ul>
-              ))}
-            </div>
+      <section aria-label="How to play on OpenGameHub" className="border-b border-line bg-sunken">
+        <ul className="page-shell grid divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          {[
+            { icon: Globe2, title: "Play in your browser", description: "No downloads or installations" },
+            { icon: ShieldCheck, title: "Isolated gameplay", description: "Games run in sandboxed frames" },
+            { icon: Braces, title: "Built in the open", description: "Community-driven, MIT licensed" }
+          ].map(({ icon: Icon, title, description }, index) => (
+            <li key={title} className={`flex items-center gap-3 py-4 sm:gap-3.5 sm:py-5 ${index > 0 ? "sm:pl-6 lg:pl-8" : ""}`}>
+              <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-accent">
+                <Icon aria-hidden="true" className="size-[18px]" strokeWidth={1.8} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-semibold leading-snug">{title}</p>
+                <p className="mt-0.5 text-xs leading-snug text-subtle">{description}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section id="games-directory" aria-labelledby="directory-title" data-purpose="games-catalog" className="page-shell scroll-mt-24 py-12 sm:py-14 lg:py-16">
+        <div className="mb-7 flex flex-wrap items-end justify-between gap-3 sm:mb-8">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.13em] text-accent">Discover</p>
+            <h2 id="directory-title" className="mt-2 text-3xl font-semibold tracking-[-0.035em] sm:text-4xl">Find your next game</h2>
+            <p className="mt-2 text-sm text-muted sm:text-base">Explore the collection and find something new to play.</p>
           </div>
+          <Link href="/games" className="group inline-flex items-center gap-2 rounded-md text-sm font-semibold text-accent transition-colors hover:text-accent-strong">
+            View game library
+            <ArrowRight aria-hidden="true" className="size-4 transition-transform group-hover:translate-x-0.5" />
+          </Link>
         </div>
-      </section>
-
-      {/* GAMES */}
-      <section
-        id="games-directory"
-        aria-labelledby="directory-title"
-        data-purpose="games-catalog"
-        className="page-shell space-y-8 py-14 sm:py-16"
-      >
-        <SectionHeading
-          id="directory-title"
-          title="Play now"
-          description="Every game runs right in your browser. No installs, no sign-ups."
-          action={
-            <Link
-              href="/games"
-              className="group inline-flex items-center gap-1.5 text-sm font-medium text-muted transition-colors hover:text-fg"
-            >
-              Open the full library
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-          }
-        />
         <GameExplorer games={games} />
       </section>
 
-      {/* HOW IT WORKS */}
-      <section
-        data-purpose="contribution-guide"
-        className="border-y border-line bg-sunken"
-      >
-        <div className="page-shell grid gap-10 py-14 sm:py-16 lg:grid-cols-[1fr_1.1fr] lg:gap-16">
-          <div className="space-y-8">
-            <SectionHeading
-              title="From folder to live in three steps"
-              description="No database, no registration, no changes to the platform. A game is a folder, and the pipeline does the rest."
-            />
-            <ol className="space-y-0">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="relative flex gap-5 pb-7 last:pb-0">
-                  {i < STEPS.length - 1 && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-0 left-[15px] top-9 w-px bg-gradient-to-b from-line-strong to-transparent"
-                    />
-                  )}
-                  <span className="relative grid size-8 shrink-0 place-items-center rounded-full border border-accent-line bg-accent-soft text-sm font-semibold text-accent tabular-nums">
-                    {i + 1}
-                  </span>
-                  <div className="space-y-1.5 pt-0.5">
-                    <h3 className="text-lg font-semibold tracking-tight">{step.title}</h3>
-                    <p className="text-[15px] leading-relaxed text-muted">{step.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          {/* Terminal */}
-          <div className="self-center">
-            <div className="overflow-hidden rounded-2xl border border-line bg-canvas shadow-pop">
-              <div className="flex items-center gap-2 border-b border-line px-4 py-3">
-                <span className="size-2.5 rounded-full bg-white/15" />
-                <span className="size-2.5 rounded-full bg-white/15" />
-                <span className="size-2.5 rounded-full bg-white/15" />
-                <span className="ml-3 font-mono text-xs text-subtle">~/opengamehub</span>
+      <section aria-labelledby="contribution-title" data-purpose="contribution-guide" className="border-t border-line bg-sunken">
+        <div className="page-shell py-12 sm:py-16">
+          <div className="overflow-hidden rounded-2xl border border-line-strong bg-panel">
+            <div className="grid gap-7 p-6 sm:p-8 lg:grid-cols-[1fr_1.1fr] lg:gap-10 lg:p-10">
+              <div className="max-w-lg self-center">
+                <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.13em] text-accent">
+                  <Braces aria-hidden="true" className="size-4" /> For game developers
+                </p>
+                <h2 id="contribution-title" className="mt-4 text-3xl font-semibold leading-tight tracking-[-0.035em] sm:text-4xl">
+                  Your game deserves an audience.
+                </h2>
+                <p className="mt-4 text-base leading-relaxed text-muted">
+                  OpenGameHub is a platform for every builder. One game, one folder. Publish your browser game without touching the platform code.
+                </p>
+                <div className="mt-7 flex flex-wrap items-center gap-3">
+                  <Link href="/contribute" className={buttonStyles({ variant: "primary", size: "lg" })}>
+                    Submit a game <ArrowRight aria-hidden="true" className="size-4" />
+                  </Link>
+                  <Link href="/docs" className={buttonStyles({ variant: "secondary", size: "lg" })}>
+                    Documentation <ArrowUpRight aria-hidden="true" className="size-4 text-muted" />
+                  </Link>
+                </div>
               </div>
-              <pre className="overflow-x-auto p-5 font-mono text-[13px] leading-7 text-muted sm:p-6">
-                <span className="text-subtle">$</span> <span className="text-fg">pnpm game:validate my-game</span>
-                {"\n"}
-                <span className="text-accent">✓</span> Detected Three.js + Vite
-                {"\n"}
-                <span className="text-accent">✓</span> Entry point and assets resolved
-                {"\n"}
-                <span className="text-accent">✓</span> Ready to publish
-                {"\n\n"}
-                <span className="text-subtle">games/</span>
-                {"\n"}
-                <span className="text-subtle">└── </span>
-                <span className="text-fg">my-game/</span>
-                {"\n"}
-                <span className="text-subtle">    ├── </span>index.html
-                {"\n"}
-                <span className="text-subtle">    ├── </span>opengamehub.json
-                {"\n"}
-                <span className="text-subtle">    └── </span>src/
-              </pre>
+              <ol className="divide-y divide-line rounded-xl border border-line bg-canvas px-5 sm:px-6">
+                {STEPS.map(({ title, body, icon: Icon }, i) => (
+                  <li key={title} className="flex gap-4 py-5 sm:items-center">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-lg border border-line-strong bg-panel text-accent">
+                      <Icon aria-hidden="true" className="size-5" strokeWidth={1.8} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-base font-semibold tracking-tight">{title}</h3>
+                      <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
+                    </div>
+                    <span aria-hidden="true" className="hidden self-start pt-1 font-mono text-xs tabular-nums text-subtle sm:block">0{i + 1}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
-          </div>
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="page-shell py-14 sm:py-16">
-        <div className="glow-ring relative overflow-hidden rounded-3xl border border-line bg-panel px-6 py-12 text-center sm:px-12 sm:py-16">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-64 max-w-xl bg-[radial-gradient(closest-side,rgb(255_180_41/0.18),transparent)] blur-2xl"
-          />
-          <div className="relative mx-auto max-w-xl space-y-5">
-            <h2 className="text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">
-              Built a game? Put it in front of players.
-            </h2>
-            <p className="text-base leading-relaxed text-muted sm:text-lg">
-              It takes one folder and one pull request. We handle builds, hosting and sandboxing.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
-              <Link href="/contribute" className={buttonStyles({ variant: "primary", size: "lg" })}>
-                Start contributing
-                <ArrowRight className="size-4" />
-              </Link>
-              <Link href="/docs" className={buttonStyles({ variant: "secondary", size: "lg" })}>
-                Read the docs
-                <ArrowUpRight className="size-4 text-muted" />
-              </Link>
+            <div className="border-t border-line bg-canvas/40 px-6 py-5 sm:px-8 lg:px-10">
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-6">
+                <p className="shrink-0 text-xs font-semibold uppercase tracking-[0.09em] text-subtle">Supported technologies</p>
+                <ul aria-label="Supported technologies" className="flex flex-wrap gap-2">
+                  {TECH_STACK.map((tech) => (
+                    <li key={tech} className="rounded-md border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-muted">{tech}</li>
+                  ))}
+                </ul>
+              </div>
             </div>
           </div>
         </div>
