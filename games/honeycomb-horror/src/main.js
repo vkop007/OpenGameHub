@@ -32,6 +32,7 @@ import {NoiseField} from './noise-field.js?v=4';
 import {createRoomDressing} from './room-dressing.js?v=3';
 import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=2';
 import {resolveLocomotion,STANCE,resolvedTravelFraction,advanceTravelGait} from './locomotion.js?v=2';
+import {bindMouseLook} from './pointer-input.js?v=1';
 import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
 import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=2';
 import {createDoorPlacards} from './door-placards.js?v=1';
@@ -924,10 +925,8 @@ async function init() {
   window.__PLAYER = player;
 
   let activePresetView = null;
-  let pointerLocked = false;
-  let dragging = false;
-  let lastMouseX = 0, lastMouseY = 0;
   const keys = {};
+  const clearHeldKeys=()=>{for(const key of Object.keys(keys))delete keys[key];};
 
   function applyPlayerCamera() {
     camera.position.copy(player.pos);
@@ -1145,48 +1144,36 @@ async function init() {
   let showStats = false;
   let showMinimap = false;
 
+  // Identical locked-mouse and E interaction; unlocked mouse drag now
+  // changes view only, while a short genuine click interacts on release.
+  const lookInput=bindMouseLook({
+    canvas:renderer.domElement,host:window,doc:document,
+    canPlay:()=>window.__READY===true&&!window.__BOOT_FAILED&&!activePresetView&&overlay.style.display==='none'&&!player.dead&&!player.won,
+    onActivate:()=>audio.init(),
+    onFocusReset:clearHeldKeys,
+    onInteract:()=>interact(),
+    onLook:(dx,dy,scale)=>{
+      player.yaw-=dx*scale;
+      player.pitch=Math.max(-1.25,Math.min(1.25,player.pitch-dy*scale));
+    },
+    onMode:locked=>{
+      const label=document.getElementById('mouse-look-mode');
+      if(label)label.textContent=locked?'Look':'Drag to look';
+    }
+  });
+
   // The button remains disabled while assembly/first-frame work is active.
   startBtn.addEventListener('click', () => {
     if(!window.__READY||window.__BOOT_FAILED)return;
     audio.init();
     overlay.style.display = 'none';
     if (player.dead || player.won) resetGame();
-    renderer.domElement.requestPointerLock?.();
-  });
-
-  document.addEventListener('pointerlockchange', () => {
-    pointerLocked = document.pointerLockElement === renderer.domElement;
-  });
-
-  renderer.domElement.addEventListener('mousedown', (e) => {
-    if(!window.__READY||window.__BOOT_FAILED)return;
-    audio.init();
-    if (e.button === 0) {
-      if (!activePresetView) interact();
-      if (!pointerLocked && overlay.style.display === 'none') {
-        dragging = true;
-        lastMouseX = e.clientX;
-        lastMouseY = e.clientY;
-      }
-    }
-  });
-  window.addEventListener('mouseup', () => { dragging = false; });
-  window.addEventListener('mousemove', (e) => {
-    if (activePresetView || overlay.style.display !== 'none') return;
-    if (pointerLocked) {
-      player.yaw -= e.movementX * 0.0022;
-      player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - e.movementY * 0.0022));
-    } else if (dragging) {
-      const dx = e.clientX - lastMouseX;
-      const dy = e.clientY - lastMouseY;
-      lastMouseX = e.clientX; lastMouseY = e.clientY;
-      player.yaw -= dx * 0.004;
-      player.pitch = Math.max(-1.25, Math.min(1.25, player.pitch - dy * 0.004));
-    }
+    lookInput.requestLock();
   });
 
   function triggerDeath(reason) {
     if (player.dead) return;
+    lookInput.cancel();
     player.dead = true;
     waterWarning.style.display = 'none';
     document.exitPointerLock?.();
@@ -1199,11 +1186,12 @@ async function init() {
     document.getElementById('retry-btn').onclick = () => {
       overlay.style.display = 'none';
       resetGame();
-      renderer.domElement.requestPointerLock?.();
+      lookInput.requestLock();
     };
   }
 
   function resetGame() {
+    lookInput.cancel();
     player.pos.copy(spawnPos);
     player.yaw = spawnYaw;
     player.pitch = spawnPitch;
@@ -1240,6 +1228,7 @@ async function init() {
   window.addEventListener('pointerdown', () => audio.init(), { passive: true });
   window.addEventListener('keydown', (e) => {
     if(!window.__READY||window.__BOOT_FAILED)return;
+    if(e.repeat&&!keys[e.code])return;
     audio.init();
     keys[e.code] = true;
     // Held movement keys are intentionally continuous; discrete toggles
@@ -1270,8 +1259,10 @@ async function init() {
       overlay.style.display = 'none';
       resetGame();
     } else if (e.code === 'Digit0') {
+      lookInput.cancel();
       setPresetView(null);
     } else if (e.code >= 'Digit1' && e.code <= 'Digit5') {
+      lookInput.cancel();
       setPresetView(parseInt(e.code.slice(-1), 10));
     } else if (e.code === 'Backquote') {
       showStats = !showStats;
@@ -1555,6 +1546,7 @@ async function init() {
 
       // Escape victory when reaching the end of the designated Exit Pier beyond the Exit Door
       if (waterState.escapedAtExit && !player.won) {
+        lookInput.cancel();
         player.won = true;
         document.exitPointerLock?.();
         const secs = Math.round((performance.now() - player.startTime) / 1000);
@@ -1569,7 +1561,7 @@ async function init() {
         document.getElementById('replay-btn').onclick = () => {
           overlay.style.display = 'none';
           resetGame();
-          renderer.domElement.requestPointerLock?.();
+          lookInput.requestLock();
         };
       }
 
