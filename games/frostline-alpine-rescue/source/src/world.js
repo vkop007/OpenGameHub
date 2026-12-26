@@ -1,6 +1,9 @@
 import * as THREE from "three";
+import { gridHeightSampler, makeSurfaceProjector } from "./surface-projection.js";
+import { createSnowTracks } from "./snow-tracks.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
+import {createContactField,stampNatureContacts,stampStaticContacts} from "./contact-field.js";
 
 /**
  * FROSTLINE: Alpine Rescue
@@ -156,7 +159,7 @@ function makeTexture(w, h, fn, color = true) {
   return t;
 }
 
-function buildTerrain(scene, road, maps) {
+function buildTerrain(scene, road, maps, contactField) {
   // Dense meshes inside the broad playing valley, coarse vertices further
   // away. Non-uniform spacing avoids cracks and separate LOD patches.
   function axis(start, low, high, end, inner, outer) {
@@ -211,10 +214,11 @@ function buildTerrain(scene, road, maps) {
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1)); geo.computeVertexNormals();
-  const mat = terrainMaterial(maps);
+  const mat = terrainMaterial(maps,contactField);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = "Alpine valley and mountain range"; mesh.receiveShadow = true;
   scene.add(mesh);
+  return gridHeightSampler(xs,zs,yvals);
 }
 
 function ribbon(road, offsets, yLift, colors, mat, uvScale = 1) {
@@ -250,6 +254,7 @@ function buildTrack(scene, road,maps) {
   const track = ribbon(road, [-ROAD_HALF, -5.2, -2, 0, 2, 5.2, ROAD_HALF], 0.12, null, roadMat, 13);
   track.name = "Winter highway";
   scene.add(track);
+  const surfaces=[track];
   const bankMat = pbr(maps,"snow_02","#ffffff",1,2,{side:THREE.DoubleSide,normalScale:new THREE.Vector2(.48,.48)});
   const bankColors = ["#bbcbd6", "#ecf3f8", "#d8e6ed", "#cadce7"].map(c => new THREE.Color(c));
   for (const side of [-1, 1]) {
@@ -261,8 +266,9 @@ function buildTrack(scene, road,maps) {
       return [0.12, 0.22 + noise(i * 0.48, side * 31) * 0.64, 0.13 + noise(i * .70, side * 77) * .40, 0.035][q];
     }, shades, bankMat, 10);
     bank.name = "Drifted plow bank";
-    scene.add(bank);
+    scene.add(bank); surfaces.push(bank);
   }
+  return surfaces;
 }
 
 function instanced(scene, geometry, material, objects, shadow = true) {
@@ -331,7 +337,7 @@ function evergreenGeometry(distant = false, variant=0, ultra=false) {
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   return geo;
 }
-function buildNature(scene, road,maps) {
+function buildNature(scene, road,maps,contactField) {
   const random = rng(46871), pine = [], trunks = [], rock = [];
   const treePalette = ["#d5dfd5", "#e7ece3", "#c2d0c5", "#ebeee5", "#ccd8cd"];
 
@@ -455,6 +461,7 @@ function buildNature(scene, road,maps) {
       }
     }
   }
+  stampNatureContacts(contactField,pine,rock);
   const rockGeo = new THREE.DodecahedronGeometry(1, 1);
   const attrib = rockGeo.attributes.position, c = [];
   const stoneCol = new THREE.Color("#56646e"), snowyCol = new THREE.Color("#e0eaf0"), temp = new THREE.Color();
@@ -902,18 +909,25 @@ export async function createWorld(scene) {
   const maps=await loadWorldAssets();
   const preexisting = new Set(scene.children);
   const road = buildRoad();
-  buildTerrain(scene, road,maps); buildTrack(scene, road,maps);
-  const nature = buildNature(scene, road,maps);
+  const lowMemory=typeof matchMedia==="function"&&(matchMedia("(pointer: coarse)").matches||Math.min(screen.width,screen.height)<460);
+  const contactField=createContactField(lowMemory?{width:512,height:1024}:{width:1024,height:2048});
+  const terrainHeight=buildTerrain(scene, road,maps,contactField);
+  const ribbonSurfaces=buildTrack(scene, road,maps);
+  const surfaceHeight=makeSurfaceProjector(terrainHeight,ribbonSurfaces);
+  const nature = buildNature(scene, road,maps,contactField);
   const furniture = buildFurniture(scene, road);
   buildStations(scene, road,maps);
   const mission = buildMissionProps(scene,road,maps);
   // Batch only groups authored by this world pass, never the concurrently
   // loaded rover, cinematic lights, terrain ribbons or instanced nature.
   const staticRoots = scene.children.filter(root=>!preexisting.has(root)&&root.isGroup);
+  const contactMeshes=stampStaticContacts(contactField,scene,staticRoots,road.heightAt,mission.dynamicRoots);
+  contactField.finish();
   const staticBatchStats = batchStaticScenery(scene,staticRoots,{
     excluded:[...furniture.gates.map(g=>g.group),...mission.dynamicRoots],tileSize:96
   });
   const snowUpdate = buildSnow(scene);
+  const tracks=createSnowTracks(scene,{surfaceHeight,roadDistance:(x,z)=>road.nearest(x,z).distance,capacity:lowMemory?480:720});
   return {
     heightAt: road.heightAt,
     roadDistance: (x, z) => road.nearest(x, z).distance,
@@ -922,13 +936,18 @@ export async function createWorld(scene) {
     checkpointGates: furniture.gates.map(g => g.group),
     setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);mission.setStage(index);},
     setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);mission.setStage(index+1);},
-    setMissionProfile: snowUpdate.setProfile,
+    setMissionProfile: id=>{snowUpdate.setProfile(id);tracks.setProfile(id);},
+    recordTracks: tracks.record,
+    resetTracks: tracks.reset,
+    breakTrackTrace: tracks.breakTrace,
+    setTracksEnabled: tracks.setEnabled,
     setGraphicsQuality: nature.setQuality,
     colliders: mission.colliders,
     update:(dt,vehiclePos,cameraPos=vehiclePos)=>{
       nature.updateLod(cameraPos);
       snowUpdate.update(dt,vehiclePos);
     },
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats()})
+    setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats()})
   };
 }
