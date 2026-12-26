@@ -3,6 +3,7 @@
 // No player, route, collision, checkpoints, physics or other geometry edits.
 import {CITY_STYLES} from './city-art-assets.mjs';
 import {verifySkylineBytes} from './scene-profile.mjs';
+import {decorateRouteWalls} from './route-walls.mjs';
 export const CITY_HOOK='__OGH_CITY_ART_1_9';
 export const FLOOR_METRES=3.2;
 const bucket=()=>({position:[],normal:[],uv:[],color:[],index:[]});
@@ -120,7 +121,13 @@ export function decorateNativeSkyline({group,concrete,glass,roofMaterial,metalMa
   }
   // Atomic replacement only after all native geometry/material construction.
   for(const mesh of resources.meshes)group.add(mesh);group.remove(concrete,glass);
-  return {summary:plan.summary,dispose,baseRecords:plan.baseRecords};
+  // All new backdrop source materials now exist. Native route bodies are
+  // still unrendered and uniquely owned; use existing materials only.
+  let routeWalls;
+  try{const liveFacades=new Map(resources.meshes.map(mesh=>[mesh.name.split(' / ')[1],mesh.material]));
+   routeWalls=decorateRouteWalls({group,concrete,glass},liveFacades);
+  }catch(error){routeWalls={status:'fallback',reason:String(error?.message||'native route facade unavailable'),bodies:0};}
+  return {summary:plan.summary,dispose,baseRecords:plan.baseRecords,routeWalls};
  }catch(error){dispose();if(!group.children.includes(concrete))group.add(concrete);if(!group.children.includes(glass))group.add(glass);throw error;}
 }
 
@@ -146,7 +153,7 @@ export function createCityArtController(env,{timeoutMs=12000,isTerminal=()=>fals
    const images=await Promise.race([preload(),deadline]);if(closed)return set({status:'fallback',reason:'city art closed'});
    hook=args=>{
     if(closed)return;previous?.dispose();previous=null;
-    try{const result=decorateNativeSkyline(args,images);previous={dispose:result.dispose};set({status:'applied',reason:null,summary:result.summary});}
+    try{const result=decorateNativeSkyline(args,images);previous={dispose:result.dispose};set({status:'applied',reason:null,summary:result.summary,routeWalls:result.routeWalls});}
     catch{set({status:'fallback',reason:'native city art unavailable'});}
    };
    if(env[CITY_HOOK]){hook=null;return set({status:'fallback',reason:'city art hook already occupied'});}
