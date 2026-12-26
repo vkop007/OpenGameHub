@@ -140,3 +140,17 @@ body[data-scenic="true"] .lil-gui.root.autoPlace>.title{
 body[data-scenic="true"] .lil-gui .controller[hidden]{display:none!important}
 @media(max-width:680px) and (max-height:400px){.scenic-look-heading{margin-top:6px;font-size:8px}.scenic-look-grid{gap:4px;margin-top:4px}
 .scenic-look-grid button{min-height:27px;font-size:8px;padding:3px 5px}}
+
+/* Mission appearance uses existing native renderer controls, not a filter. */
+.mission-look{margin-top:10px;padding:8px 9px;background:rgba(23,19,25,.78);border:1px solid #e4c5a638;border-radius:5px}
+.mission-look-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.mission-look-top>span{font:600 10px var(--font-mono);letter-spacing:.09em;color:var(--route-accent)}
+.mission-look-options{display:flex;gap:5px;align-items:center}
+.mission-look-options button{font:600 10px var(--font-mono);min-height:30px;padding:5px 9px;letter-spacing:.03em}
+.mission-look-options button[aria-pressed="true"]{border-color:var(--route-accent);background:var(--route-soft);color:#fff0d7}
+.mission-look-options button:disabled{opacity:.45;cursor:not-allowed}
+#mission-look-status{margin:5px 0 0;color:#e9daca;font-size:11px;line-height:1.35}
+.mission-look-hint{margin:3px 0 0;color:#bdb2a7;font-size:10px;line-height:1.35}
+@media(max-height:400px){.mission-look{margin-top:7px;padding:6px 7px}
+.mission-look-top>span,.mission-look-options button{font-size:9px}.mission-look-options button{min-height:25px;padding:3px 7px}
+#mission-look-status,.mission-look-hint{font-size:9px}}

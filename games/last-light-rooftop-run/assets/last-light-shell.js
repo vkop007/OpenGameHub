@@ -202,10 +202,12 @@ document.addEventListener('pointerlockchange', () => {
   hadPointerLock = locked;
 });
 
-function showRuntimeHelp(title, message) {
+export function showRuntimeHelp(title, message) {
+  if (errorText) return;
   errorText = message;
   $('runtime-help-title').textContent = title;
   $('runtime-help-message').textContent = message;
+  if (window.__READY !== true) loading.classList.add('hidden');
   help.classList.remove('hidden');
   send('GAME_ERROR', { message });
 }
