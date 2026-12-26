@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.3
+# FROSTLINE — Alpine Rescue · 2.4
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -29,6 +29,7 @@ Successful runs earn time/condition-based scores and Gold, Silver, or Bronze med
 - Scalable lighting and graphics quality, physically based material response, atmospheric perspective, camera-following shadows and adaptive resolution. Spatially batched scenery and camera-distance forest detail reduce distant rendering work while preserving the close-range rescue rover, landmarks and materials. Hardware capability affects visual fidelity and frame rate.
 - Analytic ground-contact occlusion subtly grounds the real roadside props, rocks and trees without an extra screen-space rendering pass. The two rear tires leave bounded, projected wet/snow tread marks on the actual rendered surface; fresh snowfall clears them faster in Whiteout. Recovery and mission restart never leave artificial connecting trails.
 - Close-range roadside landmarks include individually credited CC0 photogrammetric rocks/cliffs, utility cabinets, first-aid cargo, and two rigged stranded hikers with real idle/occasional wave animations. Stationary rescue SUVs reuse the existing detailed vehicle model and PBR atlas without duplicate downloads. Authored geometry LODs, shared instances and distance limits preserve the cheaper environment outside the local objective. See `premium-assets/CREDITS.md` and exact provenance records.
+- Distant alpine terrain uses adapted public-domain USGS 3DEP measured geological relief, with natural erosion shapes and ridgelines. The original fictional route, terrain and collision valley are protected within 135 m of the road; measured mountains blend in beyond that distance. Exact local heightfield/source attribution is in `terrain-assets/`. No additional render pass or terrain GPU texture.
 - No remote runtime asset requests, analytics, accounts or external service dependencies. Engine and wind sound effects are synthesized locally on a user gesture.
 
 ## Develop and test
@@ -40,7 +41,7 @@ From a checkout of the game folder:
 ```sh
 cd source
 mkdir -p public
-cp -R ../world-assets ../vehicle ../cinematic ../premium-assets public/
+cp -R ../world-assets ../vehicle ../cinematic ../premium-assets ../terrain-assets public/
 npm ci
 npm test
 npm run dev

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { gridHeightSampler, makeSurfaceProjector } from "./surface-projection.js";
 import { createSnowTracks } from "./snow-tracks.js";
+import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BLEND_END} from "./measured-terrain.js";
 import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
@@ -83,7 +84,7 @@ function naturalHeight(x, z) {
   return base + rolling + m + second * 0.14 + relief;
 }
 
-export function buildRoad() {
+export function buildRoad(measuredRelief=null) {
   const points = [
     [0, 0], [0, 75], [8, 140], [68, 235], [126, 335], [94, 425],
     [-18, 515], [-125, 610], [-149, 738], [-54, 835], [79, 931],
@@ -127,11 +128,26 @@ export function buildRoad() {
     }
     return { distance: Math.sqrt(best), height, progress };
   }
+  // The course and its flat/drivable shoulders are authored gameplay data.
+  // Configure measured geology against this exact unchanged route, then
+  // protect a >135m radius around every centerline segment (recovery occurs
+  // well inside it). Only the scenic distant hillsides/silhouette transition.
+  measuredRelief?.configureRoute(route);
+  const minRouteX=Math.min(...route.map(p=>p.x)),maxRouteX=Math.max(...route.map(p=>p.x));
+  function originalHeight(n,x,z){const blend=smooth(ROAD_HALF+3.6,110,n.distance);return lerp(n.height,naturalHeight(x,z),blend);}
   function heightAt(x, z) {
     const n = nearest(x, z);
     if (n.distance < ROAD_HALF + 3.6) return n.height;
-    const blend = smooth(ROAD_HALF + 3.6, 110, n.distance);
-    return lerp(n.height, naturalHeight(x, z), blend);
+    if(!measuredRelief||n.distance<=PRESERVE_RADIUS)return originalHeight(n,x,z);
+    // Skip expensive route-segment work where the horizontal bounds prove
+    // the point is already outside the blend. For the transition region use
+    // true truncated closest distance, never nearest()'s 400m sentinel.
+    const distance=x<minRouteX-BLEND_END||x>maxRouteX+BLEND_END?BLEND_END:routeDistanceForRelief(route,x,z);
+    const weight=reliefBlend(distance);
+    if(weight<=0)return originalHeight(n,x,z);
+    const measured=measuredRelief.reliefHeight(x,z,roadHeight(x,z));
+    if(weight>=1)return measured;
+    return lerp(originalHeight(n,x,z),measured,weight);
   }
   // Guarantee the start is truly forward-facing for the rover.
   route[0].x = 0; route[0].z = 0; route[0].y = heightAt(0, 0);
@@ -142,7 +158,8 @@ export function buildRoad() {
     const tx = after.x - before.x, tz = after.z - before.z, d = Math.hypot(tx, tz) || 1;
     return { tx: tx / d, tz: tz / d, nx: tz / d, nz: -tx / d, angle: Math.atan2(tx, tz) };
   }
-  return { route, distances, checkpointIndices, checkpoints, nearest, heightAt, frame };
+  function originalHeightAt(x,z){const n=nearest(x,z);return n.distance<ROAD_HALF+3.6?n.height:originalHeight(n,x,z);}
+  return { route, distances, checkpointIndices, checkpoints, nearest, heightAt, originalHeightAt, measured:!!measuredRelief, frame };
 }
 
 function makeTexture(w, h, fn, color = true) {
@@ -348,15 +365,20 @@ function buildNature(scene, road,maps,contactField,scannedBoulder=null) {
     const x = (random() - 0.5) * 1040, z = -130 + random() * 1990;
     const d = road.nearest(x, z).distance;
     if (d < 16 || d > 340 || (z < 95 && d < 42) || (z > 1600 && d < 46)) continue;
-    const y = road.heightAt(x, z);
-    const h = road.heightAt(x + 2, z + 2), slope = Math.abs(h - y) / 2.82;
-    if (slope > 0.65 || y > 210) continue;
-    const grove = fbm(x * 0.016 + 100, z * 0.016 + 100);
-    if (random() > 0.12 + smooth(0.31, 0.64, grove) * .86) continue;
-    const size = 7 + Math.pow(random(), .9) * 14.7;
-    pine.push({ x, y, z, angle: random() * TAU, sx: size * (0.85 + random() * 0.3), sy: size, sz: size, distance: d, color: treePalette[Math.floor(random() * treePalette.length)] });
-    trunks.push({x,y:y+size*.44,z,sx:size*.014,sy:size*.88,sz:size*.014,angle:random()*TAU});
+    // Keep the authored deterministic scatter and RNG progression exactly
+    // as in the original landscape. Measured distant geology can remove
+    // implausible trees above its treeline but never reseed close scenery.
+    const baselineY=road.originalHeightAt(x,z), baselineH=road.originalHeightAt(x+2,z+2),slope=Math.abs(baselineH-baselineY)/2.82;
+    if(slope>.65||baselineY>210)continue;
+    const grove=fbm(x*.016+100,z*.016+100);
+    if(random()>.12+smooth(.31,.64,grove)*.86)continue;
+    const size=7+Math.pow(random(),.9)*14.7;
+    const y=road.measured&&d>PRESERVE_RADIUS?road.heightAt(x,z):baselineY;
+    const tree={x,y,z,angle:random()*TAU,sx:size*(.85+random()*.3),sy:size,sz:size,distance:d,color:treePalette[Math.floor(random()*treePalette.length)]};
+    const trunk={x,y:y+size*.44,z,sx:size*.014,sy:size*.88,sz:size*.014,angle:random()*TAU};
     placed++;
+    if(road.measured&&d>PRESERVE_RADIUS&&(y>245||Math.abs(road.heightAt(x+2,z+2)-y)/2.82>.77))continue;
+    pine.push(tree);trunks.push(trunk);
   }
   // A handful of curated tall trees near the departure create a natural
   // close forest edge and provide scale against the patrol buildings.
@@ -455,10 +477,11 @@ function buildNature(scene, road,maps,contactField,scannedBoulder=null) {
     const x = (random() - 0.5) * 900, z = random() * 1900 - 100;
     const d = road.nearest(x, z).distance;
     if (d < 13 || d > 230) continue;
-    const y = road.heightAt(x, z);
-    if (y > 270) continue;
-    const s = 0.4 + Math.pow(random(), 1.75) * 4.0;
-    rock.push({ x, y: y + s * 0.22, z, angle: random() * TAU, rx: (random() - 0.5) * 0.4, rz: (random() - 0.5) * 0.3, sx: s * (0.85 + random()), sy: s * (0.65 + random() * 0.55), sz: s * (0.78 + random() * 0.63), color: ["#e3e8e8", "#bdcbd4", "#d2dce4"][Math.floor(random() * 3)] });
+    const baselineY=road.originalHeightAt(x,z);if(baselineY>270)continue;
+    const s=.4+Math.pow(random(),1.75)*4.0,y=road.measured&&d>PRESERVE_RADIUS?road.heightAt(x,z):baselineY;
+    const stone={x,y:y+s*.22,z,angle:random()*TAU,rx:(random()-.5)*.4,rz:(random()-.5)*.3,sx:s*(.85+random()),sy:s*(.65+random()*.55),sz:s*(.78+random()*.63),color:["#e3e8e8","#bdcbd4","#d2dce4"][Math.floor(random()*3)]};
+    if(road.measured&&d>PRESERVE_RADIUS&&(y>355||Math.abs(road.heightAt(x+2,z+2)-y)/2.82>1.45))continue;
+    rock.push(stone);
   }
   // Small weathered boulder clusters and wind-scoured outcrops break up
   // flat white shoulders. Keep everything beyond the drivable road envelope.
@@ -1042,15 +1065,15 @@ function buildHeroCliffs(scene,road,surfaceHeight,nature,lod,details){
   return groups;
 }
 
-export async function createWorld(scene,{renderer=null,supportFactory=null}={}) {
-  const [maps,rawPremium]=await Promise.all([loadWorldAssets(),loadPremiumAssets(renderer)]);
+export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true}={}) {
+  const [maps,rawPremium,measuredRelief]=await Promise.all([loadWorldAssets(),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null)]);
   const details=createDetailController();
   const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null};
   if(premium.boulder)snowCoatedStone(premium.boulder.material,maps.snow_02.map,{amount:.93,cool:.67});
   if(premium.cliff)snowCoatedStone(premium.cliff.material,maps.snow_02.map,{amount:.88,cool:.68});
   if(premium.barrier)snowCoatedStone(premium.barrier.material,maps.snow_02.map,{amount:.48,cool:.24});
   const preexisting = new Set(scene.children);
-  const road = buildRoad();
+  const road = buildRoad(measuredRelief);
   const lowMemory=typeof matchMedia==="function"&&(matchMedia("(pointer: coarse)").matches||Math.min(screen.width,screen.height)<460);
   const contactField=createContactField(lowMemory?{width:512,height:1024}:{width:1024,height:2048});
   const terrainHeight=buildTerrain(scene, road,maps,contactField);
@@ -1094,6 +1117,6 @@ export async function createWorld(scene,{renderer=null,supportFactory=null}={}) 
       snowUpdate.update(dt,vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()}})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"}})
   };
 }
