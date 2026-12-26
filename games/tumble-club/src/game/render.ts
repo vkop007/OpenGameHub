@@ -19,11 +19,16 @@ import { batchCourse, batchStaticMeshes, type StaticBatches } from "./batching";
 import { AdaptiveResolution } from "./quality";
 import { ImpactParticles } from "./impact";
 import { Seascape } from "./seascape";
+import { browserProgression, isCourse, type FinishSummary, type ProgressView } from "./progression";
+import { GhostLibrary, GhostRecorder, type GhostClip, type GhostPose } from "./ghost";
+import { GhostVisual } from "./ghostVisual";
+import { HazardTelegraphs } from "./telegraphs";
 
 const FIXED = 1 / 60;
 
 export interface GameCallbacks {
   onHud: (hud: HudState) => void;
+  onProgress?: (progress: ProgressView) => void;
 }
 
 /* ------------------------------------------------------------------ */
@@ -372,6 +377,18 @@ export class Game {
   private snapCamera = true;
   private pixelRatio = 1;
   private quality = new AdaptiveResolution();
+  private progression = browserProgression();
+  private currentResult: FinishSummary | null = null;
+  private raceSerial = 0;
+  private ghostRuns = new GhostLibrary();
+  private ghostRecorder = new GhostRecorder();
+  private ghostVisual: GhostVisual | null = null;
+  private ghostEnabled = false;
+  private finishedClip: GhostClip | null = null;
+  private recordedFinish = false;
+  private lastPenalty = 0;
+  private ghostPose: GhostPose = {x:0,y:0,z:0,yaw:0};
+  private hazards = new HazardTelegraphs();
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
     this.canvas = canvas;
@@ -487,6 +504,7 @@ export class Game {
     }
 
     this.scene.add(this.impactFX.points);
+    this.scene.add(this.hazards.group);
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
     this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); if(this.paused) this.renderer.render(this.scene,this.camera); };
@@ -506,6 +524,7 @@ export class Game {
     this.last = performance.now();
     this.loop(this.last);
     this.pushHud();
+    this.emitProgress();
   }
 
   /* ---------------------------------------------------------------- */
@@ -775,11 +794,19 @@ export class Game {
     this.buildScenery();
     this.mode = "title";
     this.paused = false;
+    this.currentResult = null;
+    this.ghostRecorder.reset();
+    this.finishedClip = null;
+    this.recordedFinish = false;
+    this.lastPenalty = 0;
+    this.ghostVisual?.hide();
+    this.hazards.reset();
     this.impactFX.reset();
     this.snapCamera = true;
     this.resetInput();
     this.quality.resetTiming();
     this.pushHud();
+    this.emitProgress();
   }
 
   get level(): LevelDef {
@@ -876,6 +903,14 @@ export class Game {
     sfx.unlock();
     sfx.countdown(3);
     this.sim.reset();
+    this.raceSerial++;
+    this.currentResult = null;
+    this.ghostRecorder.reset();
+    this.finishedClip = null;
+    this.recordedFinish = false;
+    this.lastPenalty = 0;
+    this.ghostVisual?.hide();
+    this.hazards.reset();
     this.paused = false;
     this.resetInput();
     this.impactFX.reset();
@@ -884,10 +919,71 @@ export class Game {
     this.acc = 0;
     this.quality.resetTiming();
     this.pushHud();
+    this.emitProgress();
   }
 
   setMuted(m: boolean) {
     sfx.setMuted(m);
+  }
+
+  /** Optional UI preference; always session-only replay, no live rival. */
+  setGhostEnabled(enabled: boolean) {
+    this.ghostEnabled = enabled;
+    if(!enabled)this.ghostVisual?.hide();
+    this.updateGhost();
+    if(this.paused)this.renderer.render(this.scene,this.camera);
+    this.emitProgress();
+  }
+
+  private emitProgress() {
+    this.cb.onProgress?.({...this.progression.snapshot(),result:this.currentResult,
+      ghosts:this.ghostRuns.times(),ghostEnabled:this.ghostEnabled});
+  }
+
+  private completeRace() {
+    if(this.currentResult||this.mode!=="playing"||this.sim.phase!=="finished"||!isCourse(this.level.id))return;
+    const mine=this.sim.results?.find(r=>r.isPlayer);
+    if(!mine?.finished)return;
+    this.currentResult=this.progression.record(this.raceSerial,{
+      levelId:this.level.id,finished:mine.finished,time:mine.time,place:mine.place,
+      splashes:this.sim.player.splashes,zaps:this.sim.player.zaps,
+    });
+    if(!this.currentResult)return;
+    // The session ghost is the fastest fully recorded run within this
+    // iframe session, even when a faster device-storage best preexists.
+    this.ghostRuns.add(this.level.id,this.finishedClip);
+    this.finishedClip=null;
+    this.ghostVisual?.hide();
+    this.emitProgress();
+  }
+
+  /** This is the same fixed-step simulation plus a side-channel recording
+   * of player poses. No changes to RaceSim, AI, collision, clocks or inputs. */
+  private stepRace(input: PlayerInput) {
+    if(this.paused||this.mode!=="playing")return;
+    this.sim.step(FIXED,input);
+    if(this.sim.phase==="countdown"||this.recordedFinish)return;
+    const p=this.sim.player;
+    this.ghostPose.x=p.pos.x;this.ghostPose.y=p.pos.y;this.ghostPose.z=p.pos.z;this.ghostPose.yaw=p.yaw;
+    const penalty=p.splashes+p.zaps, discontinuity=penalty!==this.lastPenalty;
+    this.lastPenalty=penalty;
+    const now=p.finished?p.finishTime:this.sim.time;
+    this.ghostRecorder.capture(now,this.ghostPose,p.finished||discontinuity,discontinuity);
+    if(p.finished){
+      this.recordedFinish=true;
+      this.finishedClip=this.ghostRecorder.finish(p.finishTime);
+    }
+  }
+
+  private updateGhost() {
+    if(!this.ghostEnabled||this.mode!=="playing"||this.sim.phase!=="racing"||
+      this.sim.playerFinished||!isCourse(this.level.id)){
+      this.ghostVisual?.hide();return;
+    }
+    const clip=this.ghostRuns.get(this.level.id);
+    if(!clip){this.ghostVisual?.hide();return;}
+    if(!this.ghostVisual){this.ghostVisual=new GhostVisual();this.scene.add(this.ghostVisual.mesh);}
+    this.ghostVisual.update(clip,this.sim.time,this.sim.player.pos,this.level.style);
   }
 
   private resize() {
@@ -899,6 +995,7 @@ export class Game {
   }
 
   private pushHud() {
+    this.completeRace();
     if (this.mode === "title") {
       this.cb.onHud({
         phase: "title",
@@ -978,7 +1075,7 @@ export class Game {
       this.acc += dt;
       let steps = 0;
       while (this.acc >= FIXED && steps < 5) {
-        this.sim.step(FIXED, input);
+        this.stepRace(input);
         input.jumpPressed = false;
         input.dive = false;
         input.kick = false;
@@ -1003,6 +1100,8 @@ export class Game {
 
   private updateVisuals(dt: number) {
     const t = this.sim.time + this.titleTime;
+    this.updateGhost();
+    this.hazards.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
     for (let i = 0; i < this.sim.racers.length; i++) {
       const r = this.sim.racers[i];
       const b = this.beans[i];
@@ -1167,6 +1266,8 @@ export class Game {
     this.courseBatches?.dispose();
     this.disposeScenery();
     this.impactFX.dispose();
+    this.hazards.dispose();
+    this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();
     this.beans.forEach((b) => b.dispose());

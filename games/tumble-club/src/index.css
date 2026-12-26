@@ -179,3 +179,46 @@ canvas {
   .tc-title-controls > span { gap: .2rem; }
   .tc-title-controls > span > span { min-width: 0; height: 1.05rem; padding-inline: .24rem; font-size: 8px; border-radius: .22rem; }
 }
+
+/* Progression adds medals and optional ghost without hiding compact Play or
+   making primary results actions unreachable in short hub game embeds. */
+.tc-title-progress { font-size: 10px; }
+@media (max-height:285px) {
+  .tc-title-progress { font-size: 9px; }
+  .tc-ghost-toggle { padding-block: .1rem; padding-inline: .4rem; }
+  .tc-title-card .tc-course-picker button[data-medal] { min-width: 0; }
+  .tc-results-card { padding: .55rem; border-width: 3px; border-radius: 1rem; max-height: calc(100dvh - 1rem); }
+  .tc-results-heading { gap: .5rem; }
+  .tc-results-heading h2 { font-size: 1.5rem; }
+  .tc-results-place { width: 2.25rem; height: 2.25rem; border-width: 2px; font-size: 1.1rem; }
+  .tc-results-subtitle { display: none; }
+  .tc-results-stats { margin-top: .35rem; gap: .25rem; }
+  .tc-results-stats > div { padding-block: .22rem; }
+  .tc-results-stats > div > div:last-child { font-size: .95rem; }
+  .tc-progress-summary { margin-top: .35rem; padding: .25rem .4rem; gap: .3rem; }
+  .tc-progress-summary svg { width: 1.25rem; height:1.25rem; }
+  .tc-progress-summary [data-result-medal] > div > div:first-child { font-size: .75rem; }
+  .tc-race-again { margin-top:.4rem; padding-block:.3rem; border-bottom-width:3px; font-size:1rem; }
+  .tc-race-again svg { width:1rem;height:1rem; }
+  .tc-result-actions { margin-top:.3rem; gap:.25rem; }
+  .tc-result-actions button { padding:.25rem; font-size:.68rem; }
+}
+
+@media (max-height:285px) {
+  .tc-results-heading h2 { font-size:1.32rem; }
+  .tc-results-place { width:1.95rem;height:1.95rem;font-size:1rem; }
+  .tc-results-heading > div:last-child > div:first-child { font-size:8px; }
+  .tc-results-stats { margin-top:.3rem; }
+  .tc-results-stats > div { display:flex;align-items:center;justify-content:center;gap:.25rem;padding:.18rem .2rem;border-width:1px; }
+  .tc-results-stats > div > div:first-child { font-size:8px;letter-spacing:.035em; }
+  .tc-results-stats > div > div:last-child { font-size:.8rem;line-height:1; }
+  .tc-progress-summary { margin-top:.3rem;padding:.18rem .4rem;gap:.25rem; }
+  .tc-progress-summary[data-result-medal], .tc-progress-summary [data-result-medal] > div { line-height:1.05; }
+  .tc-progress-summary svg { width:1.12rem;height:1.12rem; }
+  .tc-result-primary { margin-top:.35rem;gap:.35rem; }
+  .tc-result-primary .tc-race-again,.tc-result-primary .tc-race-ghost {
+    margin:0;padding:.3rem .45rem;border-radius:.6rem;border-bottom-width:3px;font-size:.98rem;line-height:1.18;
+  }
+  .tc-enter-hint { display:none; }
+  .tc-result-actions { margin-top:.3rem;gap:.35rem; }
+}

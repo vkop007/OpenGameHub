@@ -39,3 +39,18 @@ and serves the checked-in runtime directly under the versioned game URL.
   restart and course selection are available from the pause menu.
 - Touch inputs use pointer capture, cancel and lost-capture handling. A compact
   layout keeps primary controls reachable in short embedded game frames.
+
+## Personal progression and hazard readability
+
+- A completed race earns bronze, a podium earns silver, and a win earns gold.
+  Personal times and clean-run achievements are kept for each course. The game
+  keeps progress in memory when sandbox security denies Web Storage; the UI
+  explicitly labels it **Session best**, and reloading resets that session.
+  Outside an opaque embed, supported local storage may save times and medals.
+- A fully finished run captures a bounded 10 Hz pose clip. The fastest recorded
+  run per course is available as an optional, visual-only session ghost; it
+  never touches physics, the AI, or collisions and is not uploaded or saved
+  to persistent storage.
+- Original floor warning arrows/rings follow actual piston travel, geyser
+  phases and occupied sinking surfaces. Shape and pulse reinforce color;
+  warnings never modify obstacle timing or collision.
