@@ -6,6 +6,7 @@ import { createCinematic } from './cinematic.js';
 import './base.css';
 import { createUI } from './ui.js';
 import { RescueMission, PROFILES, getProfile, blankRecords, recordResult, DRIVE_RADIUS } from './mission.js';
+import { advanceApproachCue, isStopApproachEligible } from './approach-advisory.js';
 
 const STEP = 1 / 60;
 const START_PROGRESS = 18; // Park completely on the plowed road, not its leading edge.
@@ -34,6 +35,7 @@ let fpsMean = 0, performanceClock = 0, lastQualityTime = 0, accumulator = 0, las
 let speed = 0, steer = 0, yaw = 0, pitch = 0, roll = 0, throttle = 0, brake = 0, sideVelocity = 0;
 let snapCamera = true, distance = 0, direction = 0, offRoad = false;
 let cameraYaw = 0, roadCache, cpProgress = [], routeLengths = [], routeLength = 1;
+let approachCue = null; // advisory presentation only; never consulted by drive/mission
 const position = new THREE.Vector3();
 const velocity = new THREE.Vector2();
 const desiredEye = new THREE.Vector3();
@@ -125,6 +127,7 @@ function syncMission() {
 }
 
 function resetMission(id = selectedProfile) {
+  approachCue=null;
   selectedProfile = getProfile(id).id;
   mission = new RescueMission(selectedProfile, cpProgress);
   syncMission();
@@ -198,6 +201,7 @@ function resume() {
 
 function recover(automatic = false) {
   if (phase !== 'playing') return;
+  approachCue=null;
   const nearest = findNearest(position.x, position.z);
   const before = checkpoints ? cpProgress[checkpoints - 1] : START_PROGRESS;
   const next = cpProgress[checkpoints] ?? routeLength;
@@ -400,6 +404,22 @@ function updateCamera(dt, menu = false, time = 0) {
   if (Math.abs(nextFov - camera.fov) > .05) { camera.fov = nextFov; camera.updateProjectionMatrix(); }
 }
 
+function updateApproachCue(objective,progress,distance) {
+  if (!roadCache || phase!=='playing' || offRoad) {approachCue=null;return null;}
+  const braking=!!(touch.brake||held('Space'));
+  const forward=!!(touch.forward||held('KeyW','ArrowUp'));
+  const reverse=!!(touch.reverse||held('KeyS','ArrowDown'));
+  const input={phase,objective,objectiveIndex:checkpoints,progress,checkpointProgress:cpProgress[checkpoints],distance,
+    routeDistance:roadCache.distance,headingError:wrap(yaw-roadCache.heading),signedSpeed:speed,velocitySpeed:velocity.length(),
+    grip,profile:mission.profile,grade:0,integrity:mission.integrity,throttle:Number(forward&&!reverse&&!braking),hold:mission.hold,braking};
+  // Project only a relevant forward stop approach. No extra road scan or
+  // terrain query for normal driving, pause, wrong way or already loaded.
+  if (!isStopApproachEligible(input)) {approachCue=null;return null;}
+  input.grade=(world.heightAt(position.x+Math.sin(yaw)*2,position.z+Math.cos(yaw)*2)-position.y)/2;
+  approachCue=advanceApproachCue(input,approachCue);
+  return approachCue;
+}
+
 function updateInterface() {
   if (!ui || !mission) return;
   const target = world.checkpoints[Math.min(checkpoints, world.checkpoints.length - 1)];
@@ -418,7 +438,7 @@ function updateInterface() {
     direction, bestTime:currentRecord.bestTime, camera: cameraMode, sound, score,
     progress: clamp(progress / routeLength, 0, 1),
     profiles:PROFILES, profileId:selectedProfile, profile:mission.profile, records,
-    objective:currentObjective, integrity:Math.round(mission.integrity), crewOnboard:mission.crewOnboard,
+    objective:currentObjective, approachAdvice:updateApproachCue(currentObjective,progress,distance), integrity:Math.round(mission.integrity), crewOnboard:mission.crewOnboard,
     cargoOnboard:mission.cargoOnboard, hazardActive:currentObjective.hazardActive, speedLimit:mission.profile.speedLimit
   });
   $game.dataset.speed = String(Math.round(speed * 3.6));

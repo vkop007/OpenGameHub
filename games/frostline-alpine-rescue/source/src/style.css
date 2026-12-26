@@ -360,3 +360,10 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .fr-integrity-warn { color:var(--red)!important; }
 @media(max-width:640px),(max-height:330px) { .fr-objective-description { display:none; } }
 @media(max-height:470px) { .fr-brief-metrics { font-size:9px; } }
+
+/* Same compact delivery panel; explicit text and stronger amber priority,
+   never a color-only cue and no additional overlay or touch occlusion. */
+.fr-delivery[data-advice="prepare"] { border-top-color:#dfc987;border-left-color:#dfc987; }
+.fr-delivery[data-advice="brake"], .fr-delivery[data-advice="slowing"] { border-top-color:#ffbf72;border-left-color:#ffbf72; }
+.fr-delivery[data-advice="brake"] .fr-delivery-title, .fr-delivery[data-advice="slowing"] .fr-delivery-title { color:#ffe4bf; }
+.fr-delivery[data-advice] .fr-delivery-amount { white-space:nowrap; }
