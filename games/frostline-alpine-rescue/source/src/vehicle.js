@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {createNightHeadlights} from './nightfall.js';
+import {createCabinController} from './cockpit.js';
 
 /**
  * FROSTLINE's field-modified rescue SUV.
@@ -455,16 +456,16 @@ export function createVehicle({renderer}={}) {
   root.userData.width=2.27;
   root.userData.wheelRadius=WHEEL_RADIUS;
   const wheels=[],brakeLights=[];
-  let amber=null,beam=null,coachwork=null,nightHeadlights=null,emitSpray=()=>{};
+  let amber=null,beam=null,coachwork=null,nightHeadlights=null,cabin=null,emitSpray=()=>{};
   let angle=0,steering=0,brakeGlow=.7;
   const ready=loadCoachwork(root,renderer,wheels,brakeLights).then(kit=>{
-    amber=kit.amber;beam=kit.beam;coachwork=kit.model;nightHeadlights=createNightHeadlights(root,beam);emitSpray=createSnowSpray(root);return root;
+    amber=kit.amber;beam=kit.beam;coachwork=kit.model;nightHeadlights=createNightHeadlights(root,beam);try{const sourceCabin=createCabinController(root,coachwork);if(sourceCabin.available&&sourceCabin.stats().instruments?.sourceGeometry===true)cabin=sourceCabin;}catch{/* Optional camera must never block required coachwork. */}emitSpray=createSnowSpray(root);return root;
   });
   function update({speed=0,steer=0,dt=0,throttle=0,brake=0,time=0,offRoad=false,slip=0,acceleration=0}={}) {
     const step=clamp(Number.isFinite(dt)?dt:0,0,.1), v=Number.isFinite(speed)?speed:0;
     angle=(angle+v*step/WHEEL_RADIUS)%(Math.PI*2);
     const steeringTarget=clamp(Number.isFinite(steer)?steer:0,-1,1)*(.48-.13*clamp(Math.abs(v)/24,0,1));
-    steering=damp(steering,steeringTarget,10,step);
+    steering=damp(steering,steeringTarget,10,step);cabin?.setWheel(steering);
     const travel=clamp(Math.abs(v)*.001+Number(offRoad)*.018,0,.04);
     for(const {pivot,roll,baseY,front,caliperPivot,phase} of wheels){
       pivot.rotation.y=front?steering:0;
@@ -517,5 +518,6 @@ export function createVehicle({renderer}={}) {
     const crossbar=new THREE.Mesh(new THREE.BoxGeometry(1.25,.06,.06),steel);crossbar.position.set(0,roofY+.108,.32);group.add(crossbar);
     return group;
   }
-  return {root,ready,update,createSupportVehicle,setMissionProfile:id=>nightHeadlights?.setProfile(id),setGraphicsQuality:tier=>nightHeadlights?.setQuality(tier),nightHeadlightStats:()=>nightHeadlights?.stats()??null,get headlight(){return beam;}};
+  return {root,ready,update,createSupportVehicle,setMissionProfile:id=>nightHeadlights?.setProfile(id),setGraphicsQuality:tier=>nightHeadlights?.setQuality(tier),nightHeadlightStats:()=>nightHeadlights?.stats()??null,
+    setCabinView:value=>cabin?.setActive(value)??false,updateCabinDisplay:state=>cabin?.updateDisplay(state),cabinPose:(eye,look,state)=>cabin?.pose(eye,look,state),cabinStats:()=>cabin?.stats()??{available:false},get cabinAvailable(){return !!cabin?.available;},get headlight(){return beam;}};
 }
