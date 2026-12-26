@@ -611,6 +611,9 @@ async function init() {
     $game.dataset.roughnessPacked=String(roughnessPacking?.packed||0);
     $game.dataset.roughnessLogicalMipBytesSaved=String(roughnessPacking?.estimatedMipBytesSaved||0);
     $game.dataset.roughnessPackMs=String(Math.round(roughnessPacking?.decodePackMs||0));
+    const crewScout=world.crewScoutStats?.();
+    $game.dataset.crewScout=crewScout?.kind||"fallback";
+    $game.dataset.crewScoutColliderRadius=String(crewScout?.colliderRadius??"unavailable");
     cinema.applySurfaceSampling?.();
     if (!world?.route?.length || world?.checkpoints?.length!==6) throw new Error('The mountain route is unavailable.');
     bridge('LOADING_PROGRESS', { progress:75 });

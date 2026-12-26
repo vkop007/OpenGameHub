@@ -68,3 +68,7 @@ The manual High, Medium and Low presets retain the existing art, tier settings a
 ### Human-scale rescue wayfinding
 
 Six grounded direction boards and fourteen small roadside markers replace the overhead frames. Two existing snowbank loading access openings are made by tapering the original berm height, without adding transparent overlays or changing road, collision or mission rules.
+
+### Authentic parked crew scout
+
+The stranded crew pickup now features a properly scaled, offline CC0 snowmobile in place of the duplicate orange service rover. The original compact support rover remains the fallback and the base site vehicle is unchanged. Only the visible validated scout uses its measured local collision envelope. No new mission or interactive vehicle.

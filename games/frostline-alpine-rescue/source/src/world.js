@@ -4,6 +4,7 @@ import { createSnowTracks } from "./snow-tracks.js";
 import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BLEND_END} from "./measured-terrain.js";
 import {createRoadWeather,loadGeologyNormal} from "./surface-detail.js";
 import {createRescueInteraction} from "./rescue-interaction.js";
+import {CREW_SCOUT} from "./crew-scout.js";
 import {createStationLighting,createRoofSnowGeometry} from "./nightfall.js";
 import {buildRescueWayfinding,loadingOpeningsStats,loadingPlowOpening} from "./rescue-wayfinding.js";
 import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
@@ -952,7 +953,14 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
   putBox(c1box,amberLamp,0,1.47,0,.35,.17,.28);
   // Checkpoint 2: roadside stranded crew and vehicle at a pull-out.
   const idx2=road.checkpointIndices[1];
-  const c2=groupAt(idx2,1,15.5,-1,.15);van(c2,orange,true);collider(c2,2.4,"stranded service vehicle");
+  const c2=groupAt(idx2,1,15.5,-1,.15),scout=premium.snowmobile,scoutGround=surfaceHeight(c2.position.x,c2.position.z);
+  const scoutPlaced=!!(scout?.root&&Number.isFinite(scoutGround));
+  if(scoutPlaced){scout.root.position.y=scoutGround-c2.position.y;c2.add(scout.root);}else van(c2,orange,true);
+  // Exact same site center and original collision solver. Only the visible
+  // validated scout uses its measured smaller horizontal circular envelope.
+  const scoutRadius=scoutPlaced?CREW_SCOUT.colliderRadius:CREW_SCOUT.fallbackRadius;
+  const scoutCollider=collider(c2,scoutRadius,"stranded service vehicle");
+  const scoutStats={...(scoutPlaced?scout.stats:{kind:'fallback',colliderRadius:CREW_SCOUT.fallbackRadius}),placed:scoutPlaced,center:[c2.position.x,c2.position.z],ground:scoutPlaced?scoutGround:null,yaw:c2.rotation.y,colliderRadius:scoutCollider?.radius??null};
   const strandedPeople=[person(c2,-2.1,-.8,blue,"hiker"),person(c2,-2.8,.9,orange,"hiker")];
   if(premium.medical){const detail=new THREE.Group();medical(detail,-2.0,.02,1.8,1.12,-.23);c2.add(detail);details.register({root:c2,detail,distance:{low:32,medium:100,high:140}});}
   workLight(c2,3.2,-.7);
@@ -1014,7 +1022,7 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
       if(completed<3&&index<0)colliders.push(cacheCollider);
     }
   }
-  return {colliders,setStage,rescue,dynamicRoots:[...rescue.dynamicRoots,cacheCargo]};
+  return {colliders,setStage,rescue,scoutStats,dynamicRoots:[...rescue.dynamicRoots,cacheCargo]};
 }
 
 function buildSnow(scene) {
@@ -1102,7 +1110,7 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   // source. Never apply it to the original procedural fallback terrain.
   const geology=measuredRelief?loadedGeology:null;if(!measuredRelief)loadedGeology?.dispose();
   const details=createDetailController();
-  const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null,marshal:rawPremium.marshal||null};
+  const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null,marshal:rawPremium.marshal||null,snowmobile:rawPremium.snowmobile||null};
   if(premium.boulder)snowCoatedStone(premium.boulder.material,maps.snow_02.map,{amount:.93,cool:.67});
   if(premium.cliff)snowCoatedStone(premium.cliff.material,maps.snow_02.map,{amount:.88,cool:.68});
   if(premium.barrier)snowCoatedStone(premium.barrier.material,maps.snow_02.map,{amount:.48,cool:.24});
@@ -1148,6 +1156,7 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   return {
     heightAt: road.heightAt,
     roughnessPackingStats:()=>maps.roughnessPacking,
+    crewScoutStats:()=>({...mission.scoutStats}),
     roadDistance: (x, z) => road.nearest(x, z).distance,
     route: road.route,
     checkpoints: road.checkpoints,
@@ -1174,6 +1183,6 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
       snowUpdate.update(dt,vehiclePos);stationLight.update(vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,roughnessPacking:maps.roughnessPacking,wayfinding:{...furniture.stats(),comparisonAvailable:!!legacyFurniture,enhanced:wayfindingEnhanced},laybys,nightStationLights:stationLight.stats(),rescue:mission.rescue.stats()})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,roughnessPacking:maps.roughnessPacking,wayfinding:{...furniture.stats(),comparisonAvailable:!!legacyFurniture,enhanced:wayfindingEnhanced},laybys,nightStationLights:stationLight.stats(),crewScout:mission.scoutStats,rescue:mission.rescue.stats()})
   };
 }
