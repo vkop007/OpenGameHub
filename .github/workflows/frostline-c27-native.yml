@@ -1,0 +1,124 @@
+name: Frostline exact 2.22 native fir canopy and retained cockpit/controls
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/frostline-c27-native.yml'
+      - 'tests/e2e/frostline-c27/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frostline-native:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Verify exact portable QA bundle and source toolchain
+        id: pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum -c <<'PINS'
+          a5b99f09f3faa2945aa8f37c46c38375375b556a963d0290dcf3e4151efe43ce  tests/e2e/frostline-c27/portable-c27-expected-manifest.json
+          e6de040b4ac7d6f3ad1b59fb6a63b578880301e83f8e5ee59e8e240ade097dd7  tests/e2e/frostline-c27/portable-c27-fir.html
+          e974f08990962d528bc183b512059279582bf0cd722a90e086a572331b5d1565  tests/e2e/frostline-c27/portable-c27-fir.js
+          915f8167baac89f7fb83b428e1ccc03d183e2fdf413947ce4fdb85ad7e2d17bb  tests/e2e/frostline-c27/portable-c27-fir.mjs
+          35ea88eccabab701867bfc108ae4c804c895f80bdeded1031d7a3fe8c2d0fe04  tests/e2e/frostline-c27/portable-c27-native.mjs
+          d6ecfad5b03be4b4ef467ad1d2ef40b06e89a3a5783ea21866da81ac46375bf8  tests/e2e/frostline-c27/portable-c27-visual.mjs
+          7c1848fc69d9f95adf97ad173f7c0fdcd545a064870312387fed349f8fdfa325  tests/e2e/frostline-c25/portable-c18-loader-proof.mjs
+          0788387f28771cc2fe01ec382dc40ad0b13285b8fbc6155e6b5a95bb489d4438  tests/e2e/frostline-c25/portable-c25-cockpit-route-proof.mjs
+          1d2d4b95c91e5497ede29008d1a2da184c370c46c750c5a8f8b122d1a8fe27f1  tests/e2e/frostline-c25/hud-arrow-controller.mjs
+          e648e50e5ea70d49cf5b9a38b16d6864d20d83d28c3b656538bcdd5d24a058d1  games/frostline-alpine-rescue/source/package.json
+          cac60ee1880e68be886c38ff55640216ec2d99fbc00dbaf9627f9eaec87d51e6  games/frostline-alpine-rescue/source/package-lock.json
+          357496283b5f2b478ab327e4f9226f0a29fe464f44cf9283541a23ba07202bc1  games/frostline-alpine-rescue/source/vite.config.js
+          096ce9aa900f2ea32b85ae6efec0ee7dbbbba6b2b408994c458a099c0fa87327  games/frostline-alpine-rescue/assets/index-C3HQ2U5D.js
+          8ad58d01d8c4f22f63f4cce5e93aa03728616089d3efafedc6d38c70b6ea8a47  games/frostline-alpine-rescue/assets/three-webgl-BGJSb7kH.js
+          PINS
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        id: platform
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        id: browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-frostline-c27" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-frostline-c27/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Exact source fir native 3-profile same-pose warm paired PBR and stock shadow normal trace
+        id: fir
+        shell: bash
+        run: |
+          set -euo pipefail
+          GAME="$GITHUB_WORKSPACE/games/frostline-alpine-rescue"
+          FIXTURE="$RUNNER_TEMP/frostline-c27-source"
+          QA="$GITHUB_WORKSPACE/tests/e2e/frostline-c27"
+          mkdir -p "$FIXTURE/public" "$RUNNER_TEMP/frostline-c27-fir"
+          cp -R "$GAME/source/." "$FIXTURE/"
+          for dir in world-assets vehicle cinematic premium-assets terrain-assets; do
+            cp -R "$GAME/$dir" "$FIXTURE/public/"
+          done
+          cp "$QA/portable-c27-fir.html" "$QA/portable-c27-fir.js" "$QA/portable-c27-fir.mjs" "$FIXTURE/"
+          cp "$GITHUB_WORKSPACE/tests/e2e/frostline-c25/portable-c18-loader-proof.mjs" "$FIXTURE/"
+          cd "$FIXTURE"
+          npm ci --ignore-scripts
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-frostline-c27/node_modules/playwright" \
+          OGH_FROSTLINE_EXPECTED_MANIFEST="$QA/portable-c27-expected-manifest.json" \
+          OGH_FROSTLINE_EXPECTED_MANIFEST_SHA='a5b99f09f3faa2945aa8f37c46c38375375b556a963d0290dcf3e4151efe43ce' \
+          OGH_FROSTLINE_VISUAL_OUT="$RUNNER_TEMP/frostline-c27-fir" \
+          timeout --signal=TERM --kill-after=15s 720s node portable-c27-fir.mjs 2>&1 | tee "$RUNNER_TEMP/frostline-c27-fir.log"
+      - name: Exact published desktop cockpit real camera shader/screen/restore and visual/fallback
+        id: visual
+        if: ${{ always() && !cancelled() && steps.pins.outcome == 'success' && steps.platform.outcome == 'success' && steps.browser.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-frostline-c27/node_modules/playwright" \
+          OGH_FROSTLINE_REPORT="$RUNNER_TEMP/frostline-c27-visual-report.json" \
+          timeout --signal=TERM --kill-after=15s 720s node tests/e2e/frostline-c27/portable-c27-visual.mjs 2>&1 | tee "$RUNNER_TEMP/frostline-c27-visual.log"
+      - name: Exact published retained shared worker, compact controls and real cockpit arrow crew route
+        id: core
+        if: ${{ always() && !cancelled() && steps.pins.outcome == 'success' && steps.platform.outcome == 'success' && steps.browser.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-frostline-c27/node_modules/playwright" \
+          OGH_FROSTLINE_REPORT="$RUNNER_TEMP/frostline-c27-native-report.json" \
+          timeout --signal=TERM --kill-after=15s 1200s node tests/e2e/frostline-c27/portable-c27-native.mjs 2>&1 | tee "$RUNNER_TEMP/frostline-c27-native.log"
+      - name: Preserve bounded native fir pairs, desktop cockpit visual and compact core evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frostline-c27-exact-fir-visual-core
+          path: |
+            ${{ runner.temp }}/frostline-c27-fir/
+            ${{ runner.temp }}/frostline-c27-fir.log
+            ${{ runner.temp }}/frostline-c27-visual.log
+            ${{ runner.temp }}/frostline-c27-native.log
+            ${{ runner.temp }}/frostline-c27-visual-report.json
+            ${{ runner.temp }}/frostline-c27-native-report.json
+            ${{ runner.temp }}/frostline-c27-*.png
+          if-no-files-found: warn
+          retention-days: 7
