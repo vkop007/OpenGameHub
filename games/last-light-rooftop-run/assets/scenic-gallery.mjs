@@ -1,4 +1,5 @@
 import { COURSES, courseId } from './run-insights.mjs';
+import { AUTHORED_SUN, scenicLook, applyNativeLighting, nativeLightingSnapshot, findNativeControl, NATIVE_CONTROL_LIMITS } from './scenic-lighting-presets.mjs';
 
 // Authored presets read from the game's original viewPresets arrays. This
 // is an interface for the supplied camera positions, not newly fabricated
@@ -48,7 +49,11 @@ export function initializeScenicGallery(query) {
   const views = SCENIC_VIEWS[course];
   let index = Math.round(Math.max(1, Math.min(views.length, Number(query.get('view')) || 1)));
   let hidden = false, started = false, timer = 0, observer = null;
+  let lightingObserver = null, refreshTimer = 0, nativeSnapshot = '', sunSnapshot = '', applyingLook = false;
+  let selectedLook = 'authored';
   const gallery = $('scenic-gallery'), labButton = $('scenic-lighting');
+  const lookButtons = Array.from(document.querySelectorAll('#scenic-looks [data-look]'));
+  const lookStatus = $('scenic-look-status');
   const controls = $('scenic-reveal');
   const developerGui = () => document.querySelector('.lil-gui.root');
   const isLabOpen = () => {
@@ -81,6 +86,51 @@ export function initializeScenicGallery(query) {
     window.__GAME.teleportToView(next);
     index = next;
     syncLabels();
+  }
+  function refreshCurrentView() {
+    // Sun elevation's original native setter only changes its direction
+    // vector; re-applying this exact preview camera refreshes the original
+    // directional shadow focus, without changing camera/mission state.
+    if (started && window.__GAME?.getState?.() === 'menu' &&
+        typeof window.__GAME?.teleportToView === 'function') window.__GAME.teleportToView(index);
+  }
+  function updateLookSelection(value, status) {
+    selectedLook=value;
+    lookButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.look===selectedLook)));
+    lookStatus.textContent=status??({authored:'Authored scene',contrast:'Crisp key light · clearer distance',haze:'Softer key light · atmospheric distance',custom:'Custom native lighting'}[value]??'Custom native lighting');
+  }
+  function captureLightingSnapshots() {
+    const gui=developerGui();
+    nativeSnapshot=nativeLightingSnapshot(gui);
+    sunSnapshot=nativeLightingSnapshot(gui,['sunElevation','sunAzimuth']);
+  }
+  function refreshSunSoon() {
+    window.clearTimeout(refreshTimer);
+    refreshTimer=window.setTimeout(refreshCurrentView,40);
+  }
+  function handleNativeLightingChange(event) {
+    if(applyingLook||!started)return;
+    const gui=developerGui();if(!gui)return;
+    const current=nativeLightingSnapshot(gui),sun=nativeLightingSnapshot(gui,['sunElevation','sunAzimuth']);
+    if(sun!==sunSnapshot)refreshSunSoon();
+    if(current!==nativeSnapshot||event?.target?.closest?.('.controller')?.querySelector('.name')?.textContent.trim()==='postFx')updateLookSelection('custom');
+    nativeSnapshot=current;sunSnapshot=sun;
+  }
+  function selectLook(id) {
+    if(!started||window.__GAME?.getState?.()!=='menu')return;
+    if(id==='authored'){
+      // Original authored values (including L3 density .0023) may sit
+      // between native debug slider steps: reload the exact authored scene
+      // rather than applying an approximate inverse. No timed run here.
+      location.replace(scenicPageUrl(course,index).href);return;
+    }
+    const preset=scenicLook(course,id),gui=developerGui();if(!preset||!gui)return;
+    applyingLook=true;
+    let applied=false;
+    try{applied=applyNativeLighting(gui,preset);captureLightingSnapshots();}
+    finally{applyingLook=false;}
+    if(applied){refreshCurrentView();updateLookSelection(id);}
+    else updateLookSelection('custom','Native controls unavailable; reset original to restore.');
   }
   function toggleLab() {
     if (!developerGui()) return;
@@ -126,6 +176,7 @@ export function initializeScenicGallery(query) {
   $('scenic-hide').addEventListener('click', () => setHidden(true));
   controls.addEventListener('click', () => setHidden(false));
   $('scenic-exit').addEventListener('click', exit);
+  lookButtons.forEach(button=>button.addEventListener('click',()=>selectLook(button.dataset.look)));
   document.addEventListener('keydown', onKey);
   timer = window.setInterval(() => {
     if (started || window.__READY !== true) return;
@@ -144,11 +195,42 @@ export function initializeScenicGallery(query) {
       gui.setAttribute('aria-label', 'Original renderer lighting controls');
       observer = new MutationObserver(syncLab);
       observer.observe(gui, { attributes: true, attributeFilter: ['style','class'] });
+      // Native debug panel used the L1 sun angle label on every course.
+      // Synchronize only those exact authored per-course values (same
+      // underlying sun direction), then refresh the current preview focus.
+      const available=Object.keys(NATIVE_CONTROL_LIMITS).every(key=>findNativeControl(gui,key));
+      if(available){
+        applyingLook=true;
+        try{applyNativeLighting(gui,AUTHORED_SUN[course]);captureLightingSnapshots();refreshCurrentView();}
+        finally{applyingLook=false;}
+        gui.addEventListener('input',handleNativeLightingChange);
+        gui.addEventListener('change',handleNativeLightingChange);
+        // The native slider changes its fill width, but not necessarily an
+        // input event. Observe its actual widget; no render-loop polling.
+        lightingObserver=new MutationObserver(records=>{
+          if(records.some(r=>r.target.classList.contains('fill')))handleNativeLightingChange();
+        });
+        lightingObserver.observe(gui,{attributes:true,subtree:true,attributeFilter:['style']});
+      }
+      for(const node of gui.querySelectorAll('.title')){
+        if(node.textContent.trim()==='Golden Hour Lighting')node.textContent='SCENE LIGHTING';
+        if(node.textContent.trim()==='Post-FX & Debug')node.textContent='IMAGE EFFECTS';
+      }
+      for(const controller of gui.querySelectorAll('.controller')){
+        if(controller.querySelector('.name')?.textContent.includes('Toggle Physics Wireframes'))controller.hidden=true;
+      }
+      lookButtons.forEach(button=>button.disabled=!available);
+      if(!available)lookStatus.textContent='Native look presets unavailable';
+      else updateLookSelection('authored');
+    } else {
+      lookButtons.forEach(button=>button.disabled=true);
+      lookStatus.textContent='Native look presets unavailable';
     }
   }, 150);
   window.addEventListener('pagehide', event => {
     if (event.persisted) return;
-    window.clearInterval(timer); observer?.disconnect();
+    window.clearInterval(timer);window.clearTimeout(refreshTimer);observer?.disconnect();lightingObserver?.disconnect();
+    const gui=developerGui();gui?.removeEventListener('input',handleNativeLightingChange);gui?.removeEventListener('change',handleNativeLightingChange);
     document.removeEventListener('keydown', onKey);
   });
 }

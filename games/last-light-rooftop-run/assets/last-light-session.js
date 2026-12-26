@@ -3,6 +3,7 @@ import {
 } from './run-insights.mjs';
 import { makeResolutionGovernor } from './adaptive-resolution.mjs';
 import { openScenicGallery, initializeScenicGallery } from './scenic-gallery.mjs';
+import { createAtlasPresenter } from './course-atlas.mjs';
 
 /*
  * LAST LIGHT 1.2.0 session tools. Reads public engine state and existing HUD
@@ -21,6 +22,10 @@ function initializeSession() {
   const journal = createRunJournal();
   const fx = $('set-postfx'), autoBox = $('auto-postfx'), fxStatus = $('auto-fx-status');
   const guidance = $('show-route-guide'), routeGuide = $('route-guide');
+  const atlasToggle = $('show-live-atlas');
+  const atlas = createAtlasPresenter({briefSvg:$('course-atlas-svg'),briefMeta:$('course-atlas-meta'),
+    liveSvg:$('live-atlas-svg'),liveCard:$('live-atlas'),liveReadout:$('live-atlas-readout'),
+    checkbox:atlasToggle,hud:$('hud'),stats:$('hud-stats')});
   const segmentList = $('route-segments'), nextGate = $('route-next-name'), deltaLabel = $('route-delta');
   const gateList = $('course-gates');
   let renderedCourse = null, previousHudKey = '', previousStatsKey = '', previousDebriefKey = '';
@@ -254,6 +259,7 @@ function initializeSession() {
     });
     const stats = renderBriefing(course);
     renderRoute(course, cp, state);
+    atlas.update(course, cp, state, () => window.__GAME?.getPlayerPos?.());
     renderDebrief(course, stats, state);
     if (!auto && expectedFx !== fx.checked) {
       expectedFx = fx.checked;
@@ -265,6 +271,7 @@ function initializeSession() {
   // sampling 4Hz avoids per-frame text mutations, readbacks or polling GPU.
   const timer = window.setInterval(sampleGame, 250);
   guidance.addEventListener('change', sampleGame);
+  atlasToggle.addEventListener('change', sampleGame);
   window.addEventListener('pagehide', event => {
     if (event.persisted) { lastFrame = null; governor?.reset(); return; }
     // Auto is session-only. In a standalone context where the original
