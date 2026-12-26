@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.4
+# FROSTLINE — Alpine Rescue · 2.5
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -30,6 +30,7 @@ Successful runs earn time/condition-based scores and Gold, Silver, or Bronze med
 - Analytic ground-contact occlusion subtly grounds the real roadside props, rocks and trees without an extra screen-space rendering pass. The two rear tires leave bounded, projected wet/snow tread marks on the actual rendered surface; fresh snowfall clears them faster in Whiteout. Recovery and mission restart never leave artificial connecting trails.
 - Close-range roadside landmarks include individually credited CC0 photogrammetric rocks/cliffs, utility cabinets, first-aid cargo, and two rigged stranded hikers with real idle/occasional wave animations. Stationary rescue SUVs reuse the existing detailed vehicle model and PBR atlas without duplicate downloads. Authored geometry LODs, shared instances and distance limits preserve the cheaper environment outside the local objective. See `premium-assets/CREDITS.md` and exact provenance records.
 - Distant alpine terrain uses adapted public-domain USGS 3DEP measured geological relief, with natural erosion shapes and ridgelines. The original fictional route, terrain and collision valley are protected within 135 m of the road; measured mountains blend in beyond that distance. Exact local heightfield/source attribution is in `terrain-assets/`. No additional render pass or terrain GPU texture.
+- Surface response adapts to the rescue weather profile: exposed packed-road lanes have localized damp/icy albedo, roughness and normal changes, the ice-sector glaze follows the actual mission hazard, and Whiteout adds powder. Derived real geological macro-normal detail restores measured surface relief omitted by the distant mesh while preserving existing rock/snow PBR texture detail; Low bypasses the extra normal sample. All effects are cosmetic and do not alter friction, road heights or mission rules.
 - No remote runtime asset requests, analytics, accounts or external service dependencies. Engine and wind sound effects are synthesized locally on a user gesture.
 
 ## Develop and test
@@ -47,6 +48,8 @@ npm test
 npm run dev
 npm run build
 ```
+
+To regenerate the optional measured normal residual from the canonical credited R16 terrain, after reconstructing public assets run `node scripts/build-geology-normal.mjs` before building. Its exact output manifest includes source SHA-256 and numerical normal comparison.
 
 Node 22 or later is recommended. The production build appears in source/dist/; to update the contribution, replace the generated root entry, JS/CSS assets and changed runtime asset directories from that build. Retain the manifest, thumbnail, source, tests and license/credit notices. Increment the manifest version for a new immutable game release.
 
