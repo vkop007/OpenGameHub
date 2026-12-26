@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Game } from "@/game/render";
 import { CHARACTERS, HudState } from "@/game/core";
+import { TOUR_COURSES } from "@/game/clubTour";
 import { LEVELS } from "@/game/levels";
 import { initialProgressView, type CourseId, type Medal, type ProgressView } from "@/game/progression";
 import { gameBridge } from "@/game/bridge";
@@ -460,13 +461,13 @@ export default function GameView() {
                   Tumble <span className="text-[var(--coral)]">Club</span>
                 </h1>
                 <p className="mt-1.5 text-[10px] font-extrabold uppercase tracking-[0.24em] text-[var(--navy)]/45">
-                  8 beans · 3 wild worlds
+                  8 beans · 4 wild worlds
                 </p>
               </div>
             </div>
 
             <p className="tc-title-description mt-4 text-[13px] font-semibold leading-snug text-[var(--navy)]/65">
-              Bounce, dive and shove through three bizarre obstacle worlds — island, glacier and volcano. First bean to the arch takes the crown.
+              Bounce, dive and shove through four obstacle worlds — sunny lagoon, glacier, volcano and sunset. First bean to the arch takes the crown.
             </p>
 
             <div className="tc-course-picker mt-4">
@@ -484,7 +485,7 @@ export default function GameView() {
                   )}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="tc-course-grid grid grid-cols-4 gap-1.5">
                 {LEVELS.map((lv, i) => (
                   <button
                     key={lv.id}
@@ -497,9 +498,9 @@ export default function GameView() {
                       i === levelIdx ? "border-[var(--navy)] bg-white shadow-md" : "border-transparent bg-white/55 hover:bg-white/90"
                     }`}
                   >
-                    <span className="flex items-center gap-1">
-                      <span className="h-2 w-2 rounded-full" style={{ background: lv.accent }} />
-                      <span className="font-display text-[12px] font-bold leading-none">{lv.name.split(" ")[0]}</span>
+                    <span className="tc-course-name flex items-center gap-1">
+                      <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: lv.accent }} />
+                      <span className="font-display text-[12px] font-bold leading-none">{lv.id==="frost"?"Frost":lv.name.split(" ")[0]}</span>
                       {progress.courses[lv.id as CourseId].medal!=="none"&&<span className="ml-auto" data-medal={progress.courses[lv.id as CourseId].medal}><MedalCoin medal={progress.courses[lv.id as CourseId].medal} small/></span>}
                     </span>
                     <span className="mt-1 flex gap-0.5">
@@ -546,7 +547,7 @@ export default function GameView() {
             <div className="tc-title-footer mt-4 flex items-center justify-between border-t border-[var(--navy)]/10 pt-3">
               <BeanDots />
               <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--navy)]/55" title={progress.sessionOnly?"Progress lasts for this game session.":"Course medals on this device."}>
-                {medalCount}/3 courses · {progress.sessionOnly?"Session":"Medals"}
+                {medalCount}/{LEVELS.length} courses · {progress.sessionOnly?"Session":"Medals"}
               </span>
             </div>
           </div>
@@ -587,7 +588,7 @@ export default function GameView() {
             <div className="tc-practice-kicker">THREE REAL RANKED RACES</div>
             <h2 className="font-display text-3xl font-bold leading-none">Club Tour</h2>
             <div className="tc-tour-course-strip" aria-label="Courses in order">
-              {LEVELS.map((lv,i)=><span key={lv.id}><b>{i+1}</b> {lv.name.split(" ")[0]}</span>)}
+              {TOUR_COURSES.map((id,i)=><span key={id}><b>{i+1}</b> {LEVELS.find(l=>l.id===id)!.name.split(" ")[0]}</span>)}
             </div>
             <p className="tc-tour-explain">Earn 8 points for first down to 1 for eighth. Aim for 24 across three rounds. Course medals, times and ghosts still count; Tour score isn’t saved when you leave or reload.</p>
             <div className="tc-tour-actions grid grid-cols-[1.5fr_1fr] gap-2">
@@ -861,7 +862,7 @@ export default function GameView() {
                 className={tour.complete?"rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-2 py-2 font-display font-bold text-white":"rounded-xl border-2 border-white bg-white/80 px-2 py-2 font-display font-bold"}>{tour.complete?"Finish Tour":"Abandon tour"}</button>
             </div>
             <div className="tc-tour-rounds" aria-label="Your completed round scores">
-              {LEVELS.map((lv,i)=>{const round=tour.rounds.find(r=>r.course===lv.id);return <div key={lv.id} data-tour-course={lv.id} data-tour-earned={round?.points??""}><span><b>{i+1}.</b> {lv.name.split(" ")[0]}</span><span>{round?ordinal(round.place)+" · "+fmt(round.time):"Yet to race"}</span><strong>{round?round.points+" pt"+(round.points===1?"":"s"):"—"}</strong></div>;})}
+              {TOUR_COURSES.map((id,i)=>{const lv=LEVELS.find(l=>l.id===id)!;const round=tour.rounds.find(r=>r.course===lv.id);return <div key={lv.id} data-tour-course={lv.id} data-tour-earned={round?.points??""}><span><b>{i+1}.</b> {lv.name.split(" ")[0]}</span><span>{round?ordinal(round.place)+" · "+fmt(round.time):"Yet to race"}</span><strong>{round?round.points+" pt"+(round.points===1?"":"s"):"—"}</strong></div>;})}
             </div>
             <p className="tc-tour-explain">Only your round scores count. Leaving discards the Tour score; completed course records still count.</p>
           </section>

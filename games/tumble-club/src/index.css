@@ -476,3 +476,18 @@ canvas {
   .tc-tour-rounds{margin-top:.3rem;gap:.12rem;}
   .tc-tour-rounds>div{font-size:9.5px;padding:.2rem .35rem;}
 }
+
+/* Four courses remain one compact row without forcing the Tour controls
+   off-screen. Full course names and medal descriptions remain accessible. */
+.tc-course-grid > button { min-width:0; padding-inline:.42rem; }
+.tc-course-grid .tc-course-name > span:nth-child(2) { white-space:nowrap; }
+.tc-course-grid .tc-course-name > span:last-child { flex-shrink:0; }
+@media(max-width:420px) {
+  .tc-course-grid { gap:.22rem; }
+  .tc-course-grid > button {padding-inline:.25rem;}
+  .tc-course-grid .tc-course-name {gap:.16rem;}
+  .tc-course-grid .tc-course-name > span:nth-child(2) {font-size:10px;}
+  .tc-course-grid .tc-course-name > span:first-child {width:.35rem;height:.35rem;}
+  .tc-course-grid .tc-course-name > span[data-medal] {margin-left:auto;}
+  .tc-course-grid .tc-course-name > span[data-medal] svg {width:10px;height:10px;}
+}

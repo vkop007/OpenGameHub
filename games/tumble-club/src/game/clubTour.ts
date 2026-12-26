@@ -1,4 +1,7 @@
-import { COURSE_IDS, type CourseId, type FinishInput } from "./progression.ts";
+import { type CourseId, type FinishInput } from "./progression.ts";
+// Tour remains its original three-round event; optional individual courses
+// do not change score, schedule or existing Tour history.
+export const TOUR_COURSES = ["cove","frost","forge"] as const satisfies readonly CourseId[];
 export interface TourRound {
   course:CourseId;
   place:number;
@@ -29,9 +32,9 @@ export class ClubTour {
   private results:TourRound[]=[];
   private pendingRun:number|null=null;
   private lastRun=0;
-  get complete(){return this.results.length===COURSE_IDS.length;}
+  get complete(){return this.results.length===TOUR_COURSES.length;}
   get awaitingNext(){return this.results.length===this.index+1&&!this.complete;}
-  get course(){return COURSE_IDS[this.index];}
+  get course(){return TOUR_COURSES[this.index];}
   /** Arm a new genuine ordinary run, including an explicit retry of an
    * incomplete round. Stale completions from abandoned attempts cannot count. */
   arm(course:string,runId:number){
@@ -51,8 +54,8 @@ export class ClubTour {
   }
   view():TourView{
     const rounds=this.results.map(r=>({...r}));
-    return {round:this.index+1,course:this.course,rounds,points:rounds.reduce((n,r)=>n+r.points,0),maxPoints:8*COURSE_IDS.length,
+    return {round:this.index+1,course:this.course,rounds,points:rounds.reduce((n,r)=>n+r.points,0),maxPoints:8*TOUR_COURSES.length,
       elapsed:rounds.reduce((n,r)=>n+r.time,0),falls:rounds.reduce((n,r)=>n+r.falls,0),zaps:rounds.reduce((n,r)=>n+r.zaps,0),
-      awaitingNext:this.awaitingNext,complete:this.complete,nextCourse:this.awaitingNext?COURSE_IDS[this.index+1]:null};
+      awaitingNext:this.awaitingNext,complete:this.complete,nextCourse:this.awaitingNext?TOUR_COURSES[this.index+1]:null};
   }
 }

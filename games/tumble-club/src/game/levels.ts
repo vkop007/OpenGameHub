@@ -25,7 +25,7 @@ export type SectionType =
 export type LevelStyle = "cove" | "frost" | "forge";
 
 export interface Theme {
-  id: "day" | "frost" | "forge";
+  id: "day" | "frost" | "forge" | "sunset";
   sunElevation: number; // degrees above horizon
   sunAzimuth: number; // degrees, 0 = +z (behind the runners), 90 = +x
   turbidity: number;
@@ -185,6 +185,19 @@ const FORGE: Theme = {
   lightElevation: 34,
 };
 
+// Separate environment ID: a unique sunset sky/IBL cache entry while the
+// original coastal obstacle art and collision geometry remain unchanged.
+const SUNSET:Theme={
+  ...DAY,id:"sunset",sunElevation:12,sunAzimuth:224,turbidity:4.4,
+  rayleigh:2.8,mie:.006,mieG:.82,exposure:.58,
+  sunColor:0xffcc9b,sunIntensity:2.4,lightElevation:38,
+  fillColor:0xffe2d4,fillIntensity:.58,hemiSky:0xffe6d5,
+  hemiGround:0x6b93a9,hemiIntensity:.56,envIntensity:.32,
+  fogColor:0xe7bfaf,fogNear:95,fogFar:340,
+  waterColor:0x36a9b3,waterDeep:0x345477,cloudTint:0xffdfcf,
+  glow:.9,vignette:.2,
+};
+
 export const LEVELS: LevelDef[] = [
   {
     id: "cove",
@@ -218,5 +231,16 @@ export const LEVELS: LevelDef[] = [
     theme: FORGE,
     sections: ["pistons", "firebars", "geysers", "lavahop", "bumpers", "climb"],
     mods: { sweepSpeed: 1.18, hammerSpeed: 1.1, ballInterval: 0.9, greenTime: 0.95, redTime: 1.05, treadSpeed: 1, seesawTilt: 1 },
+  },
+  {
+    id: "sunset",
+    name: "Sunset Sprint",
+    tagline: "Golden lagoon · bounce pads & moving belts",
+    difficulty: 2,
+    accent: "#ed946a",
+    style: "cove",
+    theme: SUNSET,
+    sections: ["sweep", "bounce", "treadmill", "walls", "climb"],
+    mods: { sweepSpeed: 1, hammerSpeed: 1, ballInterval: 1, greenTime: 1, redTime: 1, treadSpeed: 1, seesawTilt: 1 },
   },
 ];
