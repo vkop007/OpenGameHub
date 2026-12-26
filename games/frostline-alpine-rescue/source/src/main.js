@@ -585,6 +585,10 @@ async function init() {
     boot.textContent='LOADING ALPINE LANDSCAPE AND RESCUE ROVER…';
     bridge('LOADING_PROGRESS',{ progress:30 });
     [world,cinema]=await Promise.all([worldPromise,cinematicPromise,vehiclePromise]);
+    const roughnessPacking=world.roughnessPackingStats?.();
+    $game.dataset.roughnessPacked=String(roughnessPacking?.packed||0);
+    $game.dataset.roughnessLogicalMipBytesSaved=String(roughnessPacking?.estimatedMipBytesSaved||0);
+    $game.dataset.roughnessPackMs=String(Math.round(roughnessPacking?.decodePackMs||0));
     cinema.applySurfaceSampling?.();
     if (!world?.route?.length || world?.checkpoints?.length!==6) throw new Error('The mountain route is unavailable.');
     bridge('LOADING_PROGRESS', { progress:75 });

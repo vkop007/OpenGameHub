@@ -1086,8 +1086,8 @@ function buildHeroCliffs(scene,road,surfaceHeight,nature,lod,details){
   return groups;
 }
 
-export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true,siteArt=true}={}) {
-  const [maps,rawPremium,measuredRelief,loadedGeology]=await Promise.all([loadWorldAssets({siteArt}),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null),measuredTerrain?loadGeologyNormal():Promise.resolve(null)]);
+export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true,siteArt=true,roughnessPacking=true}={}) {
+  const [maps,rawPremium,measuredRelief,loadedGeology]=await Promise.all([loadWorldAssets({siteArt,roughnessPacking}),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null),measuredTerrain?loadGeologyNormal():Promise.resolve(null)]);
   // A geological derivative map belongs only to its exact measured height
   // source. Never apply it to the original procedural fallback terrain.
   const geology=measuredRelief?loadedGeology:null;if(!measuredRelief)loadedGeology?.dispose();
@@ -1124,6 +1124,7 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   let graphicsQuality='medium';
   return {
     heightAt: road.heightAt,
+    roughnessPackingStats:()=>maps.roughnessPacking,
     roadDistance: (x, z) => road.nearest(x, z).distance,
     route: road.route,
     checkpoints: road.checkpoints,
@@ -1149,6 +1150,6 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
       snowUpdate.update(dt,vehiclePos);stationLight.update(vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,nightStationLights:stationLight.stats(),rescue:mission.rescue.stats()})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,roughnessPacking:maps.roughnessPacking,nightStationLights:stationLight.stats(),rescue:mission.rescue.stats()})
   };
 }
