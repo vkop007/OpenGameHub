@@ -1,34 +1,52 @@
-# FROSTLINE — Alpine Rescue
+# FROSTLINE — Alpine Rescue · 2.0
 
-An original, self-contained Three.js browser driving game. Carry an emergency supply load through a snowbound alpine road and secure six rescue radio beacons before the storm deadline.
+A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
-## Play
+## Missions
+
+| Mission | Deadline | Transfer hold | Ice sector limit |
+|---|---:|---:|---:|
+| Mountain Rescue | 5:00 | 3 seconds | 50 km/h |
+| Whiteout Response | 3:50 | 5 seconds | 42 km/h |
+
+Both profiles have six sequential objectives: relay contact, crew pickup, supply transfer, avalanche pass, ridge radio relay and delivery at base. The three transfers require a genuinely stationary rover within the loading zone. The Whiteout profile reduces visibility and traction. Excess speed on ice, fast off-road driving, obstacle impacts and route recovery reduce vehicle condition; running out of time or condition ends the mission.
+
+Successful runs earn time/condition-based scores and Gold, Silver, or Bronze medals. Personal records and successful mission counts are tracked separately per profile for the current game session. No sign-in, localStorage access, or persistent browser permissions are required.
+
+## Controls
 
 - **W / Up:** accelerate; **S / Down:** brake or reverse.
-- **A / D / Left / Right:** steer. **Space:** brake.
-- **R:** return to the road (+7 seconds). **C:** chase/hood camera.
-- **P / Esc:** pause. **M:** toggle procedural engine and wind audio.
-- Touch controls are available on compatible touch devices.
+- **A / D / Left / Right:** steer. **Space:** brake and hold at a loading zone.
+- **R:** recover onto the safe route (time and condition penalty). **C:** chase/hood camera.
+- **P / Esc:** pause. **M:** toggle synthesized engine and weather sound effects.
+- Touch driving controls are available on compatible devices. Fullscreen or landscape orientation is more comfortable than a very small embedded frame.
 
-The mission lasts 210 seconds. Checkpoints must be secured in order. Recovering to the road adds a seven-second time penalty and never moves past the active checkpoint.
+## Technology
 
-## Implementation
+- Three.js 0.187.0 and Vite 7 production build, with relative asset URLs for OpenGameHub’s strictly sandboxed iframe.
+- Photographic, locally bundled openly licensed material/lighting assets and detailed PBR rover model adapted for the rescue setting. See asset-directory credit notices and rendering-techniques.md.
+- Original generated alpine course, rescue mission and interface implementation; speed-sensitive terrain handling, fixed 60 Hz integration, ice slip, braking distance and obstacle response.
+- Scalable lighting and graphics quality, physically based material response, atmospheric perspective, camera-following shadows and adaptive resolution. Hardware capability affects visual fidelity and frame rate.
+- No remote runtime asset requests, analytics, accounts or external service dependencies. Engine and wind sound effects are synthesized locally on a user gesture.
 
-- Three.js 0.187.0 with generated mountain terrain, original procedural models, mesh-standard materials, shadows, fog and atmospheric snow.
-- Fixed 60 Hz driving integration, speed-sensitive steering, traction loss on snow, uphill grade resistance, camera damping and wheel animation.
-- Quality controls balance pixel resolution, shadow detail and performance. No external assets, fonts, music, tracking, accounts, or network dependency at runtime.
-- Engine/wind sound effects are synthesized locally on a user gesture.
-- Compatible with OpenGameHub's sandboxed iframe; optional game-status message bridge.
-- The static release contains the Vite production output at its root and the editable development project under `source/`.
+## Develop and test
 
-To develop from the source folder (Node.js 22 or later):
+The deployed root contains the actual static Vite production output. Editable code, dependency lockfile and deterministic mission tests are under source/. Runtime assets have **one canonical copy** in the release’s root asset directories (see the reconstruction commands below), rather than a second committed copy within the source folder.
+
+From a checkout of the game folder:
 
 ```sh
+cd source
+mkdir -p public
+cp -R ../world-assets ../vehicle ../cinematic public/
 npm ci
+npm test
 npm run dev
 npm run build
 ```
 
-The production build is written to `source/dist/`, with relative asset paths. To update the OpenGameHub release, replace only the generated root `index.html` and `assets/` directory with that build, keeping the manifest, thumbnail, source, and license. The OpenGameHub static adapter does not install or execute this source project in production.
+Node 22 or later is recommended. The production build appears in source/dist/; to update the contribution, replace the generated root entry, JS/CSS assets and changed runtime asset directories from that build. Retain the manifest, thumbnail, source, tests and license/credit notices. Increment the manifest version for a new immutable game release.
 
-Visual fidelity is designed for browser hardware, not a claim of studio-produced AAA assets. All game code, design and generated geometry are original; Three.js is MIT licensed.
+The OpenGameHub static adapter copies the tested static production output; it does not install or execute the development project on deployment.
+
+Frostline uses original game design and code alongside credited, legally reusable assets. It aims for cinematic realism within browser GPU constraints, not a claim of studio-produced AAA assets.
