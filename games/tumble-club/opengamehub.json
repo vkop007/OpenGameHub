@@ -1,7 +1,7 @@
 {
   "name": "Tumble Club",
   "description": "Race four colorful 3D obstacle worlds including Sunset Sprint\u2019s bounce pads and moving belts, earn medals, chase a session replay ghost, practice unranked, or take the original three-course Club Tour.",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "react",

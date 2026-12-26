@@ -1,3 +1,4 @@
+import { isNativeControl } from "./keyboardFocus.ts";
 import * as THREE from "three";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
 import {
@@ -880,13 +881,15 @@ export class Game {
   private handleKey(e: KeyboardEvent, down: boolean) {
     const code = e.code;
     if(this.paused && down) return;
+    const ui=isNativeControl(e.target);
+    if(down&&ui)return;
     const tracked = [
       "KeyW", "KeyA", "KeyS", "KeyD",
       "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
       "Space", "ShiftLeft", "ShiftRight", "KeyK", "Enter",
     ];
     if (!tracked.includes(code)) return;
-    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) e.preventDefault();
+    if (!ui && ["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(code)) e.preventDefault();
     if (down) {
       if (e.repeat) return;
       this.keys.add(code);

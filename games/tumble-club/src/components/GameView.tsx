@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Game } from "@/game/render";
+import { isNativeControl } from "@/game/keyboardFocus";
 import { createBootSession, scheduleBootPaint, type BootView } from "@/game/bootLifecycle";
 import { BootPanel } from "@/components/BootPanel";
 import { CHARACTERS, HudState } from "@/game/core";
@@ -304,13 +305,13 @@ export default function GameView() {
         if(e.code==="Escape"){e.preventDefault();setPracticeMenu(false);setTourMenu(false);}
         return; // Native focused modal actions retain Enter.
       }
-      if ((e.code === "Escape" || e.code === "KeyP") && (hud.phase === "countdown" || hud.phase === "racing")&&!hud.practice?.complete) {
+      if ((e.code === "Escape" || (e.code === "KeyP"&&!isNativeControl(e.target))) && (hud.phase === "countdown" || hud.phase === "racing")&&!hud.practice?.complete) {
         e.preventDefault();
         togglePause();
       }
       if (e.code !== "Enter") return;
       if(hud.tour&&hud.phase==="finished"){
-        if((e.target as HTMLElement|null)?.closest?.("button,select,input,a,[contenteditable=true]"))return;
+        if(isNativeControl(e.target))return;
         e.preventDefault();
         if(hud.tour.awaitingNext)continueTour();
         else if(!hud.tour.complete)restart();
@@ -319,14 +320,13 @@ export default function GameView() {
       if(hud.practice?.complete){
         // Focused result buttons retain native Enter; a shortcut from
         // the game canvas/background retries the same training sector.
-        if((e.target as HTMLElement|null)?.closest?.("button,select,input,a,[contenteditable=true]"))return;
+        if(isNativeControl(e.target))return;
         e.preventDefault();restart();return;
       }
       if (hud.phase === "title" || hud.phase === "finished") {
-        // Preserve ordinary Enter-to-race shortcut, except the explicit
-        // focused Practice button must activate its native menu rather
-        // than unexpectedly starting a ranked race.
-        if(hud.phase==="title"&&(e.target as HTMLElement|null)?.closest?.(".tc-practice-open,.tc-tour-open"))return;
+        // Focused native controls keep their ordinary Enter action;
+        // only canvas/background Enter remains the race shortcut.
+        if(isNativeControl(e.target))return;
         e.preventDefault();
         play();
       }
