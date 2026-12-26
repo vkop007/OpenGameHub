@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T04:16:24.299Z",
+  "generatedAt": "2026-12-26T04:21:25.924Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
@@ -124,8 +124,8 @@
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/tumble-club.png",
-      "playUrl": "/_games/tumble-club/1.0.0/index.html",
-      "version": "1.0.0",
+      "playUrl": "/_games/tumble-club/1.1.0/index.html",
+      "version": "1.1.0",
       "status": "published",
       "controls": [
         "WASD / Arrow Keys to Move",
@@ -135,7 +135,7 @@
         "Enter to Start or Restart"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 2294309
+      "bundleSizeBytes": 2530126
     }
   ],
   "failedGames": []

@@ -17,6 +17,9 @@ import { createBean, BeanVisual } from "./characters";
 import { RaceSim, Racer } from "./sim";
 import { LEVELS, LevelDef, Theme } from "./levels";
 import { sfx } from "./audio";
+import { batchCourse, batchStaticMeshes, type StaticBatches } from "./batching";
+import { AdaptiveResolution } from "./quality";
+import { ImpactParticles } from "./impact";
 
 const FIXED = 1 / 60;
 
@@ -282,25 +285,31 @@ export class Game {
   private forgeGlow: THREE.PointLight;
   private beanLight: THREE.PointLight;
   private pmrem: THREE.PMREMGenerator;
-  private envCache = new Map<string, THREE.Texture>();
+  private envCache = new Map<string, THREE.WebGLRenderTarget>();
+  private courseBatches: StaticBatches | null = null;
+  private sceneryBatches: StaticBatches | null = null;
   private effectMeshes: THREE.Mesh[] = [];
+  private impactFX = new ImpactParticles();
   private disposed = false;
   private onKeyDown: (e: KeyboardEvent) => void;
   private onKeyUp: (e: KeyboardEvent) => void;
   private onResize: () => void;
+  private onBlur: () => void;
+  private onVisibility: () => void;
   private snapCamera = true;
   private pixelRatio = 1;
-  private perf = { ema: 16, frames: 0, adapted: 0 };
+  private quality = new AdaptiveResolution();
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
     this.canvas = canvas;
     this.cb = cb;
     this.levelIndex = levelIndex;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-    this.pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.pixelRatio = this.quality.pixelRatio(canvas.clientWidth || window.innerWidth, canvas.clientHeight || window.innerHeight, window.devicePixelRatio || 1);
     this.renderer.setPixelRatio(this.pixelRatio);
     this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // r187 removed PCFSoftShadowMap; PCF is the supported soft filter.
+    this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
@@ -413,6 +422,7 @@ export class Game {
     this.buildClouds();
 
     this.sim = new RaceSim(LEVELS[levelIndex]);
+    this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
     this.applyTheme(this.sim.level.theme);
     this.buildScenery();
@@ -438,12 +448,22 @@ export class Game {
       this.effectMeshes.push(m);
     }
 
+    this.scene.add(this.impactFX.points);
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
-    this.onResize = () => this.resize();
+    this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); };
+    this.onBlur = () => this.resetInput();
+    this.onVisibility = () => {
+      this.resetInput();
+      this.last = performance.now();
+      this.acc = 0;
+      this.quality.resetTiming();
+    };
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("resize", this.onResize);
+    window.addEventListener("blur", this.onBlur);
+    document.addEventListener("visibilitychange", this.onVisibility);
     this.resize();
     this.last = performance.now();
     this.loop(this.last);
@@ -487,12 +507,12 @@ export class Game {
         lamp.position.copy(this.sunVector(t.lightElevation, t.sunAzimuth)).multiplyScalar(30);
         envScene.add(lamp);
       }
-      env = this.pmrem.fromScene(envScene, 0.02, 0.1, 100).texture;
+      env = this.pmrem.fromScene(envScene, 0.02, 0.1, 100);
       this.envCache.set(t.id, env);
       es.geometry.dispose();
       (es.material as THREE.Material).dispose();
     }
-    this.scene.environment = env;
+    this.scene.environment = env.texture;
     this.scene.environmentIntensity = t.envIntensity;
 
     const lightDir = this.sunVector(t.lightElevation, t.sunAzimuth);
@@ -504,6 +524,7 @@ export class Game {
     this.hemi.intensity = t.hemiIntensity;
     this.fill.color.setHex(t.fillColor);
     this.fill.intensity = t.fillIntensity;
+    this.beanLight.intensity = t.id === "forge" ? 13 : 9;
 
     (this.scene.fog as THREE.Fog).color.setHex(t.fogColor);
     (this.scene.fog as THREE.Fog).near = t.fogNear;
@@ -562,6 +583,8 @@ export class Game {
 
   private buildScenery() {
     // rebuild scenery to suit the current world + course length
+    this.sceneryBatches?.dispose();
+    this.sceneryBatches = null;
     while (this.scenery.children.length) {
       const c = this.scenery.children.pop()!;
       c.traverse((o) => {
@@ -656,6 +679,7 @@ export class Game {
       }
     }
     this.buildParticles(style);
+    this.sceneryBatches = batchStaticMeshes(this.scenery, new Set(this.floaters.map(f => f.m)), 28);
   }
 
   private buildParticles(style: "cove" | "frost" | "forge") {
@@ -702,15 +726,20 @@ export class Game {
   setLevel(index: number) {
     const i = clamp(index, 0, LEVELS.length - 1);
     const old = this.sim.course.group;
+    this.courseBatches?.dispose();
     this.scene.remove(old);
     this.sim.balls.forEach((b) => this.scene.remove(b.mesh));
     this.levelIndex = i;
     this.sim = new RaceSim(LEVELS[i]);
+    this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
     this.applyTheme(LEVELS[i].theme);
     this.buildScenery();
     this.mode = "title";
+    this.impactFX.reset();
     this.snapCamera = true;
+    this.resetInput();
+    this.quality.resetTiming();
     this.pushHud();
   }
 
@@ -763,6 +792,12 @@ export class Game {
     }
   }
 
+  private resetInput() {
+    this.keys.clear();
+    this.input.x = this.input.z = 0;
+    this.input.jump = this.input.jumpPressed = this.input.dive = this.input.kick = false;
+  }
+
   private readInput() {
     const k = this.keys;
     let x = 0;
@@ -783,9 +818,11 @@ export class Game {
     sfx.unlock();
     sfx.countdown(3);
     this.sim.reset();
+    this.impactFX.reset();
     this.mode = "playing";
     this.snapCamera = true;
     this.acc = 0;
+    this.quality.resetTiming();
     this.pushHud();
   }
 
@@ -833,22 +870,28 @@ export class Game {
 
   /* ---------------------------------------------------------------- */
 
-  private adaptQuality(dtMs: number) {
-    const p = this.perf;
-    p.ema += (dtMs - p.ema) * 0.05;
-    p.frames++;
-    if (p.frames > 90 && p.frames % 60 === 0 && p.ema > 27 && this.pixelRatio > 0.7 && p.adapted < 3) {
-      p.adapted++;
-      this.pixelRatio = Math.max(0.7, this.pixelRatio - 0.25);
-      this.renderer.setPixelRatio(this.pixelRatio);
-      if (p.adapted >= 2 && this.sun.shadow.mapSize.x > 1024) {
-        this.sun.shadow.mapSize.set(1024, 1024);
-        this.sun.shadow.map?.dispose();
-        this.sun.shadow.map = null;
-      }
-      this.resize();
-      p.ema = 16;
+  private applyQuality() {
+    const nextRatio = this.quality.pixelRatio(
+      this.canvas.clientWidth || window.innerWidth,
+      this.canvas.clientHeight || window.innerHeight,
+      window.devicePixelRatio || 1
+    );
+    if (Math.abs(this.pixelRatio - nextRatio) > 0.015) {
+      this.pixelRatio = nextRatio;
+      this.renderer.setPixelRatio(nextRatio);
     }
+    const size = this.quality.shadowSize;
+    if (this.sun.shadow.mapSize.x !== size) {
+      this.sun.shadow.mapSize.set(size, size);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+      this.sun.shadow.needsUpdate = true;
+    }
+    this.resize();
+  }
+
+  private adaptQuality(dtMs: number) {
+    if (this.quality.sample(dtMs, !document.hidden && this.mode === "playing")) this.applyQuality();
   }
 
   private loop = (now: number) => {
@@ -931,6 +974,7 @@ export class Game {
       mat.color.setHex(color);
     }
     for (; idx < this.effectMeshes.length; idx++) this.effectMeshes[idx].visible = false;
+    this.impactFX.update(dt, this.sim.effects, this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * .5))));
 
     // animated ocean: two normal layers drifting in different directions
     const n1 = this.waterMat.normalMap!;
@@ -1015,8 +1059,14 @@ export class Game {
     const ramp = course.ramp;
     const underChute = !!ramp && p.z < ramp.lowCamHi && p.z > ramp.lowCamLo;
     const climbing = !!course.climb && p.z < course.climb.oz - 176;
-    const dist = underChute ? 8.2 : climbing ? 12.4 : 11.2;
-    const height = underChute ? 3.9 : climbing ? 7.4 : 6.3;
+    // Follow low and closer through the opening arch. The old camera
+    // followed far above it, placing its giant crossbeam between the player
+    // and the course just as the race started.
+    const enteringCourse = !underChute && !climbing
+      ? THREE.MathUtils.smoothstep(p.z, -10, -2) * (1 - THREE.MathUtils.smoothstep(p.z, 3, 7))
+      : 0;
+    const dist = THREE.MathUtils.lerp(underChute ? 8.2 : climbing ? 12.4 : 11.2, 5.6, enteringCourse);
+    const height = THREE.MathUtils.lerp(underChute ? 3.9 : climbing ? 7.4 : 6.3, 3.15, enteringCourse);
     const desired = new THREE.Vector3(p.x * 0.62, this.focusY + height, p.z + dist);
     for (const w of course.walls) {
       if (Math.abs(desired.x - w.x) < w.w / 2 + 0.8 && Math.abs(desired.z - w.z) < w.d / 2 + 0.8) {
@@ -1049,11 +1099,19 @@ export class Game {
     window.removeEventListener("keydown", this.onKeyDown);
     window.removeEventListener("keyup", this.onKeyUp);
     window.removeEventListener("resize", this.onResize);
+    window.removeEventListener("blur", this.onBlur);
+    document.removeEventListener("visibilitychange", this.onVisibility);
+    this.courseBatches?.dispose();
+    this.sceneryBatches?.dispose();
+    this.impactFX.dispose();
     this.beans.forEach((b) => b.dispose());
     if (this.particles) {
       this.particles.geometry.dispose();
       (this.particles.material as THREE.Material).dispose();
     }
+    this.scene.environment = null;
+    this.envCache.forEach(target => target.dispose());
+    this.envCache.clear();
     this.pmrem.dispose();
     this.renderer.dispose();
   }

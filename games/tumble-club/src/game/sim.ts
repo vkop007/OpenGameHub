@@ -1694,6 +1694,7 @@ export class RaceSim {
       grounded: r.grounded,
       tumbleTimer: r.tumbleTimer,
       diveTimer: r.state === "dive" ? r.stateTimer : 0,
+      kickTimer: r.kickTimer,
       animPhase: r.animPhase,
       squash: r.squash,
       cheerTime: r.cheerTime,

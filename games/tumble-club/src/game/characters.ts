@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CharacterDef, clamp, damp, sphereGeo, toyMat, TAU } from "./core";
+import { CharacterDef, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
 
 export interface BeanAnimState {
   state: string;
@@ -8,6 +8,7 @@ export interface BeanAnimState {
   grounded: boolean;
   tumbleTimer: number;
   diveTimer: number;
+  kickTimer: number;
   animPhase: number;
   squash: number;
   cheerTime: number;
@@ -156,11 +157,13 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   const eyes = addEyes(squash, inkMat);
 
   // Brows give each bean a little personality.
+  const brows: THREE.Mesh[] = [];
   for (const sx of [-1, 1]) {
     const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.035, 0.04), inkMat);
     brow.position.set(sx * 0.19, 1.32, 0.42);
     brow.rotation.z = sx * -0.12;
     squash.add(brow);
+    brows.push(brow);
   }
 
   const mouth = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.024, 6, 14, Math.PI), inkMat);
@@ -234,87 +237,113 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
 
   let blinkTimer = 1 + Math.random() * 3;
   let blink = 0;
-  let cheerSeed = Math.random() * 10;
+  const cheerSeed = Math.random() * 10;
+  let previousState = "idle";
 
   const update = (dt: number, s: BeanAnimState, time: number) => {
     const speed = Math.abs(s.speed);
     const run = clamp(speed / 8, 0, 1.2);
     const phase = s.animPhase;
 
-    // squash & stretch spring
-    const targetSquash = s.squash;
-    squash.scale.x = damp(squash.scale.x, 1 - targetSquash * 0.45, 18, dt);
-    squash.scale.z = squash.scale.x;
-    squash.scale.y = damp(squash.scale.y, 1 + targetSquash * 0.55, 18, dt);
+    // Positive squash means a landing/hit, negative means lift-off. The
+    // previous sign convention stretched the bean upward on impacts. Preserve
+    // body volume through the deformation, and blend idle breathing into the
+    // target rather than accumulating a frame-rate-dependent offset.
+    const breathe = s.grounded && run < 0.08 && s.state === "idle"
+      ? Math.sin(time * 2.2 + cheerSeed) * 0.018
+      : 0;
+    const targetScaleY = clamp(1 - s.squash * 0.64 + breathe, 0.72, 1.28);
+    squash.scale.y = damp(squash.scale.y, targetScaleY, 24, dt);
+    squash.scale.x = squash.scale.z = 1 / Math.sqrt(Math.max(0.72, squash.scale.y));
 
-    // reset pose
-    tilt.rotation.set(0, 0, 0);
-    tilt.position.set(0, 0, 0);
-    squash.position.y = 0;
-    let armLx = 0;
-    let armRx = 0;
-    let armLz = 0.22;
-    let armRz = -0.22;
-    let legLx = 0;
-    let legRx = 0;
+    let bodyX = 0, bodyZ = 0, bodyLift = 0, bounceLift = 0;
+    let armLx = 0, armRx = 0;
+    // Negative Z angle splays the left hand outward; the opposite sign on
+    // the right keeps raised arms from crossing through the character.
+    let armLz = -0.22, armRz = 0.22;
+    let legLx = 0, legRx = 0;
+    const kick = clamp(s.kickTimer / 0.28, 0, 1);
 
     if (s.state === "tumble") {
       const p = clamp(1 - s.tumbleTimer / 1.05, 0, 1);
-      tilt.rotation.x = p * TAU * 1.15;
-      tilt.rotation.z = Math.sin(p * Math.PI) * 0.5;
-      tilt.position.y = Math.sin(p * Math.PI) * 0.55;
-      armLz = 1.5;
-      armRz = -1.5;
+      bodyX = p * TAU * 1.15;
+      bodyZ = Math.sin(p * Math.PI) * 0.5;
+      bodyLift = Math.sin(p * Math.PI) * 0.68;
+      armLz = -1.5;
+      armRz = 1.5;
       armLx = -1.2;
       armRx = -1.2;
       legLx = 0.8;
       legRx = -0.8;
     } else if (s.state === "dive") {
-      tilt.rotation.x = 1.15;
-      tilt.position.y = 0.32;
+      bodyX = 1.15;
+      bodyLift = 0.42;
       armLx = -2.5;
       armRx = -2.5;
-      armLz = 0.5;
-      armRz = -0.5;
+      armLz = -0.5;
+      armRz = 0.5;
       legLx = -0.5;
       legRx = -0.5;
     } else if (s.state === "zapped") {
-      tilt.rotation.z = Math.sin(time * 40) * 0.25;
-      armLz = 2.4;
-      armRz = -2.4;
+      bodyZ = Math.sin(time * 40) * 0.25;
+      armLz = -2.4;
+      armRz = 2.4;
     } else if (s.state === "cheer") {
       const bounce = Math.abs(Math.sin(time * 6 + cheerSeed));
-      squash.position.y = bounce * 0.28;
-      armLz = 2.5 + Math.sin(time * 9 + cheerSeed) * 0.25;
-      armRz = -2.5 - Math.sin(time * 9 + cheerSeed) * 0.25;
+      bounceLift = bounce * 0.28;
+      armLz = -2.5 - Math.sin(time * 9 + cheerSeed) * 0.25;
+      armRz = 2.5 + Math.sin(time * 9 + cheerSeed) * 0.25;
       legLx = Math.sin(time * 6) * 0.3;
       legRx = -Math.sin(time * 6) * 0.3;
-      tilt.rotation.z = Math.sin(time * 3 + cheerSeed) * 0.08;
+      bodyZ = Math.sin(time * 3 + cheerSeed) * 0.08;
     } else if (!s.grounded && s.state !== "wait") {
-      armLz = 2.2;
-      armRz = -2.2;
-      legLx = -0.45;
-      legRx = 0.3;
-      tilt.rotation.x = clamp(-s.vy * 0.02, -0.18, 0.22);
+      armLz = -2.2;
+      armRz = 2.2;
+      // Tuck knees while rising, prepare feet to receive the landing while falling.
+      const rise = clamp(s.vy / 8, -1, 1);
+      legLx = -0.45 - Math.max(0, rise) * 0.30;
+      legRx = 0.3 - Math.max(0, rise) * 0.48;
+      bodyX = clamp(-s.vy * 0.02, -0.18, 0.22);
     } else if (run > 0.08) {
       const sw = Math.sin(phase) * 0.95 * run;
       legLx = sw;
       legRx = -sw;
       armLx = -sw * 0.85;
       armRx = sw * 0.85;
-      armLz = 0.32;
-      armRz = -0.32;
-      squash.position.y = Math.abs(Math.sin(phase)) * 0.07 * run;
-      tilt.rotation.x = 0.1 * run;
-      tilt.rotation.z = Math.sin(phase) * 0.05 * run;
+      armLz = -0.32;
+      armRz = 0.32;
+      bounceLift = Math.abs(Math.sin(phase)) * 0.07 * run;
+      bodyX = 0.12 * run;
+      bodyZ = Math.sin(phase) * 0.07 * run;
     } else {
-      const breathe = Math.sin(time * 2.2 + cheerSeed) * 0.02;
-      squash.scale.y += breathe;
-      armLz = 0.28 + Math.sin(time * 2 + cheerSeed) * 0.05;
-      armRz = -0.28 - Math.sin(time * 2 + cheerSeed) * 0.05;
+      armLz = -0.28 - Math.sin(time * 2 + cheerSeed) * 0.05;
+      armRz = 0.28 + Math.sin(time * 2 + cheerSeed) * 0.05;
     }
 
-    const k = 1 - Math.exp(-16 * dt);
+    // The actual K action has a visible anticipatory lift / follow-through,
+    // rather than teleporting forward with no readable body response.
+    if (kick > 0 && s.state !== "tumble" && s.state !== "dive" && s.state !== "zapped") {
+      const arc = Math.sin((1 - kick) * Math.PI);
+      legRx = -1.55 * arc;
+      legLx = 0.40 * arc;
+      armLx = -0.85 * arc;
+      armRx = 0.8 * arc;
+      armLz = -0.6 - arc * 0.42;
+      armRz = 0.6 + arc * 0.42;
+      bodyX -= arc * 0.24;
+      bodyZ += arc * 0.13;
+    }
+
+    // A tumble rotates continuously; normalize only when leaving it so the
+    // recovering character never unwinds backwards by a full revolution.
+    if (previousState === "tumble" && s.state !== "tumble") tilt.rotation.x = shortAngle(tilt.rotation.x);
+    tilt.rotation.x = damp(tilt.rotation.x, bodyX, s.state === "tumble" ? 28 : 16, dt);
+    tilt.rotation.z = damp(tilt.rotation.z, bodyZ, 18, dt);
+    tilt.position.y = damp(tilt.position.y, bodyLift, 18, dt);
+    squash.position.y = damp(squash.position.y, bounceLift, 22, dt);
+    previousState = s.state;
+
+    const k = 1 - Math.exp(-19 * dt);
     arms[0].rotation.x += (armLx - arms[0].rotation.x) * k;
     arms[1].rotation.x += (armRx - arms[1].rotation.x) * k;
     arms[0].rotation.z += (armLz - arms[0].rotation.z) * k;
@@ -329,14 +358,20 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
       blinkTimer = 1.6 + Math.random() * 3.4;
     }
     if (blink > 0) blink -= dt;
-    const eyeScale = blink > 0 ? 0.12 : 1;
+    const wince = s.state === "zapped" || s.state === "tumble";
+    const eyeScale = blink > 0 ? 0.12 : wince ? 0.42 : 1;
     for (const e of eyes) e.scale.y = damp(e.scale.y, eyeScale, 30, dt);
 
     // propeller spin
     for (const sp of hat.spinners) sp.rotation.y += dt * (6 + run * 14);
 
-    // mouth: smile bigger when cheering
-    mouth.scale.setScalar(s.state === "cheer" ? 1.25 : 1);
+    for (let i = 0; i < brows.length; i++) {
+      const sign = i === 0 ? -1 : 1;
+      brows[i].rotation.z = damp(brows[i].rotation.z, wince ? sign * 0.42 : sign * -0.12, 16, dt);
+      brows[i].position.y = damp(brows[i].position.y, s.state === "cheer" ? 1.36 : 1.32, 14, dt);
+    }
+    mouth.scale.x = damp(mouth.scale.x, s.state === "cheer" ? 1.30 : wince ? 0.55 : 1, 20, dt);
+    mouth.scale.y = damp(mouth.scale.y, wince ? 0.42 : s.state === "cheer" ? 1.16 : 1, 20, dt);
   };
 
   return {

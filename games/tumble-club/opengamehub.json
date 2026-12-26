@@ -1,7 +1,7 @@
 {
   "name": "Tumble Club",
   "description": "Bounce, dive and shove through three colorful 3D obstacle worlds to reach the finish arch first.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "react",
@@ -9,7 +9,13 @@
   "entry": "index.html",
   "category": "action",
   "thumbnail": "thumbnail.png",
-  "tags": ["3d", "arcade", "obstacle-course", "racing", "threejs"],
+  "tags": [
+    "3d",
+    "arcade",
+    "obstacle-course",
+    "racing",
+    "threejs"
+  ],
   "controls": [
     "WASD / Arrow Keys to Move",
     "Space to Jump",
