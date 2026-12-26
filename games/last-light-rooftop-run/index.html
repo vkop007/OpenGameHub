@@ -4,26 +4,26 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>LAST LIGHT — Rooftop Run</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap"
-      rel="stylesheet"
-    />
-    <script type="module" crossorigin src="./assets/index-BQozMYvA.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DK4tqX2F.css">
+    <meta name="theme-color" content="#141016">
+    <meta name="description" content="LAST LIGHT is a rooftop parkour time trial through three increasingly demanding city courses.">
+    <link rel="preload" href="./assets/fonts/inter-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="./assets/fonts/jetbrains-mono-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="./assets/index-DK4tqX2F.css">
+    <link rel="stylesheet" href="./assets/last-light-shell.css">
+    <script type="module" src="./assets/last-light-shell.js"></script>
+    <script id="last-light-engine" type="module" crossorigin src="./assets/index-BQozMYvA.js"></script>
   </head>
   <body>
     <div id="app">
-      <canvas id="game-canvas"></canvas>
+      <canvas id="game-canvas" tabindex="0" aria-label="Rooftop parkour game. Keyboard and mouse or standard gamepad controls."></canvas>
 
       <!-- File Protocol Guard -->
       <div id="file-protocol-guard" class="overlay hidden">
         <div class="guard-content">
-          <h1>Local Server Required</h1>
-          <p>Assets cannot load from <code>file://</code>. Run:</p>
-          <pre>npm run dev</pre>
-          <p>Then open the <code>http://localhost:5173</code> URL.</p>
+          <h1>Local server required</h1>
+          <p>Run a local static HTTP server from this game folder, then open its address in a WebGL 2 browser.</p>
+          <pre>python -m http.server 8000</pre>
+          <p>Open <code>http://localhost:8000</code>.</p>
         </div>
       </div>
 
@@ -36,17 +36,18 @@
           <div class="loading-bar-track">
             <div id="loading-bar-fill" class="loading-bar-fill"></div>
           </div>
-          <div id="loading-status" class="loading-status">Initializing engine...</div>
+          <div id="loading-status" class="loading-status" role="status" aria-live="polite">Initializing engine...</div>
+          <div id="loading-retry" class="loading-retry hidden"><p>Loading is taking longer than expected. You can retry without changing your browser settings.</p><button type="button" class="btn-ghost" data-reload-game>RETRY GAME</button></div>
         </div>
       </div>
 
       <!-- Main Menu -->
-      <div id="main-menu" class="overlay menu-overlay hidden">
+      <div id="main-menu" class="overlay menu-overlay hidden" role="region" aria-labelledby="main-title">
         <div class="menu-scrim"></div>
         <div class="menu-layout">
           <div class="menu-hero">
-            <div class="brand-kicker">FIRST-PERSON PARKOUR TIME TRIAL</div>
-            <h1 class="brand-title">LAST LIGHT</h1>
+            <div class="menu-eyebrow"><span class="brand-kicker">FIRST-PERSON PARKOUR</span><span class="menu-label">TIME TRIAL</span></div>
+            <h1 id="main-title" class="brand-title">LAST LIGHT</h1>
             <div class="brand-subtitle">ROOFTOP RUN</div>
             <p class="menu-tagline">Reach the spire beacon before the last light disappears.</p>
             <div id="menu-pb-line" class="menu-pb hidden">
@@ -54,18 +55,19 @@
             </div>
           </div>
 
-          <div class="level-selector" role="tablist" aria-label="Select Course">
-            <button id="btn-level-1" class="level-tab active" data-level="1">
+          <div class="course-heading"><span>SELECT COURSE</span><span>03 ROUTES</span></div>
+          <div class="level-selector" role="group" aria-label="Select course">
+            <button id="btn-level-1" class="level-tab active" data-level="1" aria-pressed="true" type="button">
               <span class="level-code">01</span>
               <span class="level-name">GOLDEN HOUR</span>
               <span class="level-diff">STANDARD</span>
             </button>
-            <button id="btn-level-2" class="level-tab" data-level="2">
+            <button id="btn-level-2" class="level-tab" data-level="2" aria-pressed="false" type="button">
               <span class="level-code">02</span>
               <span class="level-name">DUSK GAUNTLET</span>
               <span class="level-diff hard">HARD</span>
             </button>
-            <button id="btn-level-3" class="level-tab" data-level="3">
+            <button id="btn-level-3" class="level-tab" data-level="3" aria-pressed="false" type="button">
               <span class="level-code">03</span>
               <span class="level-name">NEON ZENITH</span>
               <span class="level-diff extreme">EXTREME</span>
@@ -73,11 +75,13 @@
           </div>
 
           <div class="menu-actions">
-            <button id="btn-start-run" class="btn-primary">START RUN</button>
-            <button id="btn-open-settings" class="btn-ghost">CONTROLS &amp; SETTINGS</button>
+            <button id="btn-start-run" class="btn-primary" type="button">START RUN <span aria-hidden="true">›</span></button>
+            <button id="btn-open-settings" class="btn-ghost" type="button">CONTROLS &amp; SETTINGS</button>
           </div>
 
-          <div class="menu-controls-strip">
+          <p class="input-note" id="input-note">Keyboard &amp; mouse <span>·</span> Standard-mapped controller</p>
+          <p class="touch-note">Touch-only play is not supported. Connect a keyboard and mouse or a compatible controller.</p>
+          <div class="menu-controls-strip" aria-label="Basic controls">
             <span><strong>WASD</strong> Move</span>
             <span><strong>SHIFT</strong> Sprint</span>
             <span><strong>SPACE</strong> Jump / Vault / Wall-Kick</span>
@@ -117,7 +121,7 @@
         <!-- Parkour Action Cue & Prompt -->
         <div class="hud-bottom">
           <div id="hud-action-cue" class="hud-action-cue hidden">VAULT</div>
-          <div id="hud-click-resume" class="hud-click-resume hidden">Click to lock mouse &amp; run</div>
+          <div id="hud-click-resume" class="hud-click-resume hidden">Click the game view to capture mouse · Esc to pause</div>
           <div id="hud-zone-name" class="hud-zone-name">ZONE 1 — LAUNCHPAD</div>
         </div>
 
@@ -127,11 +131,11 @@
       </div>
 
       <!-- Pause Menu -->
-      <div id="pause-menu" class="overlay modal-overlay hidden">
+      <div id="pause-menu" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pause-title">
         <div class="modal-scrim"></div>
         <div class="modal-content">
           <div class="modal-kicker">PAUSED</div>
-          <h2 class="modal-title">LAST LIGHT</h2>
+          <h2 id="pause-title" class="modal-title">LAST LIGHT</h2>
           <div class="modal-buttons">
             <button id="btn-resume" class="btn-primary">RESUME</button>
             <button id="btn-restart-pause" class="btn-ghost">RESTART RUN</button>
@@ -142,11 +146,11 @@
       </div>
 
       <!-- Settings Panel -->
-      <div id="settings-menu" class="overlay modal-overlay hidden">
+      <div id="settings-menu" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <div class="modal-scrim"></div>
         <div class="modal-content settings-content">
           <div class="modal-kicker">PREFERENCES</div>
-          <h2 class="modal-title">CONTROLS &amp; SETTINGS</h2>
+          <h2 id="settings-title" class="modal-title">CONTROLS &amp; SETTINGS</h2>
 
           <div class="settings-grid">
             <label class="setting-row">
@@ -176,10 +180,12 @@
             </label>
             <label class="setting-row toggle-row">
               <span>Post-Processing (Bloom &amp; SMAA)</span>
-              <input id="set-postfx" type="checkbox" checked />
+              <input id="set-postfx" type="checkbox" checked aria-describedby="postfx-hint" />
             </label>
           </div>
 
+          <p id="postfx-hint" class="setting-hint">Turning off Bloom &amp; SMAA reduces rendering work on slower devices. Physics and course timing are unchanged.</p>
+          <p id="session-note" class="setting-hint hidden">In the embedded player, preferences and best times are available for this session only when browser storage is restricted.</p>
           <div class="controls-reference">
             <div class="controls-ref-title">PARKOUR CONTROLS</div>
             <div class="controls-ref-grid">
@@ -188,8 +194,9 @@
               <div><strong>S / C</strong><span>Slide / Slide-Jump / 360° Landing Roll</span></div>
               <div><strong>Q</strong><span>180° Quick-Turn</span></div>
               <div><strong>R</strong><span>Instant Restart</span></div>
-              <div><strong>P / F3 / G / `</strong><span>Post-FX / Stats / Colliders / Debug</span></div>
+              <div><strong>Esc / P / F3</strong><span>Pause / Post-FX / Stats</span></div>
             </div>
+            <p class="setting-hint">Standard gamepad: left/right sticks move/look; first face button jumps, second slides; left trigger or left-stick press sprints; Start pauses.</p>
           </div>
 
           <div class="modal-buttons inline-buttons">
@@ -199,11 +206,11 @@
       </div>
 
       <!-- Finish Screen -->
-      <div id="finish-screen" class="overlay modal-overlay hidden">
+      <div id="finish-screen" class="overlay modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="finish-title">
         <div class="modal-scrim finish-scrim"></div>
         <div class="modal-content finish-content">
           <div class="modal-kicker">BEACON REACHED</div>
-          <h2 class="finish-heading">RUN COMPLETE</h2>
+          <h2 id="finish-title" class="finish-heading">RUN COMPLETE</h2>
           <div id="finish-new-pb" class="finish-pb-badge hidden">NEW PERSONAL BEST</div>
           <div id="finish-final-time" class="finish-time">00:00.00</div>
           <div class="finish-meta">
@@ -217,7 +224,15 @@
           </div>
         </div>
       </div>
+      <div id="runtime-help" class="overlay modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="runtime-help-title">
+        <div class="modal-scrim"></div>
+        <div class="modal-content runtime-content">
+          <div class="modal-kicker">GAME VISUALS</div>
+          <h2 id="runtime-help-title" class="modal-title">GRAPHICS INTERRUPTED</h2>
+          <p id="runtime-help-message">Try reloading the game or enabling hardware acceleration in your browser.</p>
+          <div class="modal-buttons inline-buttons"><button type="button" class="btn-primary" data-reload-game>RETRY GAME</button></div>
+        </div>
+      </div>
     </div>
-
   </body>
 </html>
