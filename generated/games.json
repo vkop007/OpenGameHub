@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T09:39:52.616Z",
+  "generatedAt": "2026-12-26T09:46:42.970Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
@@ -52,8 +52,8 @@
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/honeycomb-horror.png",
-      "playUrl": "/_games/honeycomb-horror/1.0.14/index.html",
-      "version": "1.0.14",
+      "playUrl": "/_games/honeycomb-horror/1.0.17/index.html",
+      "version": "1.0.17",
       "status": "published",
       "controls": [
         "WASD to move",
@@ -70,7 +70,7 @@
         "R restart"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 50010045
+      "bundleSizeBytes": 50015978
     },
     {
       "id": "last-light-rooftop-run",

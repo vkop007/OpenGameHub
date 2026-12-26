@@ -1,0 +1,667 @@
+[
+  {
+    "path": "assets/CREDITS.md",
+    "bytes": 6226,
+    "sha256": "0a919d57c3438b968382ece2294783b60bce3b886f192d8ebbf78e48cd353a33"
+  },
+  {
+    "path": "assets/GLB_TRANSPORT.json",
+    "bytes": 1567,
+    "sha256": "03cabbcd819e8225184e6a21fc47ba24a30a0f181f9f88b79af63c042d063245"
+  },
+  {
+    "path": "assets/JPEG_OPTIMIZATION.json",
+    "bytes": 14866,
+    "sha256": "adeadb5343fed01b7e67484f70abdcac97c728641a0f5a0bfc39a4cfccddaee9"
+  },
+  {
+    "path": "assets/audio/sfxmint-door-creak-42.wav",
+    "bytes": 176478,
+    "sha256": "c7db4a51db6f102d61a25bb23f9e65ff544b3d467b6cf2e53e95c46a20738b1d"
+  },
+  {
+    "path": "assets/hdri/dikhololo_night/dikhololo_night_1k.hdr",
+    "bytes": 1745132,
+    "sha256": "6861489f983cdc0c22435b781a3487171bd25f25f9cc52c46ac402d48e08249e"
+  },
+  {
+    "path": "assets/manifest.json",
+    "bytes": 9397,
+    "sha256": "870ac3663df8f2fc664eefd17e8923d9c651784af83de1e84b926fc65c60ced0"
+  },
+  {
+    "path": "assets/models/Barrel_01/Barrel_01.bin",
+    "bytes": 81756,
+    "sha256": "fe8369c1ac796059b62a091c0db7367dc420aa2cee212672e48f991f4208da98"
+  },
+  {
+    "path": "assets/models/Barrel_01/Barrel_01_1k.gltf",
+    "bytes": 2711,
+    "sha256": "e084945dedd6a3379c6f3e97842cac89df7169797707e123a5e5b42c135d6888"
+  },
+  {
+    "path": "assets/models/Barrel_01/textures/Barrel_01_explosive_arm_1k.jpg",
+    "bytes": 229518,
+    "sha256": "8f65a26e4329efae268d167a3aa0dcffcd89e87ed397e38ef38838bdf6a1c9a1"
+  },
+  {
+    "path": "assets/models/Barrel_01/textures/Barrel_01_explosive_diff_1k.jpg",
+    "bytes": 171280,
+    "sha256": "689af07f3ade26521a118112489c68d301fcf63f24309979d10baabf07c82d59"
+  },
+  {
+    "path": "assets/models/Barrel_01/textures/Barrel_01_explosive_nor_gl_1k.jpg",
+    "bytes": 172174,
+    "sha256": "a62b92fd911680b515018395ee9350904b98313c946b684e1ed86fe97f6445ec"
+  },
+  {
+    "path": "assets/models/Lantern_01/Lantern_01.bin",
+    "bytes": 864852,
+    "sha256": "cb0c7eaaea361546201ba1c4324581ac7147c221851657b6e23d2f854beabe49"
+  },
+  {
+    "path": "assets/models/Lantern_01/Lantern_01_1k.gltf",
+    "bytes": 4866,
+    "sha256": "d3f8d7a7afec96d55d3b7f20c3e329c909d19d37047902a826bc157f77c27819"
+  },
+  {
+    "path": "assets/models/Lantern_01/textures/Lantern_01_brass_arm_1k.jpg",
+    "bytes": 215087,
+    "sha256": "ab6c49fab99484c2eee12e3b9e08c4001a52b4da088bfcddf062f8b8673d11a1"
+  },
+  {
+    "path": "assets/models/Lantern_01/textures/Lantern_01_brass_diff_1k.jpg",
+    "bytes": 135244,
+    "sha256": "6b0fc7af9fadf161bb92e7ee0204bedd4e8188ee54582b06d9316e73cb2244c5"
+  },
+  {
+    "path": "assets/models/Lantern_01/textures/Lantern_01_brass_nor_gl_1k.jpg",
+    "bytes": 171006,
+    "sha256": "b95de4f10912be59a83f7982b3ca67e83776a64e3cd455bc02314568c40823f5"
+  },
+  {
+    "path": "assets/models/boulder_01/boulder_01.bin",
+    "bytes": 2938808,
+    "sha256": "7f5b06503d62bd95bfe9c6b8a354a5cc8ff04a4d271a8cf87a3e3125db4232d7"
+  },
+  {
+    "path": "assets/models/boulder_01/boulder_01_1k.gltf",
+    "bytes": 2773,
+    "sha256": "51487934db898b4c24072780a451e34eca5c02e3ada24a62bbc600bbc4019e92"
+  },
+  {
+    "path": "assets/models/boulder_01/textures/boulder_01_arm_1k.jpg",
+    "bytes": 603133,
+    "sha256": "4371aed383e7329cb8ce8e48e8c2dfa5592ced3b9fa8234bb9e290f12cfee038"
+  },
+  {
+    "path": "assets/models/boulder_01/textures/boulder_01_diff_1k.jpg",
+    "bytes": 886834,
+    "sha256": "f7f6208ee67dce220281de054106eb2a365c0b168b63a2984f020ff23ec76c28"
+  },
+  {
+    "path": "assets/models/boulder_01/textures/boulder_01_nor_gl_1k.jpg",
+    "bytes": 1045853,
+    "sha256": "64a4add4fa2f72cb36c501ee6a0b7bf5a96748b44457cde8df7931648ecc4297"
+  },
+  {
+    "path": "assets/models/crawling_creature/crawling_creature.glb",
+    "bytes": 2814176,
+    "sha256": "caf08b05a4bfa13deaaa5d021c894466c802ae4da3b967958446f02b7a47d001"
+  },
+  {
+    "path": "assets/models/dead_tree_trunk/dead_tree_trunk.bin",
+    "bytes": 2293788,
+    "sha256": "c1ac6b3195246e8647a28eee2fbfdd4712a045c7cf2dcb4f5abcc2d40a446ca6"
+  },
+  {
+    "path": "assets/models/dead_tree_trunk/dead_tree_trunk_1k.gltf",
+    "bytes": 2812,
+    "sha256": "8baaf1ff66ba1f79acdceed0dc3797a882990a3abb10b18abe56762f34c26e39"
+  },
+  {
+    "path": "assets/models/dead_tree_trunk/textures/dead_tree_trunk_arm_1k.jpg",
+    "bytes": 671902,
+    "sha256": "5148b7ee0671f802671c263e325e0aad4bf4da18f71073f9b8a6f96394f2efe0"
+  },
+  {
+    "path": "assets/models/dead_tree_trunk/textures/dead_tree_trunk_diff_1k.jpg",
+    "bytes": 663016,
+    "sha256": "096773bbbe76374aeb9ae1f39dd91a84e8c7b07f36c9391fc7e83c7a8d6078c7"
+  },
+  {
+    "path": "assets/models/dead_tree_trunk/textures/dead_tree_trunk_nor_gl_1k.jpg",
+    "bytes": 947514,
+    "sha256": "fcc0e75d40879eb0b7fe5542a2ebf5007550d3a2a6efe8540d5c41168dd37a2a"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/fir_tree_opt.bin",
+    "bytes": 287328,
+    "sha256": "19e6282169d102ce72681fa93971fe91f228ff20c8c014ad6677130463c037d8"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/fir_tree_opt.gltf",
+    "bytes": 7986,
+    "sha256": "f9375ae7a65838c798c96735a9c2a73c7a20ff4d8cb90c95e7a4baee36e47fc7"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/textures/fir_sapling_medium_branches_arm_1k.jpg",
+    "bytes": 718256,
+    "sha256": "016fd6ed28dd93e9d71ad6fe1a08f6fef8813efca9589e60abe08fb96750d205"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/textures/fir_sapling_medium_branches_diff_1k.jpg",
+    "bytes": 705946,
+    "sha256": "19f9ee40b67e39bd4e395519af94b277969bfe801aa35b76c2b212ce7fb2500f"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/textures/fir_sapling_medium_branches_nor_gl_1k.jpg",
+    "bytes": 1003126,
+    "sha256": "436f1071912c6c3229373e681d5b01c5dbe6a36620d2c4ee3f0081fc74c58f23"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/textures/fir_sapling_medium_twigs_arm_1k.jpg",
+    "bytes": 380823,
+    "sha256": "002d08bae53f2c3a9ddece8edcf60e043bc730bf23427141e72a51d8cccf5d52"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/textures/fir_sapling_medium_twigs_diff_1k.jpg",
+    "bytes": 268428,
+    "sha256": "a87b8380561eae70e2440a14d8fcc4662b2187085dd53ef5618ec6e75308e9de"
+  },
+  {
+    "path": "assets/models/fir_tree_opt/textures/fir_sapling_medium_twigs_nor_gl_1k.jpg",
+    "bytes": 433940,
+    "sha256": "c4f0cd5ec7280ba771bfc6d2bfaade4983de4045167929cbc518d1e8bfc0cbb5"
+  },
+  {
+    "path": "assets/models/horror_crocodile/horror_crocodile.glb",
+    "bytes": 2477712,
+    "sha256": "6b27f8958f48c44ab198aaab666d25fa9841369967fe4c73f9cf111b2540e751"
+  },
+  {
+    "path": "assets/models/horror_girl/horror_girl.glb.gz",
+    "bytes": 1114246,
+    "sha256": "9ed925c1a88f37bd8b4f09eb9792f41ffed166475cd753578fb8a28347726a34"
+  },
+  {
+    "path": "assets/models/industrial_pipe_lamp/industrial_pipe_lamp.bin",
+    "bytes": 282476,
+    "sha256": "75690aa977d3bb011633ed649e058eb43ffef283f3a374f4842e411b25f82775"
+  },
+  {
+    "path": "assets/models/industrial_pipe_lamp/industrial_pipe_lamp_1k.gltf",
+    "bytes": 7419,
+    "sha256": "c5a84037c9183d2966c5659213a0d5190f8fce305153829d81028f6589330af7"
+  },
+  {
+    "path": "assets/models/industrial_pipe_lamp/textures/industrial_pipe_lamp_arm_1k.jpg",
+    "bytes": 715493,
+    "sha256": "831716d248a5b31996f009d4e1bfb97c7cc8ba908909c1b6bf5b5b7a1e5c80f1"
+  },
+  {
+    "path": "assets/models/industrial_pipe_lamp/textures/industrial_pipe_lamp_diff_1k.jpg",
+    "bytes": 666344,
+    "sha256": "0f16c608a693f31de1e7203cba48b6f72e9012194ef41fe62483fe6692683217"
+  },
+  {
+    "path": "assets/models/industrial_pipe_lamp/textures/industrial_pipe_lamp_emission_1k.jpg",
+    "bytes": 14639,
+    "sha256": "df495bc3d781ac7ebc12a31922518ea6b4f86fa686a50a6ce505694b1f047b41"
+  },
+  {
+    "path": "assets/models/industrial_pipe_lamp/textures/industrial_pipe_lamp_nor_gl_1k.jpg",
+    "bytes": 564472,
+    "sha256": "f9aa9a62af6aab056cd6a837a164fdf3111d596e56581e28d50f426aa8809256"
+  },
+  {
+    "path": "assets/models/medical_box/medical_box.bin",
+    "bytes": 127972,
+    "sha256": "0104f7edd5da4cd1847bf4b3c23d6d4af14c16670827387b1f33048c554da189"
+  },
+  {
+    "path": "assets/models/medical_box/medical_box_1k.gltf",
+    "bytes": 8820,
+    "sha256": "ae52391cf95b6ec6505530ad00c098a5bafb173f39371296da3ce9db6808f01f"
+  },
+  {
+    "path": "assets/models/medical_box/textures/medical_box_arm_1k.jpg",
+    "bytes": 805882,
+    "sha256": "eb61c506d05506fabd141a1a0caa130e305f81bb75847ab5dba7eaf621ad49c4"
+  },
+  {
+    "path": "assets/models/medical_box/textures/medical_box_diff_1k.jpg",
+    "bytes": 674432,
+    "sha256": "64627e4be15f9a83a2d160b62e54bb9963f225c2312671b3d6d82928f7de19a9"
+  },
+  {
+    "path": "assets/models/medical_box/textures/medical_box_nor_gl_1k.jpg",
+    "bytes": 358278,
+    "sha256": "9afa38d3139b6cd9c022e371e3c53d2e8c21ab6cb2326a08e9457c506d82058c"
+  },
+  {
+    "path": "assets/models/the_butcher/the_butcher.glb",
+    "bytes": 2008820,
+    "sha256": "7cb1009dbf0cbe441bccb6b3e32e8f4bd7d0b89bb01dbb962f8ddcee208d2c73"
+  },
+  {
+    "path": "assets/models/the_nurse/the_nurse.glb",
+    "bytes": 1195052,
+    "sha256": "77cf2c2f1cdef0d5e55624aed643eaea0f9bdf3ab636d850456f26ef96d3b350"
+  },
+  {
+    "path": "assets/models/utility_box_01/textures/utility_box_01_arm_1k.jpg",
+    "bytes": 659714,
+    "sha256": "ce7d036c28b6f989d85985db2e5bb0684889b39004410418236e5d468db5d3b4"
+  },
+  {
+    "path": "assets/models/utility_box_01/textures/utility_box_01_diff_1k.jpg",
+    "bytes": 520692,
+    "sha256": "ebe008b6a87b7814fa66f8ce5d85088a0f7218afe187fc8dcdca1b2e1dd01b52"
+  },
+  {
+    "path": "assets/models/utility_box_01/textures/utility_box_01_nor_gl_1k.jpg",
+    "bytes": 514074,
+    "sha256": "a96912d67b24495cfc442a0f6661fa8f43343a86731f0aaf860cb7372cac40b2"
+  },
+  {
+    "path": "assets/models/utility_box_01/utility_box_01.bin",
+    "bytes": 142552,
+    "sha256": "e4249eb754d7802154eed36bb12070dc24c90fc331f355d60ef7570d61fc0f5c"
+  },
+  {
+    "path": "assets/models/utility_box_01/utility_box_01_1k.gltf",
+    "bytes": 2766,
+    "sha256": "5b9f8c45f2640c9dd831dc3450529e45b24c987208ddcf73010fe717ce8c454e"
+  },
+  {
+    "path": "assets/models/wooden_horror_door/wooden_horror_door.glb",
+    "bytes": 4466840,
+    "sha256": "5edd4febd08a8c44da230915931dd2b01c2d7add70699644d397bfb899cf0e8b"
+  },
+  {
+    "path": "assets/textures/brown_mud_leaves_01/brown_mud_leaves_01_armMap.jpg",
+    "bytes": 859721,
+    "sha256": "0b973ca712de2c928ab394f36c4813d13e36003b3bc570f8e13ddbed2e25aa82"
+  },
+  {
+    "path": "assets/textures/brown_mud_leaves_01/brown_mud_leaves_01_map.jpg",
+    "bytes": 1048094,
+    "sha256": "b19d4c615c1864ca87fa797642cfc156faf4b1281d3eccf0f10c35de19b1abae"
+  },
+  {
+    "path": "assets/textures/brown_mud_leaves_01/brown_mud_leaves_01_normalMap.jpg",
+    "bytes": 1227469,
+    "sha256": "ef6ee35f4e5d9944459219dea6230d84f85f7cd995fc2ad2bd778dfcdc7d7310"
+  },
+  {
+    "path": "assets/textures/brown_mud_leaves_01/brown_mud_leaves_01_roughnessMap.jpg",
+    "bytes": 598946,
+    "sha256": "e484c707f5bb5968465cf140bdf07aaa1e19ddd60934676b23a7ad215fff24a8"
+  },
+  {
+    "path": "assets/textures/castle_brick_07/castle_brick_07_armMap.jpg",
+    "bytes": 250451,
+    "sha256": "b6890eba6ff416d7d8df27649ceed870a3f9fe126b761740edddd41cb5dd1ab5"
+  },
+  {
+    "path": "assets/textures/castle_brick_07/castle_brick_07_map.jpg",
+    "bytes": 614157,
+    "sha256": "3c8e56ba5cd92c5bce009736cfd4328a21e27b135a642ab5214dfcc221c5d7c1"
+  },
+  {
+    "path": "assets/textures/castle_brick_07/castle_brick_07_normalMap.jpg",
+    "bytes": 933815,
+    "sha256": "3716829c44380ee1fdcc8cffccda0f007a5ea6083bb84e6831134601d4b961a4"
+  },
+  {
+    "path": "assets/textures/castle_brick_07/castle_brick_07_roughnessMap.jpg",
+    "bytes": 385199,
+    "sha256": "5e25ea43eb932969f3c564874abd45aedb69aa7bfd802b7cfec1f1acc81f6431"
+  },
+  {
+    "path": "assets/textures/cobblestone_05/cobblestone_05_armMap.jpg",
+    "bytes": 162477,
+    "sha256": "f9181637146dfbea88a6847dbf24bcda343d05f845201ce6ceb8a264f4aa91f3"
+  },
+  {
+    "path": "assets/textures/cobblestone_05/cobblestone_05_map.jpg",
+    "bytes": 453332,
+    "sha256": "9ab2935353d37471bb624f16cea7159240c504214bcef88aa0730bd656650ec8"
+  },
+  {
+    "path": "assets/textures/cobblestone_05/cobblestone_05_normalMap.jpg",
+    "bytes": 491834,
+    "sha256": "a823a58dda42e6158127362099701ff9fe09233c70bbeddcf1a921261960557d"
+  },
+  {
+    "path": "assets/textures/cobblestone_05/cobblestone_05_roughnessMap.jpg",
+    "bytes": 176819,
+    "sha256": "53f827c93ab6a4cd1e54b51f4dfc59f0b95a8057fed0acce8c4be363ae160791"
+  },
+  {
+    "path": "assets/textures/metal_plate/metal_plate_armMap.jpg",
+    "bytes": 912549,
+    "sha256": "4980c6944f72ffe0c973ef5c3bf095ad15196c7a31661b5508a88990306334c4"
+  },
+  {
+    "path": "assets/textures/metal_plate/metal_plate_map.jpg",
+    "bytes": 638348,
+    "sha256": "fb042ccc01f8e6a116484d7359b0d9d69b2474ce3da2f931780f4189fb282ad9"
+  },
+  {
+    "path": "assets/textures/metal_plate/metal_plate_normalMap.jpg",
+    "bytes": 708239,
+    "sha256": "abc1cdaa96d3531ddff786b171c1e3dab56b5dd8f76f882857e0a931bd864992"
+  },
+  {
+    "path": "assets/textures/metal_plate/metal_plate_roughnessMap.jpg",
+    "bytes": 699806,
+    "sha256": "15e77d98fe02465e63044fafa60b612d5831875195f9e2f6d426bdeac34c03ee"
+  },
+  {
+    "path": "index.html",
+    "bytes": 14946,
+    "sha256": "1bde31807b944ecf7ab41d80bf629523ea173a670a175ca41717fcedf62ca0d1"
+  },
+  {
+    "path": "src/ai-director.js",
+    "bytes": 13663,
+    "sha256": "24b360a2949fbd7fb21bc4331206ec959cda9e0c070f1dde8bf3485a9c06e093"
+  },
+  {
+    "path": "src/audio.js",
+    "bytes": 59026,
+    "sha256": "0966d58071e82444b5d99e873a7bdb6ff8d808fc861d53ee3de10943dc712dbe"
+  },
+  {
+    "path": "src/boot-progress.js",
+    "bytes": 3587,
+    "sha256": "d2e10ee078f75c67fd96ee019c1c432658d9a8cf6c38294dc90f3d57b6bb4d32"
+  },
+  {
+    "path": "src/bootstrap.js",
+    "bytes": 615,
+    "sha256": "2b2be54b0207a5f0402fcc1a0d275239a90b6e26ce626afe0e5d9b3d82b349a8"
+  },
+  {
+    "path": "src/door-motion.js",
+    "bytes": 1277,
+    "sha256": "712083cde69d61fe2155785e4cf8bd23af8d4e55938239a4c9fd29b7747db981"
+  },
+  {
+    "path": "src/door-placards.js",
+    "bytes": 5884,
+    "sha256": "510b632f5e765a7f8e1fa7e648590ac826c13056e05ba50bc8f4c169daa2d110"
+  },
+  {
+    "path": "src/facility-drain.js",
+    "bytes": 6091,
+    "sha256": "d882ef01440cd246241ad47dbe544a86c049613553e01fcdeea1da3cefce7a21"
+  },
+  {
+    "path": "src/first-aid.js",
+    "bytes": 5158,
+    "sha256": "70d1c12d6850964a3937eb92cff7025c57ef63d71cf8b5d1e92889f2b67e9f0c"
+  },
+  {
+    "path": "src/game-boot.js",
+    "bytes": 4881,
+    "sha256": "c4bc8a811feca8118ec188bd949789a29b11d396a47c7d22835f0eddd938ece4"
+  },
+  {
+    "path": "src/glb-transport.js",
+    "bytes": 7002,
+    "sha256": "d25ed6a432ddb68ae91bb9f2b17990a1bbc5cd9875789425e62a2c0067bbfd00"
+  },
+  {
+    "path": "src/horror-atmosphere.js",
+    "bytes": 9258,
+    "sha256": "6dfa161632bd818bcb938a63b1357ed1c835e983949ad410f6aae8040ea95fc0"
+  },
+  {
+    "path": "src/locomotion.js",
+    "bytes": 1658,
+    "sha256": "841ba4dafc41279ac27ac5af84e6503c0bc7daab5ab1350495b6a177ad0e131b"
+  },
+  {
+    "path": "src/main.js",
+    "bytes": 73414,
+    "sha256": "044faf943a978fbd0c5589991a9cc483799c06f00c6db96043f293573b589cc9"
+  },
+  {
+    "path": "src/maze.js",
+    "bytes": 31405,
+    "sha256": "8eb8e721682d77d1e446cf91d2938cb48cddc2a768f8e88f02e0b3e22797caac"
+  },
+  {
+    "path": "src/monster.js",
+    "bytes": 33341,
+    "sha256": "8fafd3c0863cee181c273cd8aa560f82470dab3809b322f865e9d75ba90a2224"
+  },
+  {
+    "path": "src/noise-field.js",
+    "bytes": 4649,
+    "sha256": "afd6b8c0d4d097718a0a3cca23a1f1b71e1ced48f9d0a8b346e816256a5725be"
+  },
+  {
+    "path": "src/packed-pbr.js",
+    "bytes": 6317,
+    "sha256": "91b1220432ecb4dd5405278fe1124c032892f9d3412a9f4d980f23e6aeeca164"
+  },
+  {
+    "path": "src/rigid-door.js",
+    "bytes": 7576,
+    "sha256": "e6e9a0315bb16ecea4f2fa2ab597ec3bf099148b25900017c13fbca865f39495"
+  },
+  {
+    "path": "src/room-dressing.js",
+    "bytes": 7731,
+    "sha256": "c9c3d4523677065d6d35064fe7a1300a8771cb007cbc0ca40687fb68dbc112d0"
+  },
+  {
+    "path": "src/visibility.js",
+    "bytes": 6075,
+    "sha256": "6aa42e998a32fe27a7bf57a514fb9dfb96ecc2c2b45d3c91580952edfd622abf"
+  },
+  {
+    "path": "src/water.js",
+    "bytes": 25331,
+    "sha256": "22a0e2e44f0f9f55c9aedd7c937b30addf75ab50606fa0b6d4ab43b481ee7acb"
+  },
+  {
+    "path": "src/wet-surfaces.js",
+    "bytes": 8368,
+    "sha256": "9e701a17a605627bebde00033a99174ad88eb303f77a233501f251d5685fcb18"
+  },
+  {
+    "path": "tests/atmosphere.test.mjs",
+    "bytes": 2971,
+    "sha256": "3c7c3d7bd9366be521b38b3dc1e8f06f235c1ad7b6e432088ba088b3db74251a"
+  },
+  {
+    "path": "tests/audio-manifest.test.mjs",
+    "bytes": 1673,
+    "sha256": "bcb5ac4930de5995814f19588715fd0faad3a18255f22e7ddeceecc97a28973b"
+  },
+  {
+    "path": "tests/boot-progress.test.mjs",
+    "bytes": 4280,
+    "sha256": "8694afaf7ceacf8e02e1b033c58a4e4aa42347f65ba864eef995fb95b06e4728"
+  },
+  {
+    "path": "tests/causeway-uv.test.mjs",
+    "bytes": 5023,
+    "sha256": "7908695d838538e4a6722048389896081d4b2a71834ae1ec6a90b7c8c80af45d"
+  },
+  {
+    "path": "tests/exterior-dressing.test.mjs",
+    "bytes": 8547,
+    "sha256": "9e4849e2561bab8502b0d56dd50d08c56b3742af8026328397dcf300925fde02"
+  },
+  {
+    "path": "tests/first-aid.test.mjs",
+    "bytes": 7495,
+    "sha256": "97a2aeea3cb8d5a509bf37cb26c45e1b099d027d0a150a73bc72f89428c614b9"
+  },
+  {
+    "path": "tests/game-boot.test.mjs",
+    "bytes": 2805,
+    "sha256": "84e957806f9f9bc743291ba26ac5c619c0aeb1cd84521f430cc76483e3c6e364"
+  },
+  {
+    "path": "tests/glb-transport.test.mjs",
+    "bytes": 5863,
+    "sha256": "c7e9555b53d1dfa5243d737dcbdc95046aed659464a8f31b4d7523cc0231f702"
+  },
+  {
+    "path": "tests/maze-visibility.test.mjs",
+    "bytes": 2964,
+    "sha256": "e079677b9b25c3bc99eee2d8c18582d95e70c4eb57265b005a9909b5d53385c4"
+  },
+  {
+    "path": "tests/noise-field.test.mjs",
+    "bytes": 4469,
+    "sha256": "7a7f83cdd28cfed4c769443528951aff2caaec4b05d2352e079661ad45a34e93"
+  },
+  {
+    "path": "tests/packed-pbr.test.mjs",
+    "bytes": 7000,
+    "sha256": "72c7fcd19d712d069557858b2a0d8d127d43d25c7170e9d9d47940860477a0b7"
+  },
+  {
+    "path": "tests/placards.test.mjs",
+    "bytes": 4588,
+    "sha256": "2a67507ac223f4548e5b3c943d801814b3dac9269639d7f3ceea4196cee051cd"
+  },
+  {
+    "path": "tests/quiet-door-facility.test.mjs",
+    "bytes": 10325,
+    "sha256": "db3f54d5d33973afd04a8230b7f1b61d96422d29107042ca9ededa66b710b96a"
+  },
+  {
+    "path": "tests/rigid-door.test.mjs",
+    "bytes": 8347,
+    "sha256": "6b9d28c0142b09f76e4e374a534a0b602b3ef06c67d191f3c291e653a9416961"
+  },
+  {
+    "path": "tests/visibility.test.mjs",
+    "bytes": 3647,
+    "sha256": "1bbca4bc4aed2567899a1b679c43141d64848025362272b38ebdc20235da1a7f"
+  },
+  {
+    "path": "tests/water-boundary.test.mjs",
+    "bytes": 4965,
+    "sha256": "9b1ca598f901ce49c0d956799e7222264bc7e48437eb16521ee2612cef8ed342"
+  },
+  {
+    "path": "tests/wet-locomotion.test.mjs",
+    "bytes": 6586,
+    "sha256": "f465de8daa28135c38b6fb81ad4cf29a2367199911745b3c576c513d180103e9"
+  },
+  {
+    "path": "thumbnail.png",
+    "bytes": 524470,
+    "sha256": "8b809d0a62b7646626146f02677bcc0bfe21d1ca6a2f682d68ed1e9ba2a6d7a3"
+  },
+  {
+    "path": "vendor/FFLATE-LICENSE.txt",
+    "bytes": 1069,
+    "sha256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551"
+  },
+  {
+    "path": "vendor/README.md",
+    "bytes": 1200,
+    "sha256": "5c08cf5366e3fdc70b55573b9d25490e8d0ffda80c67662781894819086e06ea"
+  },
+  {
+    "path": "vendor/THREE-LICENSE.txt",
+    "bytes": 1081,
+    "sha256": "4c40a1ef62450b857c3b2aaf294936304cd552d965fbcd9d32d4c5bcf4ba4454"
+  },
+  {
+    "path": "vendor/addons/loaders/GLTFLoader.js",
+    "bytes": 110273,
+    "sha256": "45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44"
+  },
+  {
+    "path": "vendor/addons/loaders/RGBELoader.js",
+    "bytes": 11377,
+    "sha256": "f0e87d0008d9484d31358b32befd1bf80e4301f77573cc9a7cf7d871cc3f64b4"
+  },
+  {
+    "path": "vendor/addons/objects/GroundedSkybox.js",
+    "bytes": 1413,
+    "sha256": "c4c28796445c5c747c911fe20dc325d4c93ea9e5dc02cc7f58f6e68c6271b249"
+  },
+  {
+    "path": "vendor/addons/postprocessing/EffectComposer.js",
+    "bytes": 4651,
+    "sha256": "d234e578618fa816955ebdc059c049c577e203e650e33cf22bde3f232c29e669"
+  },
+  {
+    "path": "vendor/addons/postprocessing/MaskPass.js",
+    "bytes": 2231,
+    "sha256": "328cf7db0da5d9be83ffe39d54b01d5ac1fddf108cc98182ddbb056f5c8b537f"
+  },
+  {
+    "path": "vendor/addons/postprocessing/OutputPass.js",
+    "bytes": 2524,
+    "sha256": "32f879d2179087676631c799857a885586b3cdd13b9731bd3b13f06428bd58b7"
+  },
+  {
+    "path": "vendor/addons/postprocessing/Pass.js",
+    "bytes": 1706,
+    "sha256": "b3c6128340eaa37e40a6a2f1b738e894c855239417d50959759b34a2b5e89f92"
+  },
+  {
+    "path": "vendor/addons/postprocessing/RenderPass.js",
+    "bytes": 1941,
+    "sha256": "6c9b8a539ea16e898f65e4760f14937ef9ea94043bd9842c141e0301f41903e8"
+  },
+  {
+    "path": "vendor/addons/postprocessing/ShaderPass.js",
+    "bytes": 1576,
+    "sha256": "3b28a1ee27e0eb96c0eab137a1f442ccf127a926904eced2d51e125ec44af781"
+  },
+  {
+    "path": "vendor/addons/postprocessing/UnrealBloomPass.js",
+    "bytes": 12410,
+    "sha256": "3bd23a1097af75c7002d0ffc21a6c14f45c4dd701dbaf737030dfc61fb7c64d9"
+  },
+  {
+    "path": "vendor/addons/shaders/CopyShader.js",
+    "bytes": 571,
+    "sha256": "4e3346db194db56a596cd074e9bdb39fb5eb52040c333e0d29dc4eb1324d3b1d"
+  },
+  {
+    "path": "vendor/addons/shaders/LuminosityHighPassShader.js",
+    "bytes": 1147,
+    "sha256": "9f4866f9abb2d96fd83eec46ba4bf2165b22155a7a37ff425c0f60eba18007cb"
+  },
+  {
+    "path": "vendor/addons/shaders/OutputShader.js",
+    "bytes": 1490,
+    "sha256": "4944cecd49c0d4d1520a4d927bde8a590fd43f041ee913252b9451855a01d0f0"
+  },
+  {
+    "path": "vendor/addons/utils/BufferGeometryUtils.js",
+    "bytes": 31768,
+    "sha256": "c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6"
+  },
+  {
+    "path": "vendor/addons/utils/SkeletonUtils.js",
+    "bytes": 8802,
+    "sha256": "ee412be1aa05f3051c2bda8ea89612c1ba70c5c87de62b56040282120d5eb991"
+  },
+  {
+    "path": "vendor/fflate-gunzip.min.mjs",
+    "bytes": 5276,
+    "sha256": "c133e12baf96c81ef3785e5dbe73adcc21249db2d6c85cca64f1a4452ddb3825"
+  },
+  {
+    "path": "vendor/three.module.min.js",
+    "bytes": 691648,
+    "sha256": "08fd7545d13d2c7fb65ab691530a802dafefd638596501854f267d0fb13c39e7"
+  }
+]
