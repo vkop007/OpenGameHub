@@ -18,6 +18,7 @@ The environment prop models, PBR textures, and HDRI listed below are sourced fro
 | Fern 02 (prop_plant) | 3D Model (glTF) | Rob Tuytel, Rico Cilliers | CC0 | https://polyhaven.com/a/fern_02 |
 | Power Box 01 (prop_utility) | 3D Model (glTF) | Rico Cilliers, Yann Kervran | CC0 | https://polyhaven.com/a/power_box_01 |
 | Modular Chainlink Fence (prop_barrier) | 3D Model (glTF) | James Ray Cock, Amal Kumar | CC0 | https://polyhaven.com/a/modular_chainlink_fence |
+| Facade021B / Facade018A / Facade002 (decorative skyline) | Source-authored PBR material atlases, 512² derived | ambientCG | CC0 | https://ambientcg.com/a/Facade021B · https://ambientcg.com/a/Facade018A · https://ambientcg.com/a/Facade002 |
 
 ## Inherited game-specific rigs
 
