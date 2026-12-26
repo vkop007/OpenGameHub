@@ -1,3 +1,10 @@
+/** RAF timestamps can precede performance.now() after manual/immediate
+ * resume on a compositor-stalled frame. Never extrapolate a visual or
+ * simulation integrator backward or pass nonfinite timing. */
+export function safeFrameDelta(milliseconds:number) {
+  return Number.isFinite(milliseconds) ? Math.max(0,Math.min(.1,milliseconds/1000)) : 0;
+}
+
 /**
  * Conservative automatic canvas-resolution governor (based on the OpenGameHub
  * Cycle 1 MIT prototype). It measures sustained RAF timing, not clamped fixed

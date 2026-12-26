@@ -16,13 +16,14 @@ import { RaceSim, Racer } from "./sim";
 import { LEVELS, LevelDef, Theme } from "./levels";
 import { sfx } from "./audio";
 import { batchCourse, batchStaticMeshes, type StaticBatches } from "./batching";
-import { AdaptiveResolution } from "./quality";
+import { AdaptiveResolution, safeFrameDelta } from "./quality";
 import { ImpactParticles } from "./impact";
 import { Seascape } from "./seascape";
 import { browserProgression, isCourse, type FinishSummary, type ProgressView } from "./progression";
 import { GhostLibrary, GhostRecorder, type GhostClip, type GhostPose } from "./ghost";
 import { GhostVisual } from "./ghostVisual";
 import { HazardTelegraphs } from "./telegraphs";
+import { StageArt } from "./stageArt";
 
 const FIXED = 1 / 60;
 
@@ -389,6 +390,7 @@ export class Game {
   private lastPenalty = 0;
   private ghostPose: GhostPose = {x:0,y:0,z:0,yaw:0};
   private hazards = new HazardTelegraphs();
+  private stageArt: StageArt;
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
     this.canvas = canvas;
@@ -477,6 +479,8 @@ export class Game {
     this.buildClouds();
 
     this.sim = new RaceSim(LEVELS[levelIndex]);
+    this.stageArt = new StageArt();
+    this.stageArt.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
     this.applyTheme(this.sim.level.theme);
@@ -505,6 +509,7 @@ export class Game {
 
     this.scene.add(this.impactFX.points);
     this.scene.add(this.hazards.group);
+    this.scene.add(this.stageArt.sparks);
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
     this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); if(this.paused) this.renderer.render(this.scene,this.camera); };
@@ -788,8 +793,10 @@ export class Game {
     this.sim.balls.forEach((b) => this.scene.remove(b.mesh));
     this.levelIndex = i;
     this.sim = new RaceSim(LEVELS[i]);
+    this.stageArt.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
+    this.beans.forEach(b=>b.resetPose());
     this.applyTheme(LEVELS[i].theme);
     this.buildScenery();
     this.mode = "title";
@@ -903,6 +910,7 @@ export class Game {
     sfx.unlock();
     sfx.countdown(3);
     this.sim.reset();
+    this.beans.forEach(b=>b.resetPose());
     this.raceSerial++;
     this.currentResult = null;
     this.ghostRecorder.reset();
@@ -1056,8 +1064,8 @@ export class Game {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
     const rawDt = now - this.last;
-    const dt = Math.min(rawDt / 1000, 0.1);
-    this.last = now;
+    const dt = safeFrameDelta(rawDt);
+    this.last = Number.isFinite(now)?now:performance.now();
     if (this.paused) return;
     this.titleTime += dt;
     this.adaptQuality(rawDt);
@@ -1102,6 +1110,7 @@ export class Game {
     const t = this.sim.time + this.titleTime;
     this.updateGhost();
     this.hazards.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
+    this.stageArt.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
     for (let i = 0; i < this.sim.racers.length; i++) {
       const r = this.sim.racers[i];
       const b = this.beans[i];
@@ -1267,6 +1276,7 @@ export class Game {
     this.disposeScenery();
     this.impactFX.dispose();
     this.hazards.dispose();
+    this.stageArt.dispose();
     this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();

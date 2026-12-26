@@ -3,6 +3,7 @@ import { Game } from "@/game/render";
 import { CHARACTERS, HudState } from "@/game/core";
 import { LEVELS } from "@/game/levels";
 import { initialProgressView, type CourseId, type Medal, type ProgressView } from "@/game/progression";
+import { gameBridge } from "@/game/bridge";
 
 const initialHud: HudState = {
   phase: "title",
@@ -142,6 +143,15 @@ export default function GameView() {
   useEffect(() => {
     if (!canvasRef.current) return;
     let game: Game | null = null;
+    const canvas=canvasRef.current;
+    const onContextLost=()=>{
+      gameBridge.error(true);
+      try{game?.dispose();}catch{/* graphics context already unavailable */}
+      game=null;gameRef.current=null;
+      delete (window as unknown as {__game?:Game}).__game;
+      setGlError(true);
+    };
+    canvas.addEventListener("webglcontextlost",onContextLost);
     try {
       let start = 0;
       try {
@@ -154,11 +164,14 @@ export default function GameView() {
       game = new Game(canvasRef.current, { onHud: setHud, onProgress: setProgress }, start);
       gameRef.current = game;
       (window as unknown as { __game?: Game }).__game = game;
+      gameBridge.ready();
     } catch (err) {
       console.error("Tumble Club failed to start", err);
+      gameBridge.error();
       setGlError(true);
     }
     return () => {
+      canvas.removeEventListener("webglcontextlost",onContextLost);
       game?.dispose();
       gameRef.current = null;
     };
@@ -275,20 +288,20 @@ export default function GameView() {
     (raceSummary.delta??0)<0 ? `${Math.abs(raceSummary.delta!).toFixed(1)}s faster` : `${raceSummary.delta!.toFixed(1)}s slower`;
 
 
+  if (glError) return (
+    <section role="alert" className="grid h-[100dvh] w-full place-items-center bg-[var(--sky)] p-3 text-center font-body text-[var(--navy)]">
+      <div className="tc-error-card max-w-sm rounded-3xl border-4 border-white bg-[var(--cream)] p-5 shadow-xl">
+        <div className="font-display text-xl font-bold sm:text-2xl">Tumble Club needs WebGL</div>
+        <p className="mt-2 text-sm font-semibold text-[var(--navy)]/70">
+          Please enable hardware acceleration, restart the game, or try a recent WebGL 2 compatible browser.
+        </p>
+      </div>
+    </section>
+  );
+
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[var(--sky)] font-body text-[var(--navy)] select-none">
       <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none" />
-
-      {glError && (
-        <div className="absolute inset-0 z-50 grid place-items-center bg-[var(--sky)] p-6 text-center">
-          <div className="max-w-sm rounded-3xl border-4 border-white bg-[var(--cream)] p-6 shadow-xl">
-            <div className="font-display text-2xl font-bold">Tumble Club needs WebGL</div>
-            <p className="mt-2 text-sm font-semibold text-[var(--navy)]/60">
-              Please enable hardware acceleration or try a recent version of Chrome, Edge, Firefox or Safari.
-            </p>
-          </div>
-        </div>
-      )}
 
       {/* soft vignette, strength follows the level's lighting */}
       <div
