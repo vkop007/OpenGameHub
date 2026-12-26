@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Game } from "@/game/render";
+import { createBootSession, scheduleBootPaint, type BootView } from "@/game/bootLifecycle";
+import { BootPanel } from "@/components/BootPanel";
 import { CHARACTERS, HudState } from "@/game/core";
 import { TOUR_COURSES } from "@/game/clubTour";
 import { LEVELS } from "@/game/levels";
@@ -177,7 +179,8 @@ export default function GameView() {
   const [paused, setPaused] = useState(false);
   const activePointers = useRef(new Map<number, VirtualKey>());
   const [isTouch, setIsTouch] = useState(false);
-  const [glError, setGlError] = useState(false);
+  const [boot, setBoot] = useState<BootView>({phase:"loading"});
+  const bootReady=boot.phase==="ready";
   const [levelIdx, setLevelIdx] = useState(0);
   const [practiceMenu,setPracticeMenu]=useState(false);
   const [tourMenu,setTourMenu]=useState(false);
@@ -190,47 +193,54 @@ export default function GameView() {
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    let game: Game | null = null;
     const canvas=canvasRef.current;
-    const onContextLost=()=>{
-      gameBridge.error(true);
-      try{game?.dispose();}catch{/* graphics context already unavailable */}
-      game=null;gameRef.current=null;
-      delete (window as unknown as {__game?:Game}).__game;
-      setGlError(true);
-    };
+    const exposed=window as unknown as {__game?:Game};
+    const session=createBootSession<Game>({
+      schedule:run=>scheduleBootPaint(run,{
+        hidden:()=>document.hidden,
+        requestAnimationFrame:window.requestAnimationFrame?.bind(window),
+        cancelAnimationFrame:window.cancelAnimationFrame?.bind(window),
+        setTimeout:window.setTimeout.bind(window),
+        clearTimeout:window.clearTimeout.bind(window),
+      }),
+      construct:()=>{
+        let start=0;
+        try{
+          const saved=Number(localStorage.getItem(LEVEL_KEY)||0);
+          if(Number.isInteger(saved))start=Math.max(0,Math.min(LEVELS.length-1,saved));
+        }catch{/* storage unavailable */}
+        setLevelIdx(start);
+        return new Game(canvas,{
+          onHud:h=>{const phase=session.phase();if(phase==="constructing"||phase==="ready")setHud(h);},
+          onProgress:p=>{const phase=session.phase();if(phase==="constructing"||phase==="ready")setProgress(p);},
+        },start);
+      },
+      isContextLost:g=>g.renderer.getContext().isContextLost(),
+      publish:g=>{gameRef.current=g;exposed.__game=g;},
+      clear:g=>{
+        if(gameRef.current===g){gameRef.current=null;activePointers.current.clear();}
+        if(exposed.__game===g)delete exposed.__game;
+      },
+      onState:setBoot,
+      onError:err=>console.error("Tumble Club failed to start",err),
+      bridge:gameBridge,
+    });
+    const onContextLost=()=>session.contextLost();
     canvas.addEventListener("webglcontextlost",onContextLost);
-    try {
-      let start = 0;
-      try {
-        const saved = Number(localStorage.getItem(LEVEL_KEY) || 0);
-        if(Number.isInteger(saved))start=Math.max(0,Math.min(LEVELS.length-1,saved));
-      } catch {
-        /* storage unavailable */
-      }
-      setLevelIdx(start);
-      game = new Game(canvasRef.current, { onHud: setHud, onProgress: setProgress }, start);
-      gameRef.current = game;
-      (window as unknown as { __game?: Game }).__game = game;
-      gameBridge.ready();
-    } catch (err) {
-      console.error("Tumble Club failed to start", err);
-      gameBridge.error();
-      setGlError(true);
-    }
-    return () => {
+    session.start();
+    return ()=>{
       canvas.removeEventListener("webglcontextlost",onContextLost);
-      game?.dispose();
-      gameRef.current = null;
+      session.dispose();
     };
   }, []);
 
   const play = useCallback(() => {
+    const g=gameRef.current;if(!g)return;
     activePointers.current.clear();
     setPaused(false);
     setPracticeMenu(false);
     setTourMenu(false);
-    gameRef.current?.play();
+    g.play();
   }, []);
   const startTour=useCallback(()=>{
     const g=gameRef.current;if(!g)return;
@@ -250,12 +260,14 @@ export default function GameView() {
     if(g.startPractice(index))setPracticeMenu(false);
   },[]);
   const restart=useCallback(()=>{
+    const g=gameRef.current;if(!g)return;
     activePointers.current.clear();
     setPaused(false);
-    gameRef.current?.restartRun();
+    g.restartRun();
   },[]);
 
   const selectLevel = useCallback((i: number) => {
+    const g=gameRef.current;if(!g)return;
     setLevelIdx(i);
     setPracticeMenu(false);
     setTourMenu(false);
@@ -267,12 +279,13 @@ export default function GameView() {
     } catch {
       /* ignore */
     }
-    gameRef.current?.setLevel(i);
+    g.setLevel(i);
   }, []);
 
   const toggleGhost = () => gameRef.current?.setGhostEnabled(!progress.ghostEnabled);
   const playGhost = () => {
-    gameRef.current?.setGhostEnabled(true);
+    const g=gameRef.current;if(!g)return;
+    g.setGhostEnabled(true);
     play();
   };
 
@@ -284,8 +297,9 @@ export default function GameView() {
   }, []);
 
   useEffect(() => {
+    if(!bootReady)return;
     const onKey = (e: KeyboardEvent) => {
-      if(e.repeat) return;
+      if(!gameRef.current||e.repeat) return;
       if(practiceMenu||tourMenu){
         if(e.code==="Escape"){e.preventDefault();setPracticeMenu(false);setTourMenu(false);}
         return; // Native focused modal actions retain Enter.
@@ -319,17 +333,18 @@ export default function GameView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hud.phase,hud.practice?.complete,hud.tour?.awaitingNext,hud.tour?.complete,practiceMenu,tourMenu,play,restart,togglePause,continueTour]);
+  }, [bootReady,hud.phase,hud.practice?.complete,hud.tour?.awaitingNext,hud.tour?.complete,practiceMenu,tourMenu,play,restart,togglePause,continueTour]);
 
   const toggleMute = () => {
+    const g=gameRef.current;if(!g)return;
     const next = !muted;
     setMuted(next);
-    gameRef.current?.setMuted(next);
+    g.setMuted(next);
   };
 
   const touchHandlers = (key: VirtualKey) => {
     const release = (e: PointerEvent<HTMLButtonElement>, cancel: boolean) => {
-      if(activePointers.current.get(e.pointerId) !== key) return;
+      if(!gameRef.current||activePointers.current.get(e.pointerId) !== key) return;
       activePointers.current.delete(e.pointerId);
       if([...activePointers.current.values()].includes(key)) return;
       if(cancel) gameRef.current?.cancelVirtual(key);
@@ -337,11 +352,12 @@ export default function GameView() {
     };
     return {
       onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+        const g=gameRef.current;if(!g)return;
         e.preventDefault();
         if(e.pointerType === "mouse" && e.button !== 0) return;
         activePointers.current.set(e.pointerId,key);
         try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* optional in older browsers */ }
-        gameRef.current?.setVirtual(key,true);
+        g.setVirtual(key,true);
       },
       onPointerUp: (e: PointerEvent<HTMLButtonElement>) => release(e,false),
       onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => release(e,true),
@@ -398,20 +414,10 @@ export default function GameView() {
     (raceSummary.delta??0)<0 ? `${Math.abs(raceSummary.delta!).toFixed(1)}s faster` : `${raceSummary.delta!.toFixed(1)}s slower`;
 
 
-  if (glError) return (
-    <section role="alert" className="grid h-[100dvh] w-full place-items-center bg-[var(--sky)] p-3 text-center font-body text-[var(--navy)]">
-      <div className="tc-error-card max-w-sm rounded-3xl border-4 border-white bg-[var(--cream)] p-5 shadow-xl">
-        <div className="font-display text-xl font-bold sm:text-2xl">Tumble Club needs WebGL</div>
-        <p className="mt-2 text-sm font-semibold text-[var(--navy)]/70">
-          Please enable hardware acceleration, restart the game, or try a recent WebGL 2 compatible browser.
-        </p>
-      </div>
-    </section>
-  );
-
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[var(--sky)] font-body text-[var(--navy)] select-none">
-      <canvas ref={canvasRef} className="absolute inset-0 block h-full w-full touch-none" />
+      <canvas ref={canvasRef} aria-hidden={!bootReady} className="absolute inset-0 block h-full w-full touch-none" />
+      {!bootReady?<BootPanel state={boot}/>:<>
 
       {/* soft vignette, strength follows the level's lighting */}
       <div
@@ -527,11 +533,11 @@ export default function GameView() {
                 <PlayIcon className="h-6 w-6 transition group-hover:scale-110" />
                 Play
               </button>
-              <button type="button" disabled={practiceChoices.length===0} onClick={()=>{setPracticeStart(practiceChoices[0]?.startIndex??0);setPracticeMenu(true);}}
+              <button type="button" disabled={practiceChoices.length===0} onClick={()=>{if(!gameRef.current)return;setPracticeStart(practiceChoices[0]?.startIndex??0);setPracticeMenu(true);}}
                 className="tc-practice-open rounded-2xl border-2 border-[var(--navy)]/15 border-b-4 bg-white/90 px-3 py-2 font-display text-lg font-bold text-[var(--navy)] shadow-sm disabled:opacity-40">
                 Practice
               </button>
-              <button type="button" onClick={()=>setTourMenu(true)}
+              <button type="button" onClick={()=>{if(gameRef.current)setTourMenu(true);}}
                 className="tc-tour-open rounded-2xl border-2 border-[#528f89]/35 border-b-4 bg-[#d9efe8] px-2 py-2 font-display text-lg font-bold text-[var(--navy)] shadow-sm">
                 Club Tour
               </button>
@@ -563,7 +569,7 @@ export default function GameView() {
             <p className="tc-practice-description mt-2 text-sm font-semibold text-[var(--navy)]/70">Reach the real goal. Checkpoint starts have brief protection. No medals, bests, ghosts or splits.</p>
             <label className="tc-practice-field mt-3 block">
               <span className="mb-1 block text-xs font-extrabold uppercase tracking-wider text-[var(--navy)]/65">{LEVELS[levelIdx].name}</span>
-              <select autoFocus aria-label="Practice sector" value={selectedPractice?.startIndex??0} onChange={e=>setPracticeStart(Number(e.target.value))}
+              <select autoFocus aria-label="Practice sector" value={selectedPractice?.startIndex??0} onChange={e=>{if(gameRef.current)setPracticeStart(Number(e.target.value));}}
                 className="w-full min-w-0 rounded-xl border-2 border-[var(--navy)]/15 bg-white px-2 py-2 font-bold text-[var(--navy)]">
                 {practiceChoices.map(o=><option key={o.startIndex} value={o.startIndex}>{practiceLabel(o)}</option>)}
               </select>
@@ -998,6 +1004,7 @@ export default function GameView() {
           <MedalCoin medal={hud.playerPlace===1?"gold":hud.playerPlace<=3?"silver":"bronze"}/>
         </div>
       )}
+      </>}
     </div>
   );
 }
