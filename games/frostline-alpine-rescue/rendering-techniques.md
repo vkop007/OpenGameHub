@@ -258,3 +258,7 @@ Six original authored overhead frames are replaced by grounded human-scale PBR d
 ## 2.18 — one authentic parked winter scout
 
 Pinned Tevy CC0 Snowmobile v1 LOD1: original 1,078,528-byte GLB, original embedded Basis KTX2 material maps and Meshopt; exact authored static pose, six merged same-material meshes (17 source primitives, 10,778 indexed triangles), disabled parked transmission and lamp/screen emission. Source-local one shared renderer-bound Basis lease covers rover, crew and scout, no additional worker/decoder. Same exact crew site center and original route, actual measured 1.77m localized conservative circular collision envelope, original 2.4m van fallback unchanged. No new light, mission rule, interaction or external request.
+
+## 2.19 — truthful road-follow HUD guidance
+
+Use actual nearest road progress and a short 22m source route lookahead; return toward actual road when off-route, guide back after overshoot, direct to existing nearby objective only when true radial and along-route distance agree; suppress arrow inside the original 14m stop zone. True objective distance, existing early C14 brake/hold, mission/scoring/physics/records untouched. No automatic control or game input change. Compact cue inline in objective data row without adding vertical height or showing hidden GPS.
