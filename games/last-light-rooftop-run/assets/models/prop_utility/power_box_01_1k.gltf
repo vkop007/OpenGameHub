@@ -144,7 +144,7 @@
     {
       "bufferView": 3,
       "componentType": 5123,
-      "count": 4248,
+      "count": 3246,
       "type": "SCALAR"
     },
     {
@@ -178,7 +178,7 @@
     {
       "bufferView": 7,
       "componentType": 5123,
-      "count": 59568,
+      "count": 38940,
       "type": "SCALAR"
     }
   ],
@@ -203,7 +203,7 @@
     },
     {
       "buffer": 0,
-      "byteLength": 8496,
+      "byteLength": 6492,
       "byteOffset": 40192,
       "target": 34963
     },
@@ -227,7 +227,7 @@
     },
     {
       "buffer": 0,
-      "byteLength": 119136,
+      "byteLength": 77880,
       "byteOffset": 662960,
       "target": 34963
     }

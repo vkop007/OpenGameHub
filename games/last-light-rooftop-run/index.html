@@ -87,6 +87,11 @@
             <summary>Route briefing <span id="course-brief-count" class="brief-count">5 gates</span></summary>
             <div class="course-brief-body">
               <p id="course-brief-text">Checkpoint gates lead to the final spire beacon.</p>
+              <section class="course-atlas" aria-label="Course checkpoint elevation profile">
+                <div class="atlas-heading"><span>ROUTE PROFILE</span><span id="course-atlas-meta"></span></div>
+                <svg id="course-atlas-svg" role="img" aria-label="Checkpoint recovery elevation profile"></svg>
+                <p>Checkpoint anchors, not a traversable path. S launch · numbered gates · B beacon.</p>
+              </section>
               <ol id="course-gates" class="course-gates" aria-label="Checkpoint order"></ol>
               <p id="course-brief-tip"></p>
               <div class="course-brief-footer">
@@ -151,6 +156,11 @@
         </div>
 
         <!-- Optional Stats / Fallback Badges -->
+        <aside id="live-atlas" class="live-atlas hidden" aria-label="Live checkpoint elevation profile">
+          <div class="atlas-heading"><span>ROOFTOP PROFILE</span><span class="atlas-live-key">● YOU</span></div>
+          <svg id="live-atlas-svg" role="img" aria-label="Player position and checkpoint elevation anchors"></svg>
+          <span id="live-atlas-readout" class="live-atlas-readout">Position unavailable</span>
+        </aside>
         <div id="hud-stats" class="hud-stats hidden"></div>
         <button id="hud-fallback-badge" class="hud-fallback-badge hidden"></button>
       </div>
@@ -213,6 +223,8 @@
               <p id="auto-fx-status" class="auto-fx-status" role="status">Manual mode</p>
             </div>
             <label class="route-guide-row"><span>Checkpoint route guidance</span><input id="show-route-guide" type="checkbox" checked /></label>
+            <label class="route-guide-row"><span>Live elevation profile</span><input id="show-live-atlas" type="checkbox" aria-describedby="atlas-setting-hint" /></label>
+            <p id="atlas-setting-hint" class="setting-hint">Optional checkpoint profile shows your real height and straight-line distance to the next gate, not a navigable map. Hidden while performance stats are open.</p>
           </div>
 
           <p id="postfx-hint" class="setting-hint">Turning off Bloom &amp; SMAA removes effect passes. The original renderer can raise its native pixel-ratio cap on high-DPI displays; performance depends on your device. Physics settings are unchanged.</p>
@@ -268,6 +280,12 @@
           </div>
           <h2 id="scenic-view-title">Starting Rooftop &amp; Skyline</h2>
           <p id="scenic-course-label">Golden Hour · authored camera view</p>
+          <div class="scenic-look-heading"><span>SCENE LOOK</span><span id="scenic-look-status">Authored scene</span></div>
+          <div id="scenic-looks" class="scenic-look-grid" role="group" aria-label="Genuine renderer lighting presets">
+            <button type="button" class="btn-ghost" data-look="authored" aria-pressed="true" title="Reload this preview and restore exact authored lighting">ORIGINAL ↻</button>
+            <button type="button" class="btn-ghost" data-look="contrast" aria-pressed="false" disabled>CRISP CONTRAST</button>
+            <button type="button" class="btn-ghost" data-look="haze" aria-pressed="false" disabled>SOFT HAZE</button>
+          </div>
           <div class="scenic-actions">
             <button type="button" class="btn-ghost scenic-arrow" id="scenic-prev" aria-label="Previous camera angle">‹</button>
             <button type="button" class="btn-ghost scenic-arrow" id="scenic-next" aria-label="Next camera angle">›</button>
@@ -275,7 +293,7 @@
             <button type="button" class="btn-ghost" id="scenic-hide">HIDE UI</button>
             <button type="button" class="btn-primary" id="scenic-exit">RETURN</button>
           </div>
-          <p id="scenic-instructions" class="scenic-instructions">← / → cameras · H hide interface. Lighting Lab opens the original renderer’s controls; sun direction refreshes on camera change. Return restores the authored mission.</p>
+          <p id="scenic-instructions" class="scenic-instructions">← / → cameras · H hide interface. Scene looks and Lighting Lab use the original renderer. Original reloads this view; Return restores the mission.</p>
         </div>
         <button type="button" class="btn-ghost scenic-reveal hidden" id="scenic-reveal" aria-label="Show scenic gallery controls">UI</button>
       </section>
