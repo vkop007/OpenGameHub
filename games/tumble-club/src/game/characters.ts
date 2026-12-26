@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CharacterDef, CHARACTERS, canvasTexture, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
+import { CharacterDef, CHARACTERS, canvasTexture, bumpTexture, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
 
 export interface BeanAnimState {
   state: string;
@@ -21,6 +21,7 @@ export interface BeanVisual {
   shadow: THREE.Mesh;
   ring?: THREE.Mesh;
   update: (dt: number, s: BeanAnimState, time: number) => void;
+  resetPose: () => void;
   dispose: () => void;
 }
 
@@ -67,13 +68,19 @@ function addEyes(parent: THREE.Group, ink: THREE.Material) {
 
 function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
   const g = new THREE.Group();
-  const main = toyMat(color, { rough: 0.38, clearcoat: 0.5, clearcoatRough: 0.2, sheen: 0.1 });
+  const main = toyMat(color, kind==="crown"?{rough:.27,metal:.32,clearcoat:.62,clearcoatRough:.16}:{ rough: 0.38, clearcoat: 0.5, clearcoatRough: 0.2, sheen: 0.1 });
   const acc = toyMat(accent, { rough: 0.32, clearcoat: 0.7, clearcoatRough: 0.15 });
   const spinners: THREE.Object3D[] = [];
   if (kind === "crown") {
     const band = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.16, 14, 1, true), main);
     band.position.y = 0.06;
     g.add(band);
+    const rimMat=toyMat(0xffd77a,{rough:.24,metal:.42,clearcoat:.67,clearcoatRough:.14});
+    for(const [radius,y] of [[.294,.012],[.275,.133]]){
+      const rimGeo=new THREE.TorusGeometry(radius,.024,8,24);
+      rimGeo.rotateX(Math.PI/2);rimGeo.userData.ownedHat=true;
+      const rim=new THREE.Mesh(rimGeo,rimMat);rim.position.y=y;g.add(rim);
+    }
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
       const spike = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 8), main);
@@ -183,6 +190,8 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   shellMat.roughness = .38;
   shellMat.clearcoat = .48;
   shellMat.clearcoatRoughness = .21;
+  shellMat.bumpMap = bumpTexture("grain") ?? null;
+  shellMat.bumpScale = .045;
   const body = new THREE.Mesh(sphereGeo(1, 32, 24), shellMat);
   body.scale.set(0.58, 0.73, 0.53);
   body.position.y = 0.87;
@@ -239,6 +248,7 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   }
 
   const legs: THREE.Group[] = [];
+  const feet: THREE.Mesh[] = [];
   for (const sx of [-1, 1]) {
     const pivot = new THREE.Group();
     pivot.position.set(sx * 0.2, 0.36, 0);
@@ -250,6 +260,7 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     foot.scale.set(0.14, 0.09, 0.19);
     foot.position.set(0, -0.22, 0.05);
     pivot.add(foot);
+    feet.push(foot);
     squash.add(pivot);
     legs.push(pivot);
   }
@@ -282,7 +293,25 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   const cheerSeed = Math.random() * 10;
   let previousState = "idle";
 
+  /** A replay/restart/course swap begins with a true neutral articulation.
+   * A rejected or interrupted frame must never poison a subsequent pose. */
+  const resetPose = () => {
+    tilt.rotation.set(0,0,0);tilt.position.set(0,0,0);
+    squash.scale.set(1,1,1);squash.position.set(0,0,0);
+    for(let i=0;i<2;i++){
+      arms[i].rotation.set(0,0,i===0?-.22:.22);
+      legs[i].rotation.set(0,0,0);feet[i].rotation.set(0,0,0);
+      eyes[i].scale.y=1;brows[i].rotation.z=i===0?.12:-.12;brows[i].position.y=1.32;
+    }
+    hat.group.rotation.set(0,0,0);mouth.scale.set(1,1,1);
+    for(const sp of hat.spinners)sp.rotation.y=0;
+    blink=0;blinkTimer=2.3;previousState="idle";
+  };
+
   const update = (dt: number, s: BeanAnimState, time: number) => {
+    dt=Number.isFinite(dt)?Math.max(0,Math.min(.1,dt)):0;
+    if(![tilt.rotation.x,tilt.rotation.z,tilt.position.y,squash.scale.y,squash.position.y].every(Number.isFinite)||
+      Math.abs(squash.scale.y)>3||Math.abs(tilt.position.y)>4)resetPose();
     const speed = Math.abs(s.speed);
     const run = clamp(speed / 8, 0, 1.2);
     const phase = s.animPhase;
@@ -392,6 +421,13 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     arms[1].rotation.z += (armRz - arms[1].rotation.z) * k;
     legs[0].rotation.x += (legLx - legs[0].rotation.x) * k;
     legs[1].rotation.x += (legRx - legs[1].rotation.x) * k;
+    // Rubber shoe roll: plant the forward heel and flex the trailing toe.
+    // Pose remains entirely visual; contact/step height belongs to RaceSim.
+    for(let i=0;i<feet.length;i++){
+      const leg=i===0?legLx:legRx;
+      const roll=s.grounded&&run>.08?clamp(-leg*.34,-.25,.25):!s.grounded?-.12:0;
+      feet[i].rotation.x=damp(feet[i].rotation.x,roll,18,dt);
+    }
 
     // blink
     blinkTimer -= dt;
@@ -425,10 +461,12 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     shadow,
     ring,
     update,
+    resetPose,
     dispose: () => {
       // geometries/materials are shared caches; only unique ones are disposed
       shellMat.dispose();
       livery.dispose();
+      hat.group.traverse(o=>{if(o instanceof THREE.Mesh&&o.geometry.userData.ownedHat)o.geometry.dispose();});
       shadow.geometry.dispose();
       (shadow.material as THREE.Material).dispose();
       if (ring) {

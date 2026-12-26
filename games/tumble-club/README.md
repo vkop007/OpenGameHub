@@ -54,3 +54,15 @@ and serves the checked-in runtime directly under the versioned game URL.
 - Original floor warning arrows/rings follow actual piston travel, geyser
   phases and occupied sinking surfaces. Shape and pulse reinforce color;
   warnings never modify obstacle timing or collision.
+
+## Art and platform lifecycle
+
+Course presentation is dressed after RaceSim creates all collision and gameplay
+records, before static batching. Modular rubber/ice/metal deck materials and
+inlaid edges, sculpted gate/piston details, iced floe cracks and molten geyser
+plumes/sparks are original local geometry and textures. Dressing does not add
+physical hazards or change gameplay timing. The optional OpenGameHub v1
+lifecycle bridge sends readiness and fixed graphics-error messages; incoming
+bridge initialization requires the authentic parent WindowProxy and namespace.
+The game retains the opaque sandbox, and standalone unsupported graphics
+shows only the actionable WebGL error card, not unusable controls.

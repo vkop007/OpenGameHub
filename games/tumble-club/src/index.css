@@ -222,3 +222,7 @@ canvas {
   .tc-enter-hint { display:none; }
   .tc-result-actions { margin-top:.3rem;gap:.35rem; }
 }
+@media(max-height:285px) {
+  .tc-error-card { padding:.85rem; }
+  .tc-error-card p { font-size:.83rem;line-height:1.35; }
+}
