@@ -1,3 +1,4 @@
+import type { SplitSummary } from "./sessionSplits";
 /** Course progression is kept in memory even if a sandboxed iframe is an
  * opaque origin and the browser refuses Web Storage. No account/network
  * requests. Device storage is optional; ghosts are always session-only. */
@@ -25,6 +26,8 @@ export interface ProgressView extends ProgressSnapshot {
   result: FinishSummary | null;
   ghosts: Partial<Record<CourseId, number>>;
   ghostEnabled: boolean;
+  splitResult?: SplitSummary|null;
+  splitReferenceTimes?: Partial<Record<CourseId,number>>;
 }
 type StorageAccess = Pick<Storage, "getItem" | "setItem">;
 const KEY = "tumble-club-progress-v2";

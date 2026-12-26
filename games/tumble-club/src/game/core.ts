@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { RouteTelemetry } from "./routeWayfinding";
+import type { LiveSplit } from "./sessionSplits";
 
 /* ------------------------------------------------------------------ */
 /*  Tumble Club — shared constants, types and tiny math helpers        */
@@ -127,6 +128,7 @@ export interface HudState {
   levelName: string;
   inRedLight: boolean;
   route?: RouteTelemetry;
+  split?: LiveSplit|null;
 }
 
 export interface RaceResult {

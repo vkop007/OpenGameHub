@@ -5,6 +5,7 @@ import { LEVELS } from "@/game/levels";
 import { initialProgressView, type CourseId, type Medal, type ProgressView } from "@/game/progression";
 import { gameBridge } from "@/game/bridge";
 import { startSignal, signalCount } from "@/game/racePresentation";
+import { formatSplitDelta, type LiveSplit, type SplitSummary, type SplitRow } from "@/game/sessionSplits";
 
 const initialHud: HudState = {
   phase: "title",
@@ -60,6 +61,46 @@ const fmt = (t: number) => {
   const s = (tenths%600)/10;
   return `${m}:${s.toFixed(1).padStart(4, "0")}`;
 };
+
+const fmtSplitTime = (seconds:number)=> {
+  const c=Math.round(seconds*100);
+  return Math.floor(c/6000)+":"+((c%6000)/100).toFixed(2).padStart(5,"0");
+};
+function splitText(split:LiveSplit) {
+  if(split.outcome==="baseline")return "Session split recorded";
+  if(split.outcome==="missing")return "No matching reference split";
+  if(split.outcome==="tie")return "Matched session reference";
+  return (split.outcome==="ahead"?"Ahead ":"Behind ")+Math.abs(split.delta!).toFixed(2)+"s · session ref";
+}
+function SplitRecap({result,labels}: {result:SplitSummary;labels:string[]}) {
+  const ref=result.referenceTime;
+  const renderDelta=(row:SplitRow,sector=false)=>formatSplitDelta(sector?row.sectorDelta:row.delta);
+  return (
+    <details className="tc-split-recap" data-split-recap="true">
+      <summary>
+        <span className="font-display font-bold">Checkpoint splits</span>
+        <span className="tc-split-recap-meta">{ref===null?"Reference recorded":result.compared?result.ahead+"/"+result.compared+" ahead":"No comparable splits"}</span>
+      </summary>
+      <div className="tc-split-recap-body">
+        <p>{ref===null?"Your actual checkpoint times are the reference for your next completed race this session. Reload clears split history.":`Compared with the fastest completed session race (${fmt(ref)}). Reload clears split history; skipped checkpoints are not estimated.`}</p>
+        <div className="tc-split-table" role="table" aria-label="Actual checkpoint splits and sector deltas">
+          <div role="row" className="tc-split-table-head">
+            <span role="columnheader">Checkpoint</span><span role="columnheader">Elapsed</span><span role="columnheader">Split Δ</span><span role="columnheader">Sector Δ</span>
+          </div>
+          {result.rows.map(row=>(
+            <div role="row" key={row.index} data-split-row={row.index} data-split-outcome={row.outcome}>
+              <span role="cell" title={labels[row.index-1]??""}><b>{String(row.index).padStart(2,"0")}</b> {labels[row.index-1]??"Checkpoint"}</span>
+              <span role="cell">{row.time===null?"—":fmtSplitTime(row.time)}</span>
+              <span role="cell" className="tc-split-delta" data-delta={row.delta!==null?row.delta:""}>{renderDelta(row)}</span>
+              <span role="cell" className="tc-split-delta" title={row.sectorTime===null?"Adjacent checkpoint not recorded":`Sector ${row.sectorTime.toFixed(2)}s`}>{renderDelta(row,true)}</span>
+            </div>
+          ))}
+        </div>
+        <p className="tc-split-explain">Negative is quicker. Positive is slower. “—” means unavailable, not zero. Sector compares between adjacent saved checkpoints.</p>
+      </div>
+    </details>
+  );
+}
 
 function Crown({ className = "" }: { className?: string }) {
   return (
@@ -266,9 +307,10 @@ export default function GameView() {
   const countText=signal==="three"?"Ready":signal==="two"?"Set":signal==="one"?"Get set":"Race on";
   const bannerVisible = hud.inRedLight && hud.bannerTone !== "none" && hud.phase !== "countdown";
   const route=hud.route;
+  const liveSplit=hud.split;
   const nextDistance=route?.signedMeters;
   const nextText=nextDistance===null||nextDistance===undefined?"":nextDistance < -1?Math.abs(nextDistance)+"m back":nextDistance<=1?"Here":nextDistance+"m";
-  const routeLabel=route?("Checkpoint "+route.cleared+" of "+route.total+" saved"+(route.next?"; next "+route.next+" "+nextText:"; final approach")):"";
+  const routeLabel=route?("Checkpoint "+route.cleared+" of "+route.total+" saved"+(route.next?"; next "+route.next+" "+nextText:"; final approach")+(liveSplit?"; "+splitText(liveSplit):"")):"";
 
   const toast =
     hud.zapFlash > 0
@@ -289,6 +331,7 @@ export default function GameView() {
   const ghostTime = progress.ghosts[courseId];
   const ghostAvailable = ghostTime !== undefined;
   const raceSummary = progress.result?.levelId===courseId ? progress.result : null;
+  const splitResult=progress.splitResult?.levelId===courseId?progress.splitResult:null;
   const newBest = raceSummary?.newBest ?? false;
   const medalCount=Object.values(progress.courses).filter(c=>c.medal!=="none").length;
   const bestDelta = !raceSummary ? "" : raceSummary.previousBest===null ? "First recorded finish" :
@@ -499,6 +542,8 @@ export default function GameView() {
                       <span>{route.cleared}/{route.total}</span>
                     </span>
                   )}
+                  {liveSplit&&!hud.finished&&liveSplit.delta!==null&&<span data-route-live-split={liveSplit.delta} className="tc-route-live-split" data-tone={liveSplit.outcome}
+                    title={splitText(liveSplit)}>{formatSplitDelta(liveSplit.delta)}</span>}
                 </div>
                 {route&&!hud.finished&&(
                   <div className="tc-route-next" title={route.next?"Next: "+route.next+" · "+nextText:"Final approach"}>
@@ -540,7 +585,11 @@ export default function GameView() {
                   toast.tone === "red" ? "bg-[#e8453c]" : toast.tone === "blue" ? "bg-[#2b9fd8]" : "bg-[#1fae7a]"
                 }`}
               >
-                {toast.text}
+                <div>{toast.text}</div>
+                {toast.tone==="green"&&liveSplit&&route?.cleared===liveSplit.index&&(
+                  <div role="status" data-live-split={liveSplit.index} data-split-tone={liveSplit.outcome}
+                    className="tc-live-split">{splitText(liveSplit)}</div>
+                )}
               </div>
             </div>
           )}
@@ -688,7 +737,13 @@ export default function GameView() {
                 </div>
                 <div className="text-right leading-tight">
                   <div className="text-[10px] font-extrabold text-[var(--navy)]/55" data-result-best>{bestLabel} {fmt(raceSummary.bestTime)}</div>
-                  <div className={`text-[11px] font-extrabold ${raceSummary.newBest?"text-[#258451]":"text-[var(--navy)]/75"}`} data-result-delta>{bestDelta}</div>
+                  <div className="tc-split-delta-line">
+                    <div className={`text-[11px] font-extrabold ${raceSummary.newBest?"text-[#258451]":"text-[var(--navy)]/75"}`} data-result-delta>{bestDelta}</div>
+                    {splitResult&&splitResult.referenceTime!==null&&splitResult.compared>0&&(
+                      <span className="tc-split-mini" data-split-compared={splitResult.compared}
+                        title="Checkpoint splits ahead of the fastest prior completed race this session">{splitResult.ahead}/{splitResult.compared} ahead</span>
+                    )}
+                  </div>
                 </div>
               </div>
             )}
@@ -722,6 +777,8 @@ export default function GameView() {
                 Course select
               </button>
             </div>
+
+            {splitResult&&<SplitRecap result={splitResult} labels={route?.ticks.map(t=>t.label)??[]}/>}
 
             <div className="mt-4 overflow-hidden rounded-xl border-2 border-white bg-white/60">
               {results.map((r) => (

@@ -91,3 +91,18 @@ flag highlighted and an original in-world text badge. Original flag geometry
 is replaced only when the course's known legacy noncolliding flag matches.
 The exact race simulation, course collision, checkpoint locations and camera
 remain unchanged. No remote game asset is fetched.
+
+## Session checkpoint split comparisons
+
+Actual fixed-step saved checkpoint times are recorded only when the real
+checkpoint index advances. The fastest completed run per course in the
+current iframe session is the reference for later attempts, frozen at the
+start of each race; tie/slower results never replace it. Live checkpoint
+feedback shows ahead/behind/reference matched using actual elapsed split
+time. The results recap reports cumulative checkpoint delta and adjacent
+sector delta only when both runs saved the required points; skipped points
+are unavailable, not estimated from positions or ghost samples. Abandoned
+races do not save a reference, restart clears live data, course references
+are independent, and reload clears session split history (even when device
+best-time storage is available). No new physics, network, storage or GPU
+pass is involved.
