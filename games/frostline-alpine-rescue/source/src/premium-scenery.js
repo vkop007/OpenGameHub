@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { acquireFrostlineKTX2 } from './shared-ktx2.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import { CREW_SCOUT,prepareCrewScout,disposeCrewScoutSource } from './crew-scout.js';
 
 const FILES={boulder:'boulder_01-lods.glb',cliff:'rock_face_01-lods.glb',barrier:'concrete_road_barrier_02-lods.glb',medical:'medical_box.glb',utility:'utility_box_01.glb'};
 function url(file){return new URL((import.meta.env?.BASE_URL||'./')+'premium-assets/'+file,document.baseURI).href;}
@@ -32,8 +33,8 @@ export async function loadPremiumAssets(renderer=null){
     }));
     if(compressed){
       const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(compressed.loader);
-      const names=[['hiker','hiker-lod1.glb'],['marshal','race-marshal-lod1.glb']];
-      await Promise.all(names.map(async ([key,file])=>{try{const gltf=await loader.loadAsync(url(file));assets[key]={scene:gltf.scene,animations:gltf.animations};}catch(error){console.warn('Optional rigged alpine crew unavailable:',key,error?.message||error);assets[key]=null;}}));
+      const names=[['hiker','hiker-lod1.glb'],['marshal','race-marshal-lod1.glb'],['snowmobile',CREW_SCOUT.file]];
+      await Promise.all(names.map(async ([key,file])=>{try{const gltf=await loader.loadAsync(url(file));if(key==='snowmobile'){const prepared=prepareCrewScout(gltf);disposeCrewScoutSource(gltf.scene,!!prepared);assets[key]=prepared;if(!prepared)console.warn('Optional stranded scout snowmobile unavailable: source validation');}else assets[key]={scene:gltf.scene,animations:gltf.animations};}catch(error){console.warn(key==='snowmobile'?'Optional stranded scout snowmobile unavailable:':'Optional rigged alpine crew unavailable:',key,error?.message||error);assets[key]=null;}}));
     }
     return assets;
   } finally { compressed?.release(); }

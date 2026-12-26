@@ -1,0 +1,47 @@
+{
+  "sourcePage": "https://tevy.dev/models/snowmobile",
+  "license": "CC0 1.0 Universal",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sourceVersion": "v1, 2026-10-28",
+  "sourceDescription": "Generic trail snowmobile, two-up seat, twin skis and rubber track",
+  "officialPageVerified": "2026-12-26",
+  "assets": [
+    {
+      "path": "snowmobile-v1-lod1.glb",
+      "sourceUrl": "https://tevy.dev/models/snowmobile/v1/lod1.glb",
+      "bytes": 1078528,
+      "sha256": "3104a8224053a5e8ac3886338e0990f046a0e2048c161c7ca26d4d282ddcc685",
+      "copyright": "CC0 1.0, https://tevy.dev",
+      "triangles": 10778,
+      "images": [
+        {
+          "name": "nrm1",
+          "mime": "image/ktx2",
+          "bytes": 500888,
+          "sha256": "5186202eeea85a4678b47d3d8ceb85ec4126a41f076e9c3902dabbca26836f21"
+        },
+        {
+          "name": "col1",
+          "mime": "image/ktx2",
+          "bytes": 191389,
+          "sha256": "2684d69b2b970ce8a14ae32dde7c0710169331c48cd080d72e9c17575661a926"
+        },
+        {
+          "name": "rough1",
+          "mime": "image/ktx2",
+          "bytes": 185519,
+          "sha256": "0d85cd94fe19f74eff3f7655a26730e5d3e58ef8038155cfc310420c9c050411"
+        }
+      ]
+    }
+  ],
+  "integration": {
+    "scope": "Single static parked stranded crew scout at checkpoint2, same authored site center and orientation. No new interactive vehicle, no brand or endorsement. Exact original bundled GLB; runtime converts normalized quantized attributes to float before preserving source pose in six same-material rigid meshes. Original source color, normal and roughness atlases retained. Only glass transmission disabled and roughness increased; lamp, screen and red emission disabled to depict an inactive parked sled and avoid transmission target. No new lights. Original fallback vehicle and collider retained if native asset unavailable.",
+    "chosenLod": 1,
+    "sourcePrimitives": 17,
+    "sourceMaterials": 6,
+    "sourceTriangles": 10778,
+    "candidateColliderRadiusMeters": 1.77,
+    "fallbackColliderRadiusMeters": 2.4
+  }
+}
