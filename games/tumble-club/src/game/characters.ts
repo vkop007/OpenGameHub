@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { makeContactShadowTexture } from "./contactShadow";
 import { LIVERY_WIDTH, LIVERY_HEIGHT, LIVERY_FINISH, paintRaceLivery } from "./liveryArt.ts";
+import { batchHatMeshes, type HatBatch, type HatBatchStats } from "./hatBatch.ts";
 import { CharacterDef, CHARACTERS, canvasTexture, bumpTexture, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
 
 export interface BeanAnimState {
@@ -27,6 +28,9 @@ export interface BeanVisual {
   ring?: THREE.Mesh;
   update: (dt: number, s: BeanAnimState, time: number) => void;
   resetPose: () => void;
+  optimizeHat: () => HatBatchStats;
+  showOriginalHat: (value:boolean) => void;
+  hatBatchInfo: () => HatBatchStats|null;
   dispose: () => void;
 }
 
@@ -59,11 +63,12 @@ function addEyes(parent: THREE.Group, ink: THREE.Material) {
 
 function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
   const g = new THREE.Group();
+  const own=<T extends THREE.BufferGeometry>(geometry:T)=>{geometry.userData.ownedHat=true;return geometry;};
   const main = toyMat(color, kind==="crown"?{rough:.27,metal:.32,clearcoat:.62,clearcoatRough:.16}:{ rough: 0.38, clearcoat: 0.5, clearcoatRough: 0.2, sheen: 0.1 });
   const acc = toyMat(accent, { rough: 0.32, clearcoat: 0.7, clearcoatRough: 0.15 });
   const spinners: THREE.Object3D[] = [];
   if (kind === "crown") {
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.3, 0.16, 14, 1, true), main);
+    const band = new THREE.Mesh(own(new THREE.CylinderGeometry(0.27, 0.3, 0.16, 14, 1, true)), main);
     band.position.y = 0.06;
     g.add(band);
     const rimMat=toyMat(0xffd77a,{rough:.24,metal:.42,clearcoat:.67,clearcoatRough:.14});
@@ -74,7 +79,7 @@ function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
     }
     for (let i = 0; i < 5; i++) {
       const a = (i / 5) * TAU;
-      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.085, 0.24, 8), main);
+      const spike = new THREE.Mesh(own(new THREE.ConeGeometry(0.085, 0.24, 8)), main);
       spike.position.set(Math.cos(a) * 0.25, 0.24, Math.sin(a) * 0.25);
       g.add(spike);
       const jewel = new THREE.Mesh(sphereGeo(0.045, 8, 6), acc);
@@ -82,19 +87,19 @@ function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
       g.add(jewel);
     }
   } else if (kind === "propeller") {
-    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.3, 24, 12, 0, TAU, 0, Math.PI / 2), main);
+    const cap = new THREE.Mesh(own(new THREE.SphereGeometry(0.3, 24, 12, 0, TAU, 0, Math.PI / 2)), main);
     cap.position.y = 0.02;
     g.add(cap);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 16), acc);
+    const brim = new THREE.Mesh(own(new THREE.CylinderGeometry(0.33, 0.33, 0.04, 16)), acc);
     brim.position.y = 0.02;
     g.add(brim);
-    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8), acc);
+    const stem = new THREE.Mesh(own(new THREE.CylinderGeometry(0.035, 0.035, 0.14, 8)), acc);
     stem.position.y = 0.34;
     g.add(stem);
     const prop = new THREE.Group();
     prop.position.y = 0.42;
     for (const sx of [-1, 1]) {
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.035, 0.11), acc);
+      const blade = new THREE.Mesh(own(new THREE.BoxGeometry(0.34, 0.035, 0.11)), acc);
       blade.position.x = sx * 0.17;
       blade.rotation.z = sx * 0.12;
       prop.add(blade);
@@ -104,18 +109,18 @@ function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
     g.add(prop);
     spinners.push(prop);
   } else if (kind === "cone") {
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.52, 16), main);
+    const cone = new THREE.Mesh(own(new THREE.ConeGeometry(0.26, 0.52, 16)), main);
     cone.position.y = 0.26;
     g.add(cone);
     const pom = new THREE.Mesh(sphereGeo(0.09, 10, 8), acc);
     pom.position.y = 0.55;
     g.add(pom);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.06, 16), acc);
+    const band = new THREE.Mesh(own(new THREE.CylinderGeometry(0.265, 0.265, 0.06, 16)), acc);
     band.position.y = 0.06;
     g.add(band);
   } else {
     for (const sx of [-1, 1]) {
-      const loop = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.28, 10), main);
+      const loop = new THREE.Mesh(own(new THREE.ConeGeometry(0.15, 0.28, 10)), main);
       loop.position.set(sx * 0.16, 0.06, 0);
       loop.rotation.z = sx * -1.15;
       loop.scale.set(1, 1, 0.55);
@@ -230,6 +235,7 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   }
 
   const hat = addHat(def.hat, def.hatColor, def.accent);
+  let hatBatch:HatBatch|null=null;
   hat.group.position.y = 1.52;
   squash.add(hat.group);
 
@@ -439,7 +445,14 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     ring,
     update,
     resetPose,
+    optimizeHat:()=>{
+      if(!hatBatch)hatBatch=batchHatMeshes([hat.group,...hat.spinners]);
+      return hatBatch.stats;
+    },
+    showOriginalHat:(value)=>hatBatch?.showOriginal(value),
+    hatBatchInfo:()=>hatBatch?.stats??null,
     dispose: () => {
+      hatBatch?.dispose();hatBatch=null;
       // geometries/materials are shared caches; only unique ones are disposed
       shellMat.dispose();
       livery.dispose();
