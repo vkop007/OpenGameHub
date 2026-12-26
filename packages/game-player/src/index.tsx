@@ -47,11 +47,16 @@ export function UniversalGamePlayer({
   const bridgePortRef = useRef<MessagePort | null>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement | null>(null);
   const focusOnLoadRef = useRef(false);
+  const terminalErrorRef = useRef(false);
+  const retiredWindowRef = useRef<Window | null>(null);
+  const retryFocusRef = useRef(false);
+  const retryButtonRef = useRef<HTMLButtonElement | null>(null);
   const controlsGuideId = useId();
 
   const [iframeKey, setIframeKey] = useState(0);
   const [hasStarted, setHasStarted] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
+  const [slowStart, setSlowStart] = useState(false);
   const [loadingProgress, setLoadingProgress] = useState<number | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -78,12 +83,42 @@ export function UniversalGamePlayer({
   useEffect(() => closeBridge, [closeBridge]);
 
   const focusGame = useCallback(() => {
+    if (terminalErrorRef.current || !iframeRef.current) return;
     try {
       iframeRef.current?.focus();
     } catch {
       // Focus may be blocked by the browser.
     }
   }, []);
+
+  useEffect(() => {
+    if (!hasStarted || !isLoading || errorMessage) return;
+    const timer = window.setTimeout(() => setSlowStart(true), 20000);
+    return () => window.clearTimeout(timer);
+  }, [hasStarted, isLoading, errorMessage, iframeKey]);
+
+  useEffect(() => {
+    if (errorMessage && retryFocusRef.current) {
+      retryFocusRef.current = false;
+      retryButtonRef.current?.focus();
+    }
+  }, [errorMessage]);
+
+  const failGame = useCallback((message: string) => {
+    if (terminalErrorRef.current) return;
+    terminalErrorRef.current = true;
+    // Early boot can fail after Play disappears but before the scheduled iframe focus.
+    // Move focus to recovery only when it is in the failed frame or nowhere meaningful.
+    const active = document.activeElement;
+    retryFocusRef.current = focusOnLoadRef.current || active === iframeRef.current || active === document.body;
+    focusOnLoadRef.current = false;
+    closeBridge();
+    setGameStatus(null);
+    setLoadingProgress(null);
+    setSlowStart(false);
+    setIsLoading(false);
+    setErrorMessage(message);
+  }, [closeBridge]);
 
   const handleStart = useCallback(() => {
     // Delay the game document, WebGL context, media and assets until the
@@ -171,9 +206,11 @@ export function UniversalGamePlayer({
 
   const handleMessagePayload = useCallback(
     (validated: GameToPlatformMessage) => {
+      if (terminalErrorRef.current) return;
       switch (validated.type) {
         case "GAME_READY":
           setIsLoading(false);
+          setSlowStart(false);
           setLoadingProgress(100);
           break;
         case "LOADING_PROGRESS":
@@ -182,9 +219,7 @@ export function UniversalGamePlayer({
           }
           break;
         case "GAME_ERROR":
-          focusOnLoadRef.current = false;
-          setErrorMessage(validated.payload?.message || "The game reported a runtime error.");
-          setIsLoading(false);
+          failGame(validated.payload?.message || "The game reported a runtime error.");
           break;
         case "REQUEST_FULLSCREEN":
           void requestFullscreenFromGame();
@@ -200,7 +235,7 @@ export function UniversalGamePlayer({
           break;
       }
     },
-    [requestFullscreenFromGame]
+    [requestFullscreenFromGame, failGame]
   );
 
   useEffect(() => {
@@ -208,7 +243,7 @@ export function UniversalGamePlayer({
       // The strict sandbox has an opaque origin; identity must be checked
       // against the current iframe's browsing context, not the origin string.
       const iframeWindow = iframeRef.current?.contentWindow;
-      if (!iframeWindow || event.source !== iframeWindow) return;
+      if (!iframeWindow || terminalErrorRef.current || event.source === retiredWindowRef.current || event.source !== iframeWindow) return;
       const validated = validateGameMessage(event.data);
       if (validated) handleMessagePayload(validated);
     };
@@ -217,7 +252,9 @@ export function UniversalGamePlayer({
     return () => window.removeEventListener("message", onWindowMessage);
   }, [handleMessagePayload]);
 
-  const handleIframeLoad = useCallback(() => {
+  const handleIframeLoad = useCallback((event: React.SyntheticEvent<HTMLIFrameElement>) => {
+    if (terminalErrorRef.current || event.currentTarget !== iframeRef.current || event.currentTarget.contentWindow === retiredWindowRef.current) return;
+    setSlowStart(false);
     setIsLoading(false);
     closeBridge();
 
@@ -228,7 +265,7 @@ export function UniversalGamePlayer({
         bridgePortRef.current = channel.port1;
         channel.port1.onmessage = (event: MessageEvent) => {
           // Ignore events queued by a previous load or restart.
-          if (bridgePortRef.current !== channel.port1 || iframeRef.current?.contentWindow !== iframeWin) return;
+          if (terminalErrorRef.current || bridgePortRef.current !== channel.port1 || iframeRef.current?.contentWindow !== iframeWin || iframeWin === retiredWindowRef.current) return;
           const validated = validateGameMessage(event.data);
           if (validated) handleMessagePayload(validated);
         };
@@ -244,24 +281,29 @@ export function UniversalGamePlayer({
     }
 
     if (focusOnLoadRef.current) {
-      focusOnLoadRef.current = false;
-      requestAnimationFrame(focusGame);
+      requestAnimationFrame(() => {
+        if (!focusOnLoadRef.current || terminalErrorRef.current || iframeRef.current?.contentWindow !== iframeWin) return;
+        focusOnLoadRef.current = false;
+        focusGame();
+      });
     }
   }, [closeBridge, focusGame, handleMessagePayload]);
 
-  const handleIframeError = useCallback(() => {
-    closeBridge();
-    focusOnLoadRef.current = false;
-    setIsLoading(false);
-    setErrorMessage("Failed to load the game frame. Please try restarting the game.");
-  }, [closeBridge]);
+  const handleIframeError = useCallback((event: React.SyntheticEvent<HTMLIFrameElement>) => {
+    if (event.currentTarget !== iframeRef.current || event.currentTarget.contentWindow === retiredWindowRef.current) return;
+    failGame("Failed to load the game frame. Please try restarting the game.");
+  }, [failGame]);
 
   const handleRestart = useCallback(() => {
+    retiredWindowRef.current = iframeRef.current?.contentWindow ?? null;
+    terminalErrorRef.current = false;
+    retryFocusRef.current = false;
     closeBridge();
     focusOnLoadRef.current = true;
     setHasStarted(true);
     setIsLoading(true);
     setErrorMessage(null);
+    setSlowStart(false);
     setLoadingProgress(null);
     setGameStatus(null);
     setIframeKey((previous) => previous + 1);
@@ -324,7 +366,7 @@ export function UniversalGamePlayer({
               ...(isImmersive ? { width: `min(100%, calc((100dvh - 4.5rem) * ${ratio}))` } : {})
             }}
           >
-            {hasStarted && <iframe
+            {hasStarted && !errorMessage && <iframe
               key={`${game.id}-${iframeKey}`}
               ref={iframeRef}
               data-testid="game-iframe"
@@ -383,6 +425,7 @@ export function UniversalGamePlayer({
                 <div className="relative z-10 flex max-w-full flex-col items-center gap-3 p-3 text-center">
                   <Loader2 className="size-6 animate-spin text-[var(--color-accent)] sm:size-7" aria-hidden="true" />
                   <p className="text-sm font-medium text-white/90">Starting {game.name}…</p>
+                  {slowStart && <p className="max-w-xs text-xs text-white/70">Taking longer than usual? You can restart from the controls below.</p>}
                   {loadingProgress !== null && (
                     <div
                       role="progressbar"
@@ -410,6 +453,8 @@ export function UniversalGamePlayer({
                   <button
                     type="button"
                     onClick={handleRestart}
+                    ref={retryButtonRef}
+                    data-testid="player-retry-button"
                     className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 text-sm font-semibold text-[var(--color-accent-ink)] transition-colors hover:bg-[var(--color-accent-strong)]"
                   >
                     <RotateCcw className="size-4" aria-hidden="true" />

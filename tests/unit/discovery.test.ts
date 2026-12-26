@@ -12,7 +12,7 @@ import {
   detectFrameworkFromDeps,
   detectBuildAdapter
 } from "../../packages/game-discovery/src/index.ts";
-import { validateGameMessage, OPENGAMEHUB_BRIDGE_NAMESPACE } from "../../packages/game-bridge/src/index.ts";
+import { OpenGameHubClientBridge, validateGameMessage, OPENGAMEHUB_BRIDGE_NAMESPACE } from "../../packages/game-bridge/src/index.ts";
 
 export async function runDiscoveryUnitTests(): Promise<number> {
   let passed = 0;
@@ -238,6 +238,39 @@ export async function runDiscoveryUnitTests(): Promise<number> {
   });
   assert.equal(untrustedBridgeMsg, null);
   passed++;
+
+  // 6. SDK accepts a transferred port only from the actual embedding parent,
+  // and closes the previous port when a legitimate replacement is received.
+  const savedWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const parentMessages: unknown[] = [];
+  const parent = { postMessage: (message: unknown) => parentMessages.push(message) };
+  const callbacks: Array<(event: unknown) => void> = [];
+  const fakeWindow = { parent, addEventListener: (_event: string, cb: (event: unknown) => void) => callbacks.push(cb) };
+  const makePort = () => ({ messages: [] as unknown[], closed: false, postMessage(message: unknown) { this.messages.push(message); }, close() { this.closed = true; } });
+  try {
+    Object.defineProperty(globalThis, "window", { configurable: true, value: fakeWindow });
+    const sdk = new OpenGameHubClientBridge();
+    const dispatch = (source: unknown, port: ReturnType<typeof makePort>) => callbacks[0]({ source, data: { namespace: OPENGAMEHUB_BRIDGE_NAMESPACE, type: "BRIDGE_INIT" }, ports: [port] });
+    const forged = makePort();
+    dispatch({}, forged);
+    sdk.ready();
+    assert.equal(forged.messages.length, 0);
+    assert.equal(parentMessages.length, 1);
+    const first = makePort();
+    dispatch(parent, first);
+    sdk.reportProgress(25);
+    assert.equal(first.messages.length, 1);
+    const second = makePort();
+    dispatch(parent, second);
+    assert.equal(first.closed, true);
+    sdk.reportError("test");
+    assert.equal(second.messages.length, 1);
+    assert.equal(forged.messages.length, 0);
+    passed++;
+  } finally {
+    if (savedWindow) Object.defineProperty(globalThis, "window", savedWindow);
+    else Reflect.deleteProperty(globalThis, "window");
+  }
 
   return passed;
 }
