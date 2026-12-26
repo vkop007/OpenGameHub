@@ -24,6 +24,7 @@ import { GhostLibrary, GhostRecorder, type GhostClip, type GhostPose } from "./g
 import { GhostVisual } from "./ghostVisual";
 import { HazardTelegraphs } from "./telegraphs";
 import { StageArt } from "./stageArt";
+import { RacePresentation, finishAge, settledFinish } from "./racePresentation";
 
 const FIXED = 1 / 60;
 
@@ -391,6 +392,8 @@ export class Game {
   private ghostPose: GhostPose = {x:0,y:0,z:0,yaw:0};
   private hazards = new HazardTelegraphs();
   private stageArt: StageArt;
+  private racePresentation = new RacePresentation();
+  private reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
     this.canvas = canvas;
@@ -510,6 +513,7 @@ export class Game {
     this.scene.add(this.impactFX.points);
     this.scene.add(this.hazards.group);
     this.scene.add(this.stageArt.sparks);
+    this.scene.add(this.racePresentation.group);
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
     this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); if(this.paused) this.renderer.render(this.scene,this.camera); };
@@ -809,6 +813,7 @@ export class Game {
     this.ghostVisual?.hide();
     this.hazards.reset();
     this.impactFX.reset();
+    this.racePresentation.reset();
     this.snapCamera = true;
     this.resetInput();
     this.quality.resetTiming();
@@ -922,6 +927,7 @@ export class Game {
     this.paused = false;
     this.resetInput();
     this.impactFX.reset();
+    this.racePresentation.reset();
     this.mode = "playing";
     this.snapCamera = true;
     this.acc = 0;
@@ -1111,12 +1117,26 @@ export class Game {
     this.updateGhost();
     this.hazards.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
     this.stageArt.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
+    const motionReduced = this.reducedMotion?.matches ?? false;
+    const player=this.sim.player, course=this.sim.course;
+    this.racePresentation.update(this.mode,this.sim.phase,this.sim.countdown,this.sim.time,player.pos.z,
+      player.finished,player.finishTime,course.finishZ,course.finishY,player.place,this.quality.index,motionReduced);
     for (let i = 0; i < this.sim.racers.length; i++) {
       const r = this.sim.racers[i];
       const b = this.beans[i];
       b.root.position.copy(r.pos);
-      b.root.rotation.y = r.yaw;
-      b.update(dt, this.sim.racerVisual(r), t);
+      const age=finishAge(r.finished,r.finishTime,this.sim.time);
+      const settled=settledFinish(r.finished,r.grounded,Math.hypot(r.vel.x,r.vel.z),age);
+      // The real settled hero acknowledges the existing camera; no changed
+      // camera route, sim yaw, collision pose or movement before the finish.
+      if(i===0&&settled&&!motionReduced){
+        const facing=Math.atan2(this.camera.position.x-r.pos.x,this.camera.position.z-r.pos.z);
+        const diff=Math.atan2(Math.sin(facing-b.root.rotation.y),Math.cos(facing-b.root.rotation.y));
+        b.root.rotation.y+=diff*(1-Math.exp(-4*dt));
+      }else b.root.rotation.y = r.yaw;
+      b.update(dt, {...this.sim.racerVisual(r),state:settled?"cheer":r.state,
+        ready:this.mode==="playing"&&this.sim.phase==="countdown"?clamp((3-this.sim.countdown)/3,0,1):undefined,
+        celebration:settled?age:undefined,reducedMotion:motionReduced},t);
       const groundY = r.groundY;
       const h = Math.max(0, r.pos.y - groundY);
       b.shadow.position.set(r.pos.x, groundY + 0.035, r.pos.z);
@@ -1230,8 +1250,20 @@ export class Game {
     const enteringCourse = !underChute && !climbing
       ? THREE.MathUtils.smoothstep(p.z, -10, -2) * (1 - THREE.MathUtils.smoothstep(p.z, 3, 7))
       : 0;
-    const dist = THREE.MathUtils.lerp(underChute ? 8.2 : climbing ? 12.4 : 11.2, 5.6, enteringCourse);
-    const height = THREE.MathUtils.lerp(underChute ? 3.9 : climbing ? 7.4 : 6.3, 3.15, enteringCourse);
+    // Once actual results are present, ease the ordinary follow camera
+    // slightly closer and left-frame the settled racer beside the landscape
+    // results card. No cut, no move during the race, no added motion when
+    // the OS requests reduction; ordinary overhead/obstacle safeguards below.
+    const finishPlayer=this.sim.player;
+    const elapsed=finishAge(finishPlayer.finished,finishPlayer.finishTime,this.sim.time);
+    const landscapeResult=this.canvas.clientWidth>=620&&this.canvas.clientHeight>=330;
+    const ceremony=this.sim.phase==="finished"&&landscapeResult&&!this.reducedMotion?.matches&&
+      settledFinish(finishPlayer.finished,finishPlayer.grounded,Math.hypot(finishPlayer.vel.x,finishPlayer.vel.z),elapsed)
+      ? THREE.MathUtils.smoothstep(elapsed,1.1,2.1):0;
+    const raceDist = THREE.MathUtils.lerp(underChute ? 8.2 : climbing ? 12.4 : 11.2, 5.6, enteringCourse);
+    const raceHeight = THREE.MathUtils.lerp(underChute ? 3.9 : climbing ? 7.4 : 6.3, 3.15, enteringCourse);
+    const dist=THREE.MathUtils.lerp(raceDist,6.4,ceremony);
+    const height=THREE.MathUtils.lerp(raceHeight,3.25,ceremony);
     const desired = new THREE.Vector3(p.x * 0.62, this.focusY + height, p.z + dist);
     // While passing under the start banner, cap the camera's elevation
     // beneath its *actual* low-hanging sign (not only the structural beam).
@@ -1257,7 +1289,9 @@ export class Game {
     const rl = course.rl;
     const watching = !!rl && p.z < rl.zoneHi + 6 && p.z > rl.zoneLo - 4;
     this.lookLift += ((watching ? 6.5 : 0) - this.lookLift) * (1 - Math.exp(-1.6 * dt));
-    const lookTarget = new THREE.Vector3(p.x * 0.8, this.focusY + 1.35 - archCamera*.66 + this.lookLift, p.z - (underChute ? 2.5 : 4.2) - this.lookLift * 1.6);
+    const lookTarget = new THREE.Vector3(p.x * 0.8 + ceremony*2.2,
+      this.focusY + THREE.MathUtils.lerp(1.35,1.22,ceremony) - archCamera*.66 + this.lookLift,
+      p.z - THREE.MathUtils.lerp(underChute ? 2.5 : 4.2,1.1,ceremony) - this.lookLift * 1.6);
     this.camLook.lerp(lookTarget, this.snapCamera ? 1 : 1 - Math.exp(-7 * dt));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
@@ -1277,6 +1311,7 @@ export class Game {
     this.impactFX.dispose();
     this.hazards.dispose();
     this.stageArt.dispose();
+    this.racePresentation.dispose();
     this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();

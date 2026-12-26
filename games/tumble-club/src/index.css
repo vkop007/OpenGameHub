@@ -226,3 +226,102 @@ canvas {
   .tc-error-card { padding:.85rem; }
   .tc-error-card p { font-size:.83rem;line-height:1.35; }
 }
+
+/* Race director — UI driven directly by the actual countdown/finish state.
+   Keep guidance above the player silhouette, with a static text label and
+   no strobing or fully-screen animation. */
+.tc-countdown { padding:0; }
+.tc-race-signal {
+  position:absolute; top:clamp(.55rem,3vh,1.35rem); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:.8rem; min-width:13rem; padding:.5rem .8rem;
+  border:2px solid #d6e5df; border-radius:1.05rem;
+  background:linear-gradient(140deg,#123c4af5,#183747f5);
+  color:white; box-shadow:0 5px 0 #12333bb2,0 10px 24px #0a293d33;
+}
+.tc-signal-count {
+  font-size:3.4rem; line-height:1; font-weight:700; font-variant-numeric:tabular-nums;
+  min-width:2.4rem; text-align:center; color:#ffcf5a;
+  text-shadow:0 3px 0 #a36432;
+}
+.tc-signal-info {display:grid; gap:.13rem; min-width:0;}
+.tc-signal-label {font-size:1rem;line-height:1.05;font-weight:700;letter-spacing:.03em;}
+.tc-signal-note {font-size:.7rem;color:#d8e5e6;line-height:1.14;font-weight:800;white-space:nowrap;}
+.tc-signal-lamps {display:flex;gap:.3rem;align-items:center;}
+.tc-signal-lamps i {width:1.15rem;height:.28rem;background:#46606d;border-radius:1rem;border:1px solid #a9bec766;}
+.tc-signal-lamps i.is-lit {background:#ffcc55;box-shadow:0 0 .5rem #ffce5540;border-color:#fff2b5;}
+.tc-race-signal[data-race-signal="three"] .tc-signal-lamps i.is-lit {background:#ff786c;border-color:#ffc4b4;}
+.tc-race-signal-go .tc-signal-count {color:#75f4c6;font-size:2.5rem; text-shadow:0 3px 0 #197970;}
+.tc-race-signal-go .tc-signal-lamps i.is-lit {background:#75f4c6;border-color:#d9fff0;box-shadow:0 0 .5rem #75f4c677;}
+.tc-countdown-controls {
+ position:absolute;bottom:1.2rem;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:.65rem;
+ border:1px solid #ffffff9c;border-radius:.75rem;padding:.5rem .7rem;background:#123c4add;color:white;
+ font-size:.74rem;font-weight:800;white-space:nowrap;box-shadow:0 8px 20px #102e4033;
+}
+.tc-countdown-controls>span {display:flex;align-items:center;gap:.3rem;}
+.tc-countdown-controls>span>span {height:1.4rem;min-width:1.2rem;font-size:.7rem;}
+.tc-finish-cue {
+ top:clamp(3.6rem,12vh,5rem);left:50%;transform:translateX(-50%);
+ display:flex;align-items:center;gap:.7rem;white-space:nowrap;padding:.5rem 1rem;
+ border:2px solid white;border-radius:1rem;background:linear-gradient(125deg,#fff6e6,#ffd358);
+ box-shadow:0 4px 0 #b9782a,0 10px 24px #0d394a45;
+}
+.tc-finish-cue .font-display {font-size:2rem;line-height:1;}
+.tc-finish-detail {font-size:.72rem;line-height:1.2;color:#345565;}
+.tc-finish-flag {display:grid;grid-template-columns:repeat(3,.35rem);gap:.04rem;transform:rotate(-8deg);}
+.tc-finish-flag i {height:.35rem;background:#fff5cb;border-radius:1px;}
+.tc-finish-flag i:nth-child(odd) {background:#143e4b;}
+.tc-results-overlay {background:#123c4a54;}
+.tc-result-badge {position:relative; overflow:hidden; isolation:isolate;}
+.tc-result-badge::before {content:"";position:absolute;inset:4px;border:1.5px solid #fff8da88;border-radius:inherit;z-index:-1;background:linear-gradient(136deg,#fff6e655,transparent 42%,#123c4a28);}
+.tc-result-badge::after {content:"";position:absolute;left:-15%;right:-15%;top:15%;height:23%;transform:rotate(-32deg);background:#ffffff22;z-index:-1;}
+.tc-medal-reveal {display:inline-flex;animation:tc-medal-settle .42s cubic-bezier(.22,.81,.32,1) both;}
+@keyframes tc-medal-settle {from {transform:rotate(-14deg) scale(.75);opacity:.5;} to {transform:none;opacity:1;}}
+/* A landscape result panel leaves the actual finish deck / hero visible.
+   Narrow or short embeds retain the tested center card and compact actions. */
+@media(min-width:840px) and (min-height:420px) {
+  .tc-results-overlay {justify-content:flex-end; padding:clamp(1rem,3vw,2rem);background:linear-gradient(90deg,#123c4a00 10%,#123c4a12 46%,#123c4a96 100%);}
+  .tc-results-card {width:min(43vw,460px);max-height:calc(100dvh - 2.25rem);padding:1.2rem;}
+}
+@media(max-height:410px) {
+  .tc-race-signal {top:.35rem;gap:.43rem;min-width:9rem;padding:.25rem .5rem;border-width:1.5px;border-radius:.65rem;box-shadow:0 3px 0 #12333bb2;}
+  .tc-signal-count {font-size:2rem;min-width:1.45rem;}
+  .tc-race-signal-go .tc-signal-count {font-size:1.45rem;}
+  .tc-signal-label {font-size:.75rem;}.tc-signal-note {font-size:.58rem;}
+  .tc-signal-lamps {gap:.2rem;}.tc-signal-lamps i {width:.76rem;height:.22rem;}
+  .tc-countdown-controls {display:none;}
+  .tc-finish-cue {top:3.4rem;padding:.3rem .65rem;gap:.35rem;border-radius:.65rem;}
+  .tc-finish-cue .font-display {font-size:1.22rem;}.tc-finish-detail {font-size:.61rem;}
+  .tc-finish-cue svg {width:1.15rem;height:1.15rem;}
+  .tc-result-badge::before {inset:2px;border-width:1px;}
+}
+@media(max-width:540px){
+  .tc-countdown-controls {display:none;}
+}
+@media(prefers-reduced-motion:reduce) {
+  .tc-medal-reveal {animation:none;}
+}
+@media(min-width:620px) and (max-width:839px) and (min-height:330px) {
+  .tc-results-overlay {justify-content:flex-end;padding:.5rem;background:linear-gradient(90deg,#123c4a00 12%,#123c4a15 47%,#123c4a99 100%);}
+  .tc-results-card {width:44vw;max-height:calc(100dvh - 1rem);padding:.65rem;border-radius:.95rem;border-width:3px;}
+  .tc-results-heading {gap:.4rem;}
+  .tc-results-heading h2 {font-size:1.55rem;}
+  .tc-results-place {width:2.5rem;height:2.5rem;font-size:1.22rem;border-width:2px;}
+  .tc-results-heading > div:last-child > div:first-child {font-size:8px;}
+  .tc-results-subtitle {font-size:10px;}
+  .tc-results-stats {margin-top:.5rem;gap:.25rem;}
+  .tc-results-stats>div {padding:.25rem;}
+  .tc-results-stats>div>div:last-child {font-size:1rem;}
+  .tc-progress-summary {margin-top:.4rem;padding:.3rem .4rem;gap:.25rem;}
+  .tc-progress-summary svg {width:1.35rem;height:1.35rem;}
+  .tc-result-primary {margin-top:.5rem;gap:.35rem;}
+  .tc-result-primary .tc-race-again,.tc-result-primary .tc-race-ghost {padding:.35rem .35rem;font-size:1rem;line-height:1.18;border-radius:.7rem;border-bottom-width:4px;}
+  .tc-race-again svg {width:1rem;height:1rem;}.tc-enter-hint {display:none;}
+  .tc-result-actions {margin-top:.35rem;gap:.35rem;}.tc-result-actions button {padding:.25rem;font-size:.74rem;}
+}
+/* Keep result actions single-line in the actual landscape side panel. */
+@media(min-width:840px) and (min-height:420px) {
+  .tc-result-primary .tc-race-again,.tc-result-primary .tc-race-ghost {white-space:nowrap;padding:.65rem .6rem;font-size:1.15rem;line-height:1.1;min-height:3.15rem;}
+  .tc-result-primary .tc-race-again {gap:.35rem;}
+  .tc-result-primary .tc-race-again svg {flex-shrink:0;}
+  .tc-result-primary .tc-enter-hint {display:none;}
+}
