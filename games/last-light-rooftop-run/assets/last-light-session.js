@@ -5,6 +5,7 @@ import { makeResolutionGovernor } from './adaptive-resolution.mjs';
 import { openScenicGallery, initializeScenicGallery } from './scenic-gallery.mjs';
 import { createAtlasPresenter } from './course-atlas.mjs';
 import { createMissionLighting } from './mission-lighting.mjs';
+import { createChallengePresenter } from './run-challenge.mjs';
 
 /*
  * LAST LIGHT 1.2.0 session tools. Reads public engine state and existing HUD
@@ -56,6 +57,9 @@ function initializeSession() {
     getState:engineState,getCourse:activeCourse,getReady:()=>window.__READY===true,
     getGui:()=>document.querySelector('.lil-gui.root')
   });
+  const challenge=createChallengePresenter({mode:$('challenge-mode'),seconds:$('challenge-seconds'),secondsRow:$('challenge-seconds-row'),
+    hint:$('challenge-hint'),summary:$('challenge-summary'),hud:$('challenge-hud'),heading:$('challenge-heading'),
+    readout:$('challenge-readout'),finish:$('challenge-finish'),gameHud:$('hud'),getState:engineState,getCourse:activeCourse});
   // Existing course buttons synchronously rebuild native lighting. Run the
   // look adapter only after the original event handlers finish.
   for(const button of document.querySelectorAll('.level-tab, #btn-next-level'))button.addEventListener('click',()=>queueMicrotask(()=>missionLighting.update()));
@@ -268,6 +272,7 @@ function initializeSession() {
       finishSplits: state === 'finished' ? finishRows() : null
     });
     const stats = renderBriefing(course);
+    challenge.update({course,state,checkpoint:cp,timerMs:timer,current:journal.current,session:stats});
     renderRoute(course, cp, state);
     atlas.update(course, cp, state, () => window.__GAME?.getPlayerPos?.());
     renderDebrief(course, stats, state);
