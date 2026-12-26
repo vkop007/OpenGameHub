@@ -31,7 +31,7 @@ import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} fro
 import {NoiseField} from './noise-field.js?v=4';
 import {createRoomDressing} from './room-dressing.js?v=3';
 import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=2';
-import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
+import {resolveLocomotion,STANCE,resolvedTravelFraction,advanceTravelGait} from './locomotion.js?v=2';
 import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
 import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=2';
 import {createDoorPlacards} from './door-placards.js?v=1';
@@ -1494,7 +1494,9 @@ async function init() {
       player.stance=locomotion.stance;
       const curSpeed=locomotion.speed;
 
+      let travelFraction=0;
       if (moving) {
+        const startX=player.pos.x,startZ=player.pos.z;
         const len = Math.hypot(moveF, moveR);
         moveF /= len; moveR /= len;
         const sinY = Math.sin(player.yaw);
@@ -1524,28 +1526,24 @@ async function init() {
         player.pos.x = Math.max(-135, Math.min(115, player.pos.x));
         player.pos.z = Math.max(-95, Math.min(100, player.pos.z));
 
-        player.bobPhase += dt * locomotion.bobRate;
-        player.stepTimer -= dt;
-        if (player.stepTimer <= 0) {
-          player.stepTimer = locomotion.step;
-          if (waterState.inWater) { audio.playWaterSplash(false); emitPlayerNoise('splash'); }
-          else {
-            const inside=!!findRoomAt(player.pos.x, player.pos.z, mazeGraph);
-            audio.playFootstep(inside,locomotion.sprinting,locomotion.crouching);
-            emitPlayerNoise(locomotion.noise);
-          }
-        }
-      } else {
-        player.bobPhase += dt * 1.6;
+        travelFraction=resolvedTravelFraction(vx,vz,player.pos.x-startX,player.pos.z-startZ);
       }
-
+      if(advanceTravelGait(player,locomotion,dt,travelFraction)){
+        if (waterState.inWater) { audio.playWaterSplash(false); emitPlayerNoise('splash'); }
+        else {
+          const inside=!!findRoomAt(player.pos.x, player.pos.z, mazeGraph);
+          audio.playFootstep(inside,locomotion.sprinting,locomotion.crouching);
+          emitPlayerNoise(locomotion.noise);
+        }
+      }
       const targetEyeY=locomotion.eye;
-      const bobAmt=waterState.inWater?locomotion.bob:(moving?locomotion.bob:(locomotion.crouching?.006:.008));
+      const idleBob=locomotion.crouching?.006:.008;
+      const bobAmt=waterState.inWater?locomotion.bob:idleBob+(locomotion.bob-idleBob)*travelFraction;
       player.pos.y += (targetEyeY + Math.sin(player.bobPhase) * bobAmt - player.pos.y) * Math.min(1, dt * 8);
 
       const handSway=locomotion.crouching?.60:1;
-      torchGroup.position.x = 0.28 + Math.cos(player.bobPhase * 0.5) * (moving ? 0.015*handSway : 0.003);
-      torchGroup.position.y = -0.26 + Math.abs(Math.sin(player.bobPhase * 0.5)) * (moving ? 0.018*handSway : 0.004);
+      torchGroup.position.x = 0.28 + Math.cos(player.bobPhase * 0.5) * (.003+(.015*handSway-.003)*travelFraction);
+      torchGroup.position.y = -0.26 + Math.abs(Math.sin(player.bobPhase * 0.5)) * (.004+(.018*handSway-.004)*travelFraction);
 
       applyPlayerCamera();
       if (player.shakeTime > 0) {

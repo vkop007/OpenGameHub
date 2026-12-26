@@ -25,3 +25,25 @@ export function resolveLocomotion(crouching,sprintHeld,inWater){
   if(crouching)return modes.crouch;
   return sprintHeld?modes.sprint:modes.walk;
 }
+
+// Use the final collision-resolved horizontal displacement, not a held
+// movement key, to pace footsteps and camera/hand gait. Free movement keeps
+// the original clock exactly; real sliding still produces audible steps.
+export function resolvedTravelFraction(requestX, requestZ, actualX, actualZ) {
+  const requested=Math.hypot(requestX,requestZ);
+  if(requested<=1e-8)return 0;
+  const actual=Math.hypot(actualX,actualZ);
+  // Tiny float/collision corrections or a correction opposite the requested
+  // motion are not locomotion. Never credit extra speed from a push-out.
+  if(actual<=1e-6||(actualX*requestX+actualZ*requestZ)/requested<=1e-6)return 0;
+  const ratio=actual/requested;
+  return ratio>=1-1e-8?1:ratio;
+}
+export function advanceTravelGait(player,locomotion,dt,fraction) {
+  player.bobPhase+=dt*(1.6+(locomotion.bobRate-1.6)*fraction);
+  if(fraction<=0)return false;
+  player.stepTimer-=dt*fraction;
+  if(player.stepTimer>0)return false;
+  player.stepTimer=locomotion.step;
+  return true;
+}
