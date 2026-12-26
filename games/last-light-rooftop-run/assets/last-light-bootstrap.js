@@ -5,6 +5,7 @@ import { prepareCityArt, disposeCityArt } from './city-art.mjs';
 import { installRoughnessRG8, disposeRoughnessRG8 } from './roughness-rg8.mjs';
 import { installFernVariants, disposeFernVariants } from './fern-variants.mjs';
 import { installCraneLattice, disposeCraneLattice } from './crane-lattice.mjs';
+import { installStreetGrade, disposeStreetGrade } from './street-grade.mjs';
 
 // Native engine keeps original startup with scoped city / roughness / fern hooks. The
 // original catches its own asynchronous startup error internally; a true
@@ -29,6 +30,7 @@ async function bootstrap() {
   installRoughnessRG8();
   installFernVariants();
   installCraneLattice(isTerminalGraphicsFailure);
+  installStreetGrade(isTerminalGraphicsFailure);
   try { await import('./index-BQozMYvA.js'); }
   catch {
     disposeSkyline();
@@ -36,6 +38,7 @@ async function bootstrap() {
     disposeRoughnessRG8();
     disposeFernVariants();
     disposeCraneLattice();
+    disposeStreetGrade();
     showRuntimeHelp('GAME COULD NOT LOAD',
       'The local game engine files could not load. Retry the game.');
   }
