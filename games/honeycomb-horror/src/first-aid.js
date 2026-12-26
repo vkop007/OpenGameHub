@@ -4,7 +4,7 @@
  * new chase authority: the player may restore at most 35 health once.
  */
 import * as THREE from 'three';
-import {getDoorWorldFrame,WALL_THICKNESS} from './maze.js?v=28';
+import {getDoorWorldFrame,WALL_THICKNESS} from './maze.js?v=29';
 
 export const AID_ROOM='6,2';
 export const FIRST_AID=Object.freeze({heal:35,maxRange:2.4,minDot:.925});

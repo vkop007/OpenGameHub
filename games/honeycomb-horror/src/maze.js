@@ -11,6 +11,7 @@
  *   (~3,876 door draw calls -> ~300–450 active nearby draw calls with identical visuals).
  */
 import * as THREE from 'three';
+import {mergeGeometries} from '../vendor/addons/utils/BufferGeometryUtils.js';
 import { canRenderDoorFrom } from './visibility.js?v=3';
 import {commitDoorMotion,motionProfile,clearDoorMotion} from './door-motion.js?v=1';
 
@@ -358,6 +359,23 @@ function ensureDoorMixer(d, initialTime = 0) {
  * Builds the 3D honeycomb maze using InstancedMeshes for all static geometry
  * and distance-culled AAA hinged wooden horror doors.
  */
+// Physical wall UVs use a common face-local x / world-height origin so
+// adjacent doorway jambs and lintel share one 2.5 m brick course pattern.
+// The original castle brick texture repeats 2.2 × 1.7 on all existing maps;
+// retain that sampler state and account for it in mesh UVs. Pair the two
+// static jamb pieces in one shared geometry, preserving the same one
+// instanced draw and original collider / world shape.
+function makePhysicalWallBox(w,h,d,offsetX,yCenter){
+ const g=new THREE.BoxGeometry(w,h,d);if(offsetX!==0)g.translate(offsetX,0,0);
+ const p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;
+ const denomU=2.5*2.2,denomV=2.5*1.7;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i)+yCenter,z=p.getZ(i),nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);
+  let u,v;if(Math.abs(nz)>.5){u=nz*x;v=y;}else if(Math.abs(nx)>.5){u=-nx*z;v=y;}else{u=x;v=-ny*z;}
+  uv.setXY(i,u/denomU,v/denomV);
+ }
+ uv.needsUpdate=true;return g;
+}
 export function buildMaze3D(mazeGraph, materials, doorGltf = null, options = {}) {
   const facilityMarkers=!!options.facilityMarkers;
   const group = new THREE.Group();
@@ -415,9 +433,18 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null, options = {})
   const foundationGeo = new THREE.CylinderGeometry(HEX_RADIUS + 0.12, HEX_RADIUS + 0.24, 2.6, 6);
   foundationGeo.rotateY(Math.PI / 6);
 
-  const solidWallGeo = new THREE.BoxGeometry(edgeLen + 0.14, WALL_HEIGHT, WALL_THICKNESS);
-  const jambWallGeo = new THREE.BoxGeometry(sideW + 0.08, WALL_HEIGHT, WALL_THICKNESS);
-  const lintelGeo = new THREE.BoxGeometry(DOOR_WIDTH + 0.16, lintelH, WALL_THICKNESS + 0.04);
+  // First original jamb is local +X (world -tangent), second -X.
+  const leftJamb=makePhysicalWallBox(sideW+.08,WALL_HEIGHT,WALL_THICKNESS,sideOffset,WALL_HEIGHT/2);
+  const rightJamb=makePhysicalWallBox(sideW+.08,WALL_HEIGHT,WALL_THICKNESS,-sideOffset,WALL_HEIGHT/2);
+  let pairedJambGeo=null;
+  try{pairedJambGeo=mergeGeometries([leftJamb,rightJamb],false);}catch{}
+  finally{leftJamb.dispose();rightJamb.dispose();}
+  // Exact r170 BoxGeometry layout is covered by source tests. If a future
+  // vendor layout becomes incompatible, retain the entire original masonry
+  // mapping and both original jambs, never a partial phase mismatch.
+  const solidWallGeo=pairedJambGeo?makePhysicalWallBox(edgeLen+.14,WALL_HEIGHT,WALL_THICKNESS,0,WALL_HEIGHT/2):new THREE.BoxGeometry(edgeLen+.14,WALL_HEIGHT,WALL_THICKNESS);
+  const jambWallGeo=pairedJambGeo||new THREE.BoxGeometry(sideW+.08,WALL_HEIGHT,WALL_THICKNESS);
+  const lintelGeo=pairedJambGeo?makePhysicalWallBox(DOOR_WIDTH+.16,lintelH,WALL_THICKNESS+.04,0,DOOR_HEIGHT+lintelH/2):new THREE.BoxGeometry(DOOR_WIDTH+.16,lintelH,WALL_THICKNESS+.04);
   const framePostGeo = new THREE.BoxGeometry(0.16, DOOR_HEIGHT + 0.1, WALL_THICKNESS + 0.14);
   const headerGeo = new THREE.BoxGeometry(DOOR_WIDTH + 0.32, 0.18, WALL_THICKNESS + 0.16);
   // Restrained industrial guidance fixtures in place of continuous bright
@@ -527,13 +554,16 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null, options = {})
       } else {
         // Left & right doorway jambs (instanced)
         dummy.rotation.set(0, rotY, 0);
-        dummy.position.set(mx - tx * sideOffset, WALL_HEIGHT / 2, mz - tz * sideOffset);
-        dummy.updateMatrix();
-        jambWallMatrices.push(dummy.matrix.clone());
-
-        dummy.position.set(mx + tx * sideOffset, WALL_HEIGHT / 2, mz + tz * sideOffset);
-        dummy.updateMatrix();
-        jambWallMatrices.push(dummy.matrix.clone());
+        if(pairedJambGeo){
+          dummy.position.set(mx,WALL_HEIGHT/2,mz);
+          dummy.updateMatrix();
+          jambWallMatrices.push(dummy.matrix.clone());
+        }else{
+          dummy.position.set(mx-tx*sideOffset,WALL_HEIGHT/2,mz-tz*sideOffset);
+          dummy.updateMatrix();jambWallMatrices.push(dummy.matrix.clone());
+          dummy.position.set(mx+tx*sideOffset,WALL_HEIGHT/2,mz+tz*sideOffset);
+          dummy.updateMatrix();jambWallMatrices.push(dummy.matrix.clone());
+        }
 
         // Top lintel (instanced)
         dummy.position.set(mx, DOOR_HEIGHT + lintelH / 2, mz);

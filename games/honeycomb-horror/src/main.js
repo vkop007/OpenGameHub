@@ -20,7 +20,7 @@ import {
   HEX_RADIUS, WALL_HEIGHT, WALL_THICKNESS, ENTRANCE_KEY, EXIT_KEY, ENTRY_DOOR_DIR, EXIT_DOOR_DIR,
   buildMazeGraph, buildMaze3D, resolvePlayerCollisions, findRoomAt, getDoorWorldFrame,
   setDoorImmediate, updateDoors
-} from './maze.js?v=28';
+} from './maze.js?v=29';
 import { HorrorAudio } from './audio.js?v=26';
 import { WaterBoundarySystem } from './water.js?v=27';
 import { HorrorCharacterAI } from './monster.js?v=28';
@@ -28,11 +28,11 @@ import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
 import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} from './horror-atmosphere.js?v=2';
 import {NoiseField} from './noise-field.js?v=4';
-import {createRoomDressing} from './room-dressing.js?v=2';
+import {createRoomDressing} from './room-dressing.js?v=3';
 import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=2';
 import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
 import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
-import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=1';
+import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=2';
 import {createDoorPlacards} from './door-placards.js?v=1';
 import {loadExactGLB} from './glb-transport.js?v=1';
 import {chooseWorldPbrMaps} from './packed-pbr.js?v=1';
