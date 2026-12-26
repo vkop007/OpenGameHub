@@ -78,3 +78,16 @@ follow camera to frame the finished player beside the card, with no camera
 cut or gameplay camera change. Results actions remain immediately available. The OS reduced-motion preference disables the
 new moving foil and medal animation; sound remains the existing local game
 effects. Restart/course select resets the visual pool.
+
+## Checkpoint route guidance
+
+The real respawn checkpoint index, course-distance ticks, upcoming section
+label and signed distance drive the route status. Passing under a checkpoint
+does not award it. Previous/superseded checkpoints are marked from the actual
+simulation state, not guessed progress. Verified CC0 Kenney Starter Kit flag
+geometry and palette (pinned source + exact originals + license/credit) are
+locally converted into two nearby instance batches, with the actual next
+flag highlighted and an original in-world text badge. Original flag geometry
+is replaced only when the course's known legacy noncolliding flag matches.
+The exact race simulation, course collision, checkpoint locations and camera
+remain unchanged. No remote game asset is fetched.

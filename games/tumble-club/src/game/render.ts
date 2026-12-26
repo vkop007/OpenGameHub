@@ -25,6 +25,7 @@ import { GhostVisual } from "./ghostVisual";
 import { HazardTelegraphs } from "./telegraphs";
 import { StageArt } from "./stageArt";
 import { RacePresentation, finishAge, settledFinish } from "./racePresentation";
+import { RouteWayfinding, routeTelemetry } from "./routeWayfinding";
 
 const FIXED = 1 / 60;
 
@@ -393,6 +394,7 @@ export class Game {
   private hazards = new HazardTelegraphs();
   private stageArt: StageArt;
   private racePresentation = new RacePresentation();
+  private routeWayfinding = new RouteWayfinding();
   private reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
@@ -484,6 +486,7 @@ export class Game {
     this.sim = new RaceSim(LEVELS[levelIndex]);
     this.stageArt = new StageArt();
     this.stageArt.dress(this.sim.course);
+    this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
     this.applyTheme(this.sim.level.theme);
@@ -514,6 +517,7 @@ export class Game {
     this.scene.add(this.hazards.group);
     this.scene.add(this.stageArt.sparks);
     this.scene.add(this.racePresentation.group);
+    this.scene.add(this.routeWayfinding.group);
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
     this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); if(this.paused) this.renderer.render(this.scene,this.camera); };
@@ -798,6 +802,7 @@ export class Game {
     this.levelIndex = i;
     this.sim = new RaceSim(LEVELS[i]);
     this.stageArt.dress(this.sim.course);
+    this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
     this.beans.forEach(b=>b.resetPose());
@@ -814,6 +819,7 @@ export class Game {
     this.hazards.reset();
     this.impactFX.reset();
     this.racePresentation.reset();
+    this.routeWayfinding.reset();
     this.snapCamera = true;
     this.resetInput();
     this.quality.resetTiming();
@@ -928,6 +934,7 @@ export class Game {
     this.resetInput();
     this.impactFX.reset();
     this.racePresentation.reset();
+    this.routeWayfinding.reset();
     this.mode = "playing";
     this.snapCamera = true;
     this.acc = 0;
@@ -1035,7 +1042,7 @@ export class Game {
         inRedLight: false,
       });
     } else {
-      this.cb.onHud(this.sim.getHud());
+      this.cb.onHud({...this.sim.getHud(),route:routeTelemetry(this.sim.course,this.sim.player.checkpoint,this.sim.player.pos.z)});
     }
   }
 
@@ -1119,6 +1126,7 @@ export class Game {
     this.stageArt.update(this.sim.course,this.sim.time,this.sim.player.pos.z);
     const motionReduced = this.reducedMotion?.matches ?? false;
     const player=this.sim.player, course=this.sim.course;
+    this.routeWayfinding.update(this.mode==="playing"&&!player.finished,player.checkpoint,player.pos.z);
     this.racePresentation.update(this.mode,this.sim.phase,this.sim.countdown,this.sim.time,player.pos.z,
       player.finished,player.finishTime,course.finishZ,course.finishY,player.place,this.quality.index,motionReduced);
     for (let i = 0; i < this.sim.racers.length; i++) {
@@ -1312,6 +1320,7 @@ export class Game {
     this.hazards.dispose();
     this.stageArt.dispose();
     this.racePresentation.dispose();
+    this.routeWayfinding.dispose();
     this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();

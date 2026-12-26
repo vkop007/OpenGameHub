@@ -265,13 +265,18 @@ export default function GameView() {
   const countNum=Math.max(1,Math.min(3,Math.ceil(hud.countdown)));
   const countText=signal==="three"?"Ready":signal==="two"?"Set":signal==="one"?"Get set":"Race on";
   const bannerVisible = hud.inRedLight && hud.bannerTone !== "none" && hud.phase !== "countdown";
+  const route=hud.route;
+  const nextDistance=route?.signedMeters;
+  const nextText=nextDistance===null||nextDistance===undefined?"":nextDistance < -1?Math.abs(nextDistance)+"m back":nextDistance<=1?"Here":nextDistance+"m";
+  const routeLabel=route?("Checkpoint "+route.cleared+" of "+route.total+" saved"+(route.next?"; next "+route.next+" "+nextText:"; final approach")):"";
+
   const toast =
     hud.zapFlash > 0
       ? { text: "Zapped! Freeze when it turns red", tone: "red" as const }
       : hud.splashFlash > 0
-        ? { text: "Splash! Back to the last checkpoint", tone: "blue" as const }
+        ? { text: route?.cleared ? "Splash! Back to the last checkpoint" : "Splash! Back to start", tone: "blue" as const }
         : hud.checkpointFlash > 0
-          ? { text: "Checkpoint!", tone: "green" as const }
+          ? { text: route ? "Checkpoint "+route.cleared+"/"+route.total+" saved!" : "Checkpoint!", tone: "green" as const }
           : null;
 
   const results = hud.results ?? [];
@@ -318,6 +323,8 @@ export default function GameView() {
           className="h-full rounded-r-full bg-gradient-to-r from-[var(--turquoise)] via-[var(--yellow)] to-[var(--coral)] transition-[width] duration-200"
           style={{ width: `${Math.max(2, hud.progress * 100)}%` }}
         />
+        {route&&hud.phase!=="title"&&route.ticks.map(t=><span key={t.index} aria-hidden="true" data-checkpoint-tick={t.index} data-cleared={t.cleared}
+          className={"tc-route-tick "+(t.cleared?"is-cleared":"")} style={{left:`${t.fraction*100}%`}}/>)}
       </div>
 
       {/* sound toggle */}
@@ -482,8 +489,22 @@ export default function GameView() {
                 <div className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">Time{progress.ghostEnabled&&ghostAvailable?" · Ghost":""}</div>
                 <div className="font-display text-xl font-bold leading-none tabular-nums text-white">{fmt(hud.finished ? hud.playerTime : hud.time)}</div>
               </div>
-              <div className="mt-1 rounded-full bg-[var(--cream)]/85 px-3 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/60 shadow-sm backdrop-blur">
-                {hud.section}
+              <div className="tc-route-status" data-route-progress={route?.cleared??0} data-route-total={route?.total??0}
+                data-next-checkpoint={route?.nextIndex??""} aria-label={routeLabel||hud.section}>
+                <div className="tc-route-section">
+                  <span className="tc-route-section-name">{hud.section}</span>
+                  {route&&!hud.finished&&(
+                    <span className="tc-route-count">
+                      <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M3 14V2m0 1c3-2 6 2 10 0v6c-4 2-7-2-10 0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
+                      <span>{route.cleared}/{route.total}</span>
+                    </span>
+                  )}
+                </div>
+                {route&&!hud.finished&&(
+                  <div className="tc-route-next" title={route.next?"Next: "+route.next+" · "+nextText:"Final approach"}>
+                    <span>{route.next?"Next: "+route.next:"Final approach"}</span>{route.next&&nextText&&<b>{nextText}</b>}
+                  </div>
+                )}
               </div>
             </div>
 
