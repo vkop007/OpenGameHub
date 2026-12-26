@@ -1,7 +1,7 @@
 {
   "name": "Honeycomb Horror",
   "description": "Explore a damp, water-locked 41-room industrial horror maze. Read physical door-warning signs, crouch and ease doors quietly, use one scarce first-aid case if wounded, and reach the western exit before monsters or flooded passages claim you.",
-  "version": "1.0.8",
+  "version": "1.0.10",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",

@@ -33,6 +33,7 @@ import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1
 import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=1';
 import {createDoorPlacards} from './door-placards.js?v=1';
 import {loadExactGLB} from './glb-transport.js?v=1';
+import {chooseWorldPbrMaps} from './packed-pbr.js?v=1';
 import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
@@ -52,6 +53,7 @@ const roomDressingEnabled = params.get('dressing') !== '0';
 const facilityDetailEnabled=params.get('facilityDetail')!=='0';
 const firstAidEnabled=params.get('firstAid')!=='0';
 const placardsEnabled=params.get('placards')!=='0';
+const pbrPackEnabled=params.get('pbrPack')!=='0';
 const wetSurfacesEnabled = params.get('wet') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
@@ -130,6 +132,9 @@ function loadTexture(url, isColor, repeatX = 1, repeatY = 1) {
   });
 }
 
+const pbrPackReport=[];
+if(benchmarkMode)window.__BENCH_PBR_PACK=()=>pbrPackReport.map(x=>({...x}));
+
 async function loadPBRMaterial(texEntry, repeatX, repeatY, overrides = {}) {
   const m = texEntry.maps;
   const [map, normalMap, roughnessMap, armMap] = await Promise.all([
@@ -138,11 +143,24 @@ async function loadPBRMaterial(texEntry, repeatX, repeatY, overrides = {}) {
     m.roughnessMap ? loadTexture(m.roughnessMap, false, repeatX, repeatY) : null,
     m.armMap ? loadTexture(m.armMap, false, repeatX, repeatY) : null
   ]);
+  // Exactly pack only the approved independent decoded data channels:
+  // AO.R from author ARM and roughness.G from the standalone source.
+  // No metalness map is consumed here; other source maps are unchanged.
+  const packed=chooseWorldPbrMaps(THREE,m,armMap,roughnessMap,{
+    enabled:pbrPackEnabled,
+    canRG8:renderer.capabilities.isWebGL2===true&&renderer.getContext().RG8!==undefined
+  });
+  if(benchmarkMode)pbrPackReport.push({
+    id:packed.id,packed:packed.packed,reason:packed.reason||null,packMs:packed.packMs,
+    width:packed.width||0,height:packed.height||0,sourceBytes:packed.bytes||0,
+    originalMipBytes:packed.logicalOriginalMipBytes||0,packedMipBytes:packed.logicalPackedMipBytes||0,
+    format:packed.aoMap?.format,shared:packed.aoMap===packed.roughnessMap
+  });
   return new THREE.MeshStandardMaterial({
     map,
     normalMap,
-    roughnessMap: roughnessMap || armMap,
-    aoMap: armMap,
+    roughnessMap: packed.roughnessMap,
+    aoMap: packed.aoMap,
     aoMapIntensity: 0.75,
     roughness: 0.92,
     metalness: 0.06,
@@ -1596,6 +1614,7 @@ async function init() {
         wetness:wetMode.value,wetMaterials:wetMaterialCount,stance:player.stance,eyeY:player.pos.y,
         firstAid:!!firstAid,aidVisible:firstAid?.root.visible||false,aidUsed:firstAid?.used||false,
         placards:doorPlacards?.plans.length||0,
+        packedPbr:pbrPackReport.filter(x=>x.packed).length,
         targetDoor:targetedDoor?{id:targetedDoor.id,role:targetedDoor.doorRole,open:targetedDoor.open,progress:targetedDoor.progress,gentle:targetedDoor.motionGentle}:null
       });
       if(samples.length>80) samples.shift();
