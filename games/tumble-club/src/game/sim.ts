@@ -1,3 +1,4 @@
+import { snowballSubmerged } from "./snowLifecycle.ts";
 import * as THREE from "three";
 import {
   ACCEL,
@@ -553,8 +554,24 @@ export class RaceSim {
         style: "snow",
       });
     }
+    // The collision/AI loops already ignore dead snowballs. Let their
+    // existing exit velocity carry them under the sea, then release the
+    // inactive scene node instead of permanently freezing it at the waterline.
+    // Their five meshes use shared cached geometry/material: detach only.
+    let retire=false;
     for (const b of this.balls) {
-      if (b.style !== "snow" || b.state === "dead") continue;
+      if (b.style !== "snow") continue;
+      if (b.state === "dead") {
+        b.vel.y -= GRAVITY * dt;
+        b.pos.addScaledVector(b.vel, dt);
+        b.spin += b.vel.x * dt * 0.6;
+        b.mesh.position.copy(b.pos);
+        b.mesh.rotation.x=b.spin;
+        b.mesh.rotation.z=b.spin*0.4;
+        // All snowball decorations lie inside 1.5 radii of the center.
+        if (snowballSubmerged(b.pos.y,b.radius,WATER_Y)) retire=true;
+        continue;
+      }
       b.vel.z = Math.max(b.vel.z - 6.5 * dt, -12.5);
       b.vel.x *= 1 - 0.4 * dt;
       b.pos.x += b.vel.x * dt;
@@ -584,6 +601,11 @@ export class RaceSim {
       b.mesh.rotation.x = b.spin;
       b.mesh.rotation.z = b.spin * 0.4;
     }
+    if(retire) this.balls=this.balls.filter(b=>{
+      if(b.style!=="snow"||b.state!=="dead"||!snowballSubmerged(b.pos.y,b.radius,WATER_Y))return true;
+      this.course.group.remove(b.mesh);
+      return false;
+    });
   }
 
   private snowSupportTop(x: number, z: number): number | null {
