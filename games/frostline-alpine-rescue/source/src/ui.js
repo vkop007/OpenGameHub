@@ -1,3 +1,4 @@
+import { describeApproachCue } from './approach-advisory.js';
 import "./style.css";
 
 const ICONS = {
@@ -96,7 +97,7 @@ export function createUI({
       </div>
       <div class="fr-hud-notice" data-notice role="status" aria-live="polite" hidden>${svg("alert")} <span></span></div>
       <div class="fr-delivery" data-delivery hidden>
-        <div class="fr-delivery-heading"><span class="fr-delivery-title" data-delivery-title></span><strong class="fr-delivery-amount" data-delivery-amount></strong></div>
+        <div class="fr-delivery-heading"><span class="fr-delivery-title" data-delivery-title role="status" aria-live="polite" aria-atomic="true"></span><strong class="fr-delivery-amount" data-delivery-amount></strong></div>
         <div class="fr-delivery-bar" data-delivery-bar><i data-hold-progress></i></div>
         <span class="fr-delivery-help" data-delivery-help></span>
       </div>
@@ -554,9 +555,16 @@ export function createUI({
     const showHold = holdObjective && (nearby || close || hold > 0);
     const speedLimit = objective.speedLimit ?? state.speedLimit;
     const showHazard = (hazard || objective.kind === "hazard") && Number.isFinite(speedLimit) && speedLimit > 0;
-    delivery.hidden = done || (!showHold && !showHazard);
+    const advice=describeApproachCue(state.approachAdvice,{holdObjective,close,hold,showHazard,showHold});
+    if(advice)delivery.dataset.advice=advice.priority;else delete delivery.dataset.advice;
+    delivery.hidden = done || (!showHold && !showHazard && !advice);
     if (!delivery.hidden) {
-      if (showHold) {
+      if (advice) {
+        text(el("delivery-title"),advice.title);
+        text(el("delivery-amount"),advice.amount);
+        bar.hidden=true;
+        text(el("delivery-help"),advice.help);
+      } else if (showHold) {
         const stopped = Math.abs(kmh) < 4;
         const seconds = Number.isFinite(objective.holdSeconds) ? objective.holdSeconds : state.profile?.stopSeconds;
         text(el("delivery-title"), hold > 0 || (stopped && close) ? "Hold position" : close ? "Brake to stop" : "Approach marked zone");

@@ -1,0 +1,66 @@
+name: Frostline exact 2.14 native Chromium diagnostic
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/frostline-c14-native.yml'
+      - 'tests/e2e/frostline-c14/portable-c14-native.mjs'
+      - 'tests/e2e/frostline-c14/portable-c14-expected-manifest.json'
+      - 'tests/e2e/frostline-c14/portable-c14-route-proof.mjs'
+      - 'tests/e2e/frostline-c14/hud-route-controller.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  frostline-native:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-frostline-c14" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-frostline-c14/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Exact published 2.14 native compact input diagnostic
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-frostline-c14/node_modules/playwright" \
+          OGH_FROSTLINE_REPORT="$RUNNER_TEMP/frostline-c14-native-report.json" \
+          timeout --signal=TERM --kill-after=15s 900s node tests/e2e/frostline-c14/portable-c14-native.mjs 2>&1 | tee "$RUNNER_TEMP/frostline-c14-native.log"
+      - name: Preserve bounded diagnostic evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frostline-c14-native-report
+          path: |
+            ${{ runner.temp }}/frostline-c14-native-report.json
+            ${{ runner.temp }}/frostline-c14-native.log
+          if-no-files-found: warn
+          retention-days: 7
