@@ -13,6 +13,7 @@ export default defineConfig({
   base: "./",
   build: {
     outDir: "dist",
+    rollupOptions: { input: path.resolve(__dirname, "index.source.html") },
   },
   plugins: [react(), tailwindcss(), viteSingleFile()],
   resolve: {

@@ -1,0 +1,30 @@
+# Tumble Club
+
+A self-contained three-world obstacle-course race, built with Three.js and React.
+The OpenGameHub runtime is the checked-in `index.html` (a single-file Vite
+production build). No external network services, fonts or game assets are needed.
+
+## Development
+
+Use Node 22 (recent patch release) or Node 24 and npm in this folder.
+
+- `npm install` — install development dependencies.
+- `npm run dev` — open the editable `index.source.html` entry in Vite.
+- `npm test` — deterministic rendering-budget and static-batching regression checks.
+- `npm run build` — build the source template, verify its HTML is offline/self-contained,
+  then update both `dist/index.html` and the tracked runtime `index.html`.
+
+Update both the package version and `opengamehub.json` when shipping changes to
+the runtime. The isolated platform adapter does not execute dependency installers
+and serves the checked-in runtime directly under the versioned game URL.
+
+## Rendering and physics
+
+- Course collision and player movement remain a fixed 60 Hz simulation.
+- Static compatible meshes are batched within local cells; dynamic obstacles,
+  moving surfaces, transparent objects, collision records and effect meshes remain separate.
+- Auto resolution uses sustained frame timing with hysteresis and recovery.
+  Canvas pixels and shadow size can change; the DOM HUD and simulation remain independent.
+- Artwork, textures and sounds are generated locally, with the original licensed
+  Fredoka and Nunito typefaces embedded. License notices ship in
+  `public/font-licenses` and `public/third-party-licenses`.
