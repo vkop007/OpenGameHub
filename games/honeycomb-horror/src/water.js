@@ -23,7 +23,8 @@ export class WaterBoundarySystem {
 
     // Continuous deep water basin surrounding the entire honeycomb maze
     // Shifted slightly west so the western side forms a wide dark lake near the Exit Door
-    this.basinCenter = new THREE.Vector2(-12.0, 4.0);
+    // World-space XZ center: all geometry, shore tests and map read .x/.z.
+    this.basinCenter = new THREE.Vector3(-12.0, 0.0, 4.0);
     this.basinRadiusX = 86.0; // East shore at ~+74, West lake shore at ~-98
     this.basinRadiusZ = 66.0; // North shore at ~-62, South shore at ~+70
     this.waterY = -0.22;

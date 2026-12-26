@@ -22,7 +22,7 @@ import {
   setDoorImmediate, updateDoors
 } from './maze.js?v=28';
 import { HorrorAudio } from './audio.js?v=26';
-import { WaterBoundarySystem } from './water.js?v=25';
+import { WaterBoundarySystem } from './water.js?v=26';
 import { HorrorCharacterAI } from './monster.js?v=28';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
