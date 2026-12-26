@@ -7,6 +7,7 @@ The environment prop models, PBR textures, and HDRI listed below are sourced fro
 | Asset | Type | Author | License | Source |
 |---|---|---|---|---|
 | Joburg Central Sunset | HDRI | Greg Zaal, Dimitrios Savva | CC0 | https://polyhaven.com/a/sunset_jhbcentral |
+| City Night skyline (Shanghai Bund, 2K derived) | HDRI panorama &amp; IBL | Greg Zaal | CC0 | https://polyhaven.com/a/shanghai_bund (see licenses/NIGHT-SKYLINE.md) |
 | Overgrown Concrete Pavers (concrete_roof) | PBR Texture | Dimitrios Savva | CC0 | https://polyhaven.com/a/overgrown_concrete_pavers |
 | Asphalt 02 (asphalt_roof) | PBR Texture | Rob Tuytel | CC0 | https://polyhaven.com/a/asphalt_02 |
 | Corrugated Iron (corrugated_metal) | PBR Texture | Jenelle van Heerden, Dimitrios Savva | CC0 | https://polyhaven.com/a/corrugated_iron |

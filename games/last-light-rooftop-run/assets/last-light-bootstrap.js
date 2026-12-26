@@ -1,5 +1,6 @@
 import { canCreateWebGL2 } from './graphics-capability.mjs';
 import { showRuntimeHelp } from './last-light-shell.js';
+import { prepareSkyline, getSkylineState, disposeSkyline } from './scene-profile.mjs';
 
 // Keep the original supplied local engine byte-for-byte unchanged. The
 // original catches its own asynchronous startup error internally; a true
@@ -10,8 +11,14 @@ async function bootstrap() {
       'LAST LIGHT requires WebGL 2. Enable hardware acceleration or try a compatible recent browser, then retry the game.');
     return;
   }
+  if (getSkylineState().requested==='night') {
+    const label=document.getElementById('loading-status');
+    if(label)label.textContent='Preparing City Night skyline…';
+    await prepareSkyline();
+  }
   try { await import('./index-BQozMYvA.js'); }
   catch {
+    disposeSkyline();
     showRuntimeHelp('GAME COULD NOT LOAD',
       'The local game engine files could not load. Retry the game.');
   }
