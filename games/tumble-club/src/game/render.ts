@@ -28,6 +28,8 @@ import { RacePresentation, finishAge, settledFinish } from "./racePresentation";
 import { RouteWayfinding, routeTelemetry } from "./routeWayfinding";
 import { FestivalArt, type FestivalIsland } from "./festivalArt";
 import { MechanicalArt } from "./mechanicalArt";
+import { DeckFinish } from "./deckFinish";
+import { contactShadowProfile } from "./contactShadow";
 import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
 
 const FIXED = 1 / 60;
@@ -405,6 +407,7 @@ export class Game {
   private routeWayfinding = new RouteWayfinding();
   private festival = new FestivalArt();
   private mechanical = new MechanicalArt();
+  private deckFinish = new DeckFinish();
   private reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
@@ -498,6 +501,7 @@ export class Game {
     this.stageArt = new StageArt();
     this.stageArt.dress(this.sim.course);
     this.mechanical.dress(this.sim.course);
+    this.deckFinish.dress(this.sim.course);
     this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
@@ -818,6 +822,7 @@ export class Game {
     this.sim = new RaceSim(LEVELS[i]);
     this.stageArt.dress(this.sim.course);
     this.mechanical.dress(this.sim.course);
+    this.deckFinish.dress(this.sim.course);
     this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
@@ -1183,8 +1188,9 @@ export class Game {
       const h = Math.max(0, r.pos.y - groundY);
       b.shadow.position.set(r.pos.x, groundY + 0.035, r.pos.z);
       const sc = clamp(1 - h * 0.09, 0.45, 1);
-      b.shadow.scale.setScalar(sc);
-      (b.shadow.material as THREE.MeshBasicMaterial).opacity = clamp(0.8 - h * 0.1, 0.2, 0.8);
+      const contact=contactShadowProfile(h,r.grounded);
+      b.shadow.scale.set(contact.x,contact.y,1);
+      (b.shadow.material as THREE.MeshBasicMaterial).opacity=contact.opacity;
       if (b.ring) {
         b.ring.position.set(r.pos.x, groundY + 0.05, r.pos.z);
         b.ring.scale.setScalar(sc);
@@ -1352,6 +1358,7 @@ export class Game {
     this.disposeScenery();
     this.impactFX.dispose();
     this.hazards.dispose();
+    this.deckFinish.dispose();
     this.stageArt.dispose();
     this.racePresentation.dispose();
     this.routeWayfinding.dispose();
