@@ -1,0 +1,28 @@
+{
+  "encoding": "gzip",
+  "scope": "HorrorGirl only; no geometry, animation, texture, skin or authored source changes",
+  "source": "Inherited Blender Session (HorrorGirl_Character), Custom / Project Asset, original exact full GLB retained in prior frozen release",
+  "originalFilename": "horror_girl.glb",
+  "packedPath": "assets/models/horror_girl/horror_girl.glb.gz",
+  "rawBytes": 2315040,
+  "rawSHA256": "34d05c86f4de3321a94f0fcf9c6fe8d58ead16d6587df9d883d19d7d94dd5c8c",
+  "packedBytes": 1114246,
+  "packedSHA256": "9ed925c1a88f37bd8b4f09eb9792f41ffed166475cd753578fb8a28347726a34",
+  "savedBytes": 1200794,
+  "fallback": {
+    "name": "fflate 0.8.4 Gunzip-only tree-shaken ESM",
+    "license": "MIT",
+    "source": "https://github.com/101arrowz/fflate",
+    "module": "vendor/fflate-gunzip.min.mjs",
+    "moduleSHA256": "c133e12baf96c81ef3785e5dbe73adcc21249db2d6c85cca64f1a4452ddb3825",
+    "licenseSHA256": "0a1df3a083d0c010560aa342e87959c8c1070e6fd54545741f083f22d0c8b551",
+    "npmTarball": "https://registry.npmjs.org/fflate/-/fflate-0.8.4.tgz",
+    "npmSHA1": "a30a20ba2cadec377d4a029cb9e530e9af10c880",
+    "npmIntegrity": "sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==",
+    "officialBrowserSourceSHA256": "5b481cfde32ce03ade6f88e8be3561ffacb56962ae4451da4506b0ed3a6c378c",
+    "entry": "export { Gunzip } from \"./browser.js\";",
+    "build": "esbuild gunzip-entry.mjs --bundle --format=esm --platform=browser --minify --legal-comments=inline",
+    "moduleBytes": 5276,
+    "licenseBytes": 1069
+  }
+}

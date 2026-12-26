@@ -35,3 +35,8 @@ All assets below are CC0 (Public Domain) from [Poly Haven](https://polyhaven.com
 ## Cycle 7: physically mounted route placards
 
 - All warning/entry/exit placard lettering, industrial plate geometry, painted wear and screw detail are original project-created procedural art. Existing CC0 metal texture is reused, no external source or runtime network. The original Medical Box source textures, mesh and material treatment remain unchanged after the experimental finish was not visually validated.
+
+## Cycle 8: exact local HorrorGirl transport
+
+- The inherited user/project HorrorGirl GLB source and license are unchanged. One local gzip transport copy expands to every original byte, verified full original SHA-256 before stock local Three.js r170 GLTFLoader.parseAsync. No quantization, mesh reorder, texture modification or animation/skin changes. All other models stay their original raw files; only the packed representation is shipped for HorrorGirl, reversible from the preserved original length/SHA. See GLB_TRANSPORT.json for exact raw/packed fingerprints.
+- Native Compression Streams where supported, otherwise local **fflate 0.8.4** [MIT](https://github.com/101arrowz/fflate) Gunzip-only tree-shaken distribution and retained vendor/FFLATE-LICENSE.txt. No remote runtime request.

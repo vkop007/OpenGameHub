@@ -32,6 +32,7 @@ import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
 import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
 import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=1';
 import {createDoorPlacards} from './door-placards.js?v=1';
+import {loadExactGLB} from './glb-transport.js?v=1';
 import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
@@ -67,6 +68,8 @@ window.__READY = false;
 window.__REPORT = {};
 window.__MAZE_STATS = null;
 window.__FALLBACKS = [];
+let exactCharacterTransport=null;
+if(benchmarkMode)window.__BENCH_CHARACTER_TRANSPORT=()=>exactCharacterTransport?{...exactCharacterTransport}:null;
 
 const renderer = createWebGL2Renderer(THREE,{antialias:true,powerPreference:'high-performance'});
 renderer.setSize(window.innerWidth, window.innerHeight);
@@ -217,7 +220,34 @@ function normalizeModel(id, root, spec) {
   return container;
 }
 
+/**
+ * Only the inherited HorrorGirl uses this exact reversible transport. The
+ * loader receives the same original GLB2 ArrayBuffer, never an alternate
+ * geometry codec or a partially loaded/quantized model. On failure the
+ * game must report a recoverable local-asset error, not silently omit her.
+ */
+async function loadTransportedGltf(spec){
+  try{
+    if(spec?.transport?.encoding!=='gzip'||typeof spec.path!=='string')throw new Error('Invalid local character transport metadata');
+    const url=new URL(spec.path,document.baseURI);
+    const decoded=await loadExactGLB(url.href,spec.transport);
+    const start=performance.now();
+    const gltf=await gltfLoader.parseAsync(decoded.buffer,new URL('.',url).href);
+    let meshes=0,skinned=0,triangles=0;
+    gltf.scene.traverse(o=>{
+      if(!o.isMesh)return;meshes++;if(o.isSkinnedMesh)skinned++;
+      const g=o.geometry;triangles+=(g.index?g.index.count:g.attributes.position.count)/3;
+    });
+    if(benchmarkMode)exactCharacterTransport={...decoded.report,parseMs:performance.now()-start,rawSHA256:spec.transport.rawSHA256,meshes,skinned,triangles,animationCount:gltf.animations.length};
+    return gltf;
+  }catch(cause){
+    const failure=new Error('Exact local character asset could not be verified or decoded',{cause});
+    failure.code='PACKED_GLB_TRANSPORT';throw failure;
+  }
+}
+
 async function loadModelAsset(id, spec) {
+  if(spec?.transport)return normalizeModel(id,(await loadTransportedGltf(spec)).scene,spec);
   return new Promise((resolve) => {
     gltfLoader.load(
       spec.path,
@@ -251,7 +281,7 @@ function mulberry32(seed) {
 }
 
 async function init() {
-  const manifestRes = await fetch('assets/manifest.json?v=25');
+  const manifestRes = await fetch('assets/manifest.json?v=26');
   const manifest = await manifestRes.json();
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -335,7 +365,7 @@ async function init() {
       loadModelAsset('Lantern_01', manifest.models.Lantern_01),
       loadModelAsset('Barrel_01', manifest.models.Barrel_01),
       loadRawGltf(manifest.models.crawling_creature.path),
-      loadRawGltf(manifest.models.horror_girl.path),
+      loadTransportedGltf(manifest.models.horror_girl),
       loadRawGltf(manifest.models.the_butcher.path),
       loadRawGltf(manifest.models.the_nurse.path),
       manifest.models.wooden_horror_door ? loadRawGltf(manifest.models.wooden_horror_door.path) : Promise.resolve(null),
@@ -1605,5 +1635,9 @@ async function init() {
 
 init().catch((err)=>{
   console.warn('Honeycomb initialization failed:',err);
+  if(err?.code==='PACKED_GLB_TRANSPORT'){
+    showBootFailure('A local character file could not be verified or unpacked. Reload Honeycomb using HTTPS or localhost in a recent browser; if it repeats, the local game files may be missing or corrupted.','Unable to load character');
+    return;
+  }
   showBootFailure(LOAD_RECOVERY);
 });
