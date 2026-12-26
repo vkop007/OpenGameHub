@@ -21,9 +21,11 @@ import {
 } from './maze.js?v=26';
 import { HorrorAudio } from './audio.js?v=24';
 import { WaterBoundarySystem } from './water.js?v=24';
-import { HorrorCharacterAI } from './monster.js?v=26';
-import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=13';
+import { HorrorCharacterAI } from './monster.js?v=27';
+import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms } from './visibility.js?v=2';
+import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} from './horror-atmosphere.js?v=2';
+import {NoiseField} from './noise-field.js?v=1';
 
 if (location.protocol === 'file:') {
   document.getElementById('file-warning').style.display = 'flex';
@@ -36,6 +38,8 @@ const inspectCam = params.get('cam') || '34';
 const initialView = params.get('view') ? parseInt(params.get('view'), 10) : null;
 const cleanMode = params.get('clean') === '1';
 const benchmarkMode = params.get('bench') === '1';
+const atmosphereEnabled = params.get('atmosphere') !== '0';
+const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
 if (cleanMode || inspectId || initialView) {
   document.getElementById('overlay').style.display = 'none';
@@ -372,7 +376,8 @@ async function init() {
   );
 
   // Horror AI Director (enforces wall/door LOS, individual territories, and single-hunter chase exclusivity)
-  const aiDirector = new HorrorAIDirector(colliders, mazeGraph, (x, z) => findRoomAt(x, z, mazeGraph));
+  const noiseField = new NoiseField(mazeGraph,doors);
+  const aiDirector = new HorrorAIDirector(colliders, mazeGraph, (x, z) => findRoomAt(x, z, mazeGraph),noiseField);
   window.__AI_DIRECTOR = aiDirector;
   window.__AI_TERRITORIES = TERRITORY_CONFIGS;
 
@@ -658,23 +663,35 @@ async function init() {
   camera.add(torchGroup);
 
   const torchBody = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.026, 0.032, 0.24, 14),
+    new THREE.CylinderGeometry(0.026, 0.032, 0.24, 24),
     new THREE.MeshStandardMaterial({ color: 0x1e2329, roughness: 0.45, metalness: 0.8 })
   );
   torchBody.rotation.x = Math.PI / 2;
   torchGroup.add(torchBody);
+  // Dark anodized flashlight: ribbed rubber grip and separate reflector
+  // housing. Small first-person hardware detail, not a replacement asset.
+  const gripMaterial=new THREE.MeshStandardMaterial({color:0x11171a,roughness:.88,metalness:.05});
+  const gripRings=new THREE.InstancedMesh(new THREE.TorusGeometry(.0315,.0034,6,20),gripMaterial,5);
+  const gripTransform=new THREE.Matrix4();
+  for(let i=0;i<5;i++)gripRings.setMatrixAt(i,gripTransform.makeTranslation(0,0,.075-i*.021));
+  gripRings.instanceMatrix.needsUpdate=true;gripRings.computeBoundingSphere();torchGroup.add(gripRings);
+  const bezel=new THREE.Mesh(new THREE.CylinderGeometry(.041,.033,.048,24),new THREE.MeshStandardMaterial({color:0x232b30,roughness:.36,metalness:.76}));
+  bezel.rotation.x=Math.PI/2;bezel.position.z=-.115;torchGroup.add(bezel);
+  const lip=new THREE.Mesh(new THREE.TorusGeometry(.0345,.0044,8,24),new THREE.MeshStandardMaterial({color:0x141d23,roughness:.39,metalness:.68}));
+  lip.position.z=-.142;torchGroup.add(lip);
 
   const torchLens = new THREE.Mesh(
-    new THREE.CircleGeometry(0.024, 14),
+    new THREE.CircleGeometry(0.031,24),
     new THREE.MeshBasicMaterial({ color: 0xfff3d1 })
   );
-  torchLens.position.z = -0.121;
+  torchLens.position.z = -0.143;
   torchLens.rotation.y = Math.PI;
   torchGroup.add(torchLens);
 
   // Focused high-contrast horror flashlight beam — sole illumination in pitch darkness
   const spotMain = new THREE.SpotLight(0xfff2d6, 195, 44, Math.PI * 0.17, 0.56, 1.35);
-  spotMain.position.set(0, 0, -0.14);
+  spotMain.position.set(0, 0, -0.145);
+  if(cookieEnabled)spotMain.map=createFlashlightCookie(THREE);
   spotMain.castShadow = true;
   spotMain.shadow.mapSize.set(512, 512);
   spotMain.shadow.camera.near = 0.2;
@@ -696,6 +713,59 @@ async function init() {
   torchGroup.add(nearFill);
 
   let flashlightOn = true;
+
+  // Analytic floor/lantern atmosphere, preserving native fog and avoiding a
+  // full-screen pass. Patch opaque surfaces only; critical emissives, glass,
+  // actual water surface, dense alpha-tested foliage and handheld torch remain
+  // on their exact native fog/material paths.
+  const atmosphere = createHorrorAtmosphere(THREE);
+  const atmosphereMaterials = new Set();
+  const handheldMaterials = new Set();
+  torchGroup.traverse(obj=>{if(obj.material)for(const m of [obj.material].flat())handheldMaterials.add(m);});
+  if (atmosphereEnabled) {
+    scene.traverse(obj=>{
+      if (!obj.material) return;
+      for(const m of [obj.material].flat()){
+        if(!m||atmosphereMaterials.has(m)||handheldMaterials.has(m)||m===waterSys.waterMesh?.material||
+            m.transparent||(m.alphaTest||0)>.05||(m.emissiveIntensity>.4&&m.emissive?.getHex()!==0))continue;
+        if(patchHorrorAtmosphere(THREE,m,atmosphere))atmosphereMaterials.add(m);
+      }
+    });
+  } else atmosphere.honeyMode.value=0;
+  const torchWorldDirection = new THREE.Vector3();
+  const entranceMistCenter=new THREE.Vector3(entLanternPos.x,2.48,entLanternPos.z);
+  const exitMistCenter=new THREE.Vector3(exitRoom.center.x,2.65,exitRoom.center.z);
+  function syncAtmosphere(strength=1) {
+    const isAerial = activePresetView === 4;
+    const active=atmosphereEnabled && !isAerial;
+    atmosphere.honeyMode.value=active?1:0;
+    if(!active)return;
+    camera.getWorldDirection(torchWorldDirection);
+    atmosphere.honeyTorchDir.value.copy(torchWorldDirection);
+    atmosphere.honeyTorchStrength.value=flashlightOn&&torchGroup.visible?strength:0;
+    const cameraExponent=THREE.MathUtils.clamp(-atmosphere.honeyFloorFalloff.value*(camera.position.y-atmosphere.honeyFloorBase.value),-8,1.2);
+    atmosphere.honeyCameraExponent.value=cameraExponent;
+    atmosphere.honeyCameraDensity.value=Math.exp(cameraExponent);
+    const distEntrance=camera.position.distanceToSquared(entranceMistCenter),distExit=camera.position.distanceToSquared(exitMistCenter);
+    if(distEntrance<196 && distEntrance<distExit){
+      atmosphere.honeyLampCenter.value.copy(entranceMistCenter);
+      atmosphere.honeyLampRadius.value=2.15;
+      atmosphere.honeyLampDensity.value=.046;
+      atmosphere.honeyLampColor.value.setHex(0x9c6a41);
+      atmosphere.honeyPlanePoint.value.copy(entryFrame.center);
+      atmosphere.honeyPlaneNormal.value.copy(entryFrame.normal);
+      atmosphere.honeyPlaneEnabled.value=1;
+    }else if(distExit<144){
+      atmosphere.honeyLampCenter.value.copy(exitMistCenter);
+      atmosphere.honeyLampRadius.value=2.25;
+      atmosphere.honeyLampDensity.value=.038;
+      atmosphere.honeyLampColor.value.setHex(0x477f61);
+      atmosphere.honeyPlaneEnabled.value=0;
+    }else{
+      atmosphere.honeyLampRadius.value=0;
+      atmosphere.honeyLampDensity.value=0;
+    }
+  }
 
   // Player state
   const audio = new HorrorAudio(manifest.audio);
@@ -801,6 +871,15 @@ async function init() {
   const _rcToD = new THREE.Vector3();
   const _nearLeaves = [];
   let targetedDoor = null;
+  let noiseLabel='Quiet';
+  let lastNoiseUntil=0;
+  function emitPlayerNoise(kind,position=player.pos){
+    const room=findRoomAt(player.pos.x,player.pos.z,mazeGraph);
+    if(room)noiseField.emit(kind,position,room.key);
+    const labels={walk:'Footsteps',sprint:'Sprint — loud',door:'Door sound',splash:'Water splash'};
+    noiseLabel=labels[kind]||'Quiet';
+    lastNoiseUntil=performance.now()+850;
+  }
 
   function findTargetedDoor() {
     _nearLeaves.length = 0;
@@ -840,6 +919,7 @@ async function init() {
     const col = d.open ? 0x4ade80 : d.closedHex;
     d.indMat.color.setHex(col);
     d.indMat.emissive.setHex(col);
+    if(!activePresetView && !player.dead && !player.won && overlay.style.display==='none')emitPlayerNoise('door',d.center);
   }
 
   const overlay = document.getElementById('overlay');
@@ -935,6 +1015,7 @@ async function init() {
       setDoorImmediate(d, false, audio);
     }
     aiDirector.reset();
+    noiseLabel='Quiet'; lastNoiseUntil=0;
     setPresetView(null);
   }
 
@@ -942,6 +1023,9 @@ async function init() {
   window.addEventListener('keydown', (e) => {
     audio.init();
     keys[e.code] = true;
+    // Held movement keys are intentionally continuous; discrete toggles
+    // must not retrigger a door, flashlight or diagnostic view per OS repeat.
+    if (e.repeat && /^(KeyE|KeyF|KeyM|KeyP|KeyR|Digit[0-5]|Backquote)$/.test(e.code)) return;
     if (e.code === 'KeyE') {
       audio.init();
       toggleDoor(targetedDoor);
@@ -1035,6 +1119,7 @@ async function init() {
   const hudZone = document.getElementById('hud-zone');
   const hudRooms = document.getElementById('hud-rooms');
   const hudDoors = document.getElementById('hud-doors');
+  const hudNoise = document.getElementById('hud-noise');
 
   const clock = new THREE.Clock();
   let fpsFrames = 0, fpsAccum = 0, currentFps = 60;
@@ -1049,7 +1134,11 @@ async function init() {
     updateDoors(doors, dt, audio, camera.position, isAerialView, visibilityQuery);
 
     entranceGlow.intensity = 1.6 + Math.sin(elapsed * 7.3) * 0.25 + Math.sin(elapsed * 19.1) * 0.15;
-    const flicker = flashlightOn ? (1.0 - (Math.sin(elapsed * 37) > 0.985 ? 0.26 : 0)) : 0;
+    // A subdued analog fluctuation instead of regular six-per-second
+    // flicker. Never extinguish the beam or introduce aggressive strobing.
+    const drift = .018*Math.sin(elapsed*1.12)+.011*Math.sin(elapsed*2.83);
+    const rareSputter = Math.max(0, (Math.sin(elapsed*.24)-.94)/.06) * .07;
+    const flicker = flashlightOn ? Math.max(.87,1.0-drift-rareSputter) : 0;
     spotMain.intensity = 195 * flicker;
     spotMain.castShadow = flashlightOn && !isAerialView;
     spotSpill.intensity = 18 * flicker;
@@ -1095,6 +1184,9 @@ async function init() {
           audio.playMonsterVocal(monster.audioProfile, monster.root.position, true);
           if (dist < 18) audio.playPlayerGasp(0.85);
         },
+        onHear: (monster, dist) => {
+          if(dist<16)audio.playMonsterVocal(monster.audioProfile,monster.root.position,false);
+        },
         onOpenDoor: (door, dist) => {
           if (!door.open) {
             door.open = true;
@@ -1124,6 +1216,7 @@ async function init() {
     if (!activePresetView && overlay.style.display === 'none' && !player.dead && !player.won) {
       if (waterState.inWater && !player.wasInWater) {
         audio.playWaterSplash(true);
+        emitPlayerNoise('splash');
       }
       player.wasInWater = waterState.inWater;
 
@@ -1189,8 +1282,12 @@ async function init() {
         player.stepTimer -= dt;
         if (player.stepTimer <= 0) {
           player.stepTimer = (sprinting ? 0.34 : 0.48) / (waterState.inWater ? 0.65 : 1.0);
-          if (waterState.inWater) audio.playWaterSplash(false);
-          else audio.playFootstep(!!findRoomAt(player.pos.x, player.pos.z, mazeGraph), sprinting);
+          if (waterState.inWater) { audio.playWaterSplash(false); emitPlayerNoise('splash'); }
+          else {
+            const inside=!!findRoomAt(player.pos.x, player.pos.z, mazeGraph);
+            audio.playFootstep(inside, sprinting);
+            emitPlayerNoise(sprinting?'sprint':'walk');
+          }
         }
       } else {
         player.bobPhase += dt * 1.6;
@@ -1261,6 +1358,11 @@ async function init() {
       for (const r of mazeGraph.rooms.values()) if (r.visited) visitedCount++;
       hudRooms.textContent = `${visitedCount} / ${mazeGraph.rooms.size}`;
       hudDoors.textContent = String(player.doorsOpenedCount);
+      if(performance.now()>lastNoiseUntil)noiseLabel='Quiet';
+      if(hudNoise && hudNoise.textContent!==noiseLabel){
+        hudNoise.textContent=noiseLabel;
+        hudNoise.classList.toggle('loud',noiseLabel!=='Quiet'&&noiseLabel!=='Footsteps');
+      }
 
       targetedDoor = findTargetedDoor();
       if (targetedDoor && !cleanMode) {
@@ -1270,16 +1372,22 @@ async function init() {
           ? ' (Entry Door)'
           : targetedDoor.doorRole === 'exit'
             ? ' (Exit Door)'
-            : '';
+            : targetedDoor.doorRole === 'water'
+              ? ' • Deep water — no land'
+              : '';
+        interactPrompt.classList.toggle('water-outlet', targetedDoor.doorRole==='water');
+        crosshair.classList.toggle('water-outlet',targetedDoor.doorRole==='water');
         interactPrompt.textContent = (targetedDoor.open ? '[E] Close Door' : '[E] Open Door') + roleTag;
       } else {
-        crosshair.classList.remove('active');
+        crosshair.classList.remove('active','water-outlet');
+        interactPrompt.classList.remove('water-outlet');
         interactPrompt.style.display = 'none';
       }
 
       drawMinimap();
     }
 
+    syncAtmosphere(flicker);
     renderer.info.reset();
     const frameStart = benchmarkMode ? performance.now() : 0;
     if (postFxEnabled) composer.render();
@@ -1293,7 +1401,8 @@ async function init() {
         textures:renderer.info.memory.textures, t:performance.now(),
         visibleDoors:doors.filter(d=>d.pivot.visible).length,
         visibleRooms:visibilityQuery.disabled?mazeGraph.rooms.size:visibilityQuery.visible.size,
-        cameraFar:camera.far, fogDensity:scene.fog?.density, flashlightShadow:spotMain.castShadow
+        cameraFar:camera.far, fogDensity:scene.fog?.density, flashlightShadow:spotMain.castShadow,
+        atmosphere:atmosphere.honeyMode.value, atmosphereMaterials:atmosphereMaterials.size, cookie:!!spotMain.map, noise:noiseLabel
       });
       if(samples.length>80) samples.shift();
     }
@@ -1314,6 +1423,7 @@ async function init() {
 
   // Apply the same conservative visible-room query before the expensive
   // initial compile and first render; do not submit every door at spawn.
+  syncAtmosphere(1);
   const initialVisibility = queryDoorVisibility(camera.position, activePresetView === 4);
   updateDoors(doors, 0, null, camera.position, activePresetView === 4, initialVisibility);
   // Warm the actual visible materials and shaders before the first frame.

@@ -11,7 +11,7 @@
  * - Cooperates with HorrorAIDirector so ONLY ONE monster ever chases the player at a time
  */
 import * as THREE from 'three';
-import { AIState, TERRITORY_CONFIGS, evaluateVision } from './ai-director.js?v=13';
+import { AIState, TERRITORY_CONFIGS, evaluateVision } from './ai-director.js?v=14';
 
 function randRange(min, max) {
   return min + Math.random() * (max - min);
@@ -28,6 +28,8 @@ export class HorrorCharacterAI {
     const preset = TERRITORY_CONFIGS[this.name] || {};
 
     this.audioProfile = options.audioProfile || 'crawling_creature';
+    const hearingByProfile={CrawlingCreature:1.17,TheButcher:.92,TheNurse:1.06,HorrorGirl:1.00};
+    this.hearingSensitivity = options.hearingSensitivity ?? hearingByProfile[this.name] ?? 1;
     this.stepIntervalWalk = options.stepIntervalWalk || 0.48;
     this.stepIntervalChase = options.stepIntervalChase || 0.24;
     this.targetHeight = options.targetHeight || 1.15;
@@ -197,6 +199,11 @@ export class HorrorCharacterAI {
     this.lastKnownRoomKey = null;
     this.lastSeenDir = { x: 0, z: 0 };
     this.timeSinceLastSeen = 999;
+    // Hearing memory is a separate, expiring doorway/footstep snapshot. It
+    // must never become the visual pursuit last-known position.
+    this.lastHeardCue = null;
+    this.lastHeardEventId = 0;
+    this.hearingTimer = 0;
 
     // Search state
     this.searchQueue = [];
@@ -365,7 +372,7 @@ export class HorrorCharacterAI {
    * Phase 1 (called by HorrorAIDirector): Pure perception — evaluates FOV, range, and LOS.
    * Never leaks player position when LOS is blocked by walls, obstacles, or closed doors.
    */
-  evaluatePerception(dt, playerPos, flashlightOn, colliders, playerRoom) {
+  evaluatePerception(dt, playerPos, flashlightOn, colliders, playerRoom, heard = null) {
     const myRoom = this.findRoomFn(this.root.position.x, this.root.position.z);
     if (myRoom) this.currentRoomKey = myRoom.key;
 
@@ -417,6 +424,19 @@ export class HorrorCharacterAI {
       this.awareness = Math.max(0, this.awareness - dt * decay);
     }
 
+    this.hearingTimer = Math.max(0, this.hearingTimer - dt);
+    if (this.hearingTimer <= 0) this.lastHeardCue = null;
+    let heardAlert = false;
+    // Hearing cannot grant chase authority or inflate visual awareness.
+    // A living monster can only become suspicious in its own territory.
+    if (heard && heard.id > this.lastHeardEventId) {
+      this.lastHeardEventId = heard.id;
+      if (this.isInTerritory(this.currentRoomKey) && heard.roomKey === this.currentRoomKey && !vision.visible) {
+        this.lastHeardCue = {...heard,position:{...heard.position}};
+        this.hearingTimer = 2.35 + heard.strength * 1.2;
+        heardAlert = true;
+      }
+    }
     const wantsToChase = vision.visible && playerReachable && this.awareness >= 0.92;
     const isAlerted = vision.visible && playerReachable && this.awareness >= 0.25;
 
@@ -426,7 +446,8 @@ export class HorrorCharacterAI {
       dist: vision.dist,
       awareness: this.awareness,
       wantsToChase,
-      isAlerted
+      isAlerted,
+      heardAlert
     };
   }
 
@@ -500,6 +521,8 @@ export class HorrorCharacterAI {
     director?.releaseHunter(this);
     this.lastKnownPos = null;
     this.lastKnownRoomKey = null;
+    this.lastHeardCue = null;
+    this.hearingTimer = 0;
     this.searchQueue = [];
     this.path = [];
 
@@ -593,12 +616,15 @@ export class HorrorCharacterAI {
       }
     }
 
-    // 4. Promotion into SUSPICIOUS if the monster catches a partial glimpse (or sees player while another hunts)
-    if (perception.isAlerted &&
+    // 4. Visual glimpses and bounded logical noises may trigger suspicion,
+    // but only visual detection above can grant the single-hunter chase.
+    if ((perception.isAlerted || perception.heardAlert) &&
         (this.state === AIState.IDLE || this.state === AIState.PATROLLING || this.state === AIState.RETURNING)) {
       this.state = AIState.SUSPICIOUS;
-      this.suspiciousTimer = randRange(2.4, 3.8);
+      this.suspiciousTimer = perception.heardAlert && !perception.isAlerted
+        ? this.hearingTimer : randRange(2.4, 3.8);
       this.path = [];
+      if (perception.heardAlert && !perception.isAlerted && distToPlayer<20) callbacks.onHear?.(this,distToPlayer);
     }
 
     // 5. State-specific execution
@@ -647,39 +673,38 @@ export class HorrorCharacterAI {
 
       case AIState.SUSPICIOUS: {
         this.suspiciousTimer -= dt;
-        if (this.lastKnownPos) {
-          this._turnToward(this.lastKnownPos.x, this.lastKnownPos.z, dt, 5.5);
-        }
+        // A recent visual glimpse has priority. Otherwise turn cautiously
+        // toward the *last heard* portal/position, never the live player.
+        const visualCue = this.lastKnownPos && this.timeSinceLastSeen < 4.0;
+        const soundCue = this.hearingTimer > 0 ? this.lastHeardCue : null;
+        const cue = visualCue ? this.lastKnownPos : soundCue?.position;
+        const cueRoom = visualCue ? this.lastKnownRoomKey : soundCue?.roomKey;
+        if (cue) this._turnToward(cue.x,cue.z,dt,5.5);
 
-        // If another monster already holds the chase lock, guard territory cautiously without chasing
+        // Other monsters cannot pursue even if they hear repeated noises.
         const blockedByOtherHunter = director && director.hasActiveHunter() && !isAuthorizedHunter;
         if (blockedByOtherHunter) {
           this.playAnim(this.anims.look, 0.22);
-          if (!perception.visible && this.suspiciousTimer <= 0) {
-            this._enterReturning(null);
-          }
+          if (!perception.visible && this.suspiciousTimer <= 0) this._enterReturning(null);
           break;
         }
 
-        // Creep cautiously toward last known glimpse ONLY if inside own territory
-        if (this.lastKnownPos && this.lastKnownRoomKey && this.isInTerritory(this.lastKnownRoomKey) &&
-            this.lastKnownRoomKey === this.currentRoomKey) {
-          const d = Math.hypot(this.lastKnownPos.x - this.root.position.x, this.lastKnownPos.z - this.root.position.z);
-          if (d > 2.0) {
-            this.playAnim(this.anims.walk, 0.2);
-            this._moveToward(this.lastKnownPos.x, this.lastKnownPos.z, this.walkSpeed * 0.65, dt);
-          } else {
-            this.playAnim(this.anims.search, 0.22);
-          }
-        } else {
-          this.playAnim(this.anims.look, 0.22);
-        }
+        // Investigate inside the current room only, stopping short of
+        // the heard doorway. No hearing can make a monster breach a door
+        // or path into another room (that requires normal visual chasing).
+        if(cue && cueRoom && this.isInTerritory(cueRoom) && cueRoom===this.currentRoomKey){
+          const d=Math.hypot(cue.x-this.root.position.x,cue.z-this.root.position.z);
+          if(d>2.0){
+            this.playAnim(this.anims.walk,0.2);
+            this._moveToward(cue.x,cue.z,this.walkSpeed*.65,dt);
+          }else this.playAnim(this.anims.search,.22);
+        }else this.playAnim(this.anims.look,.22);
 
         if (perception.visible) {
           this.suspiciousTimer = Math.max(this.suspiciousTimer, 1.5);
-        } else if (this.suspiciousTimer <= 0 && this.awareness < 0.2) {
-          this._enterReturning(null);
-        }
+        } else if (perception.heardAlert) {
+          this.suspiciousTimer = Math.max(this.suspiciousTimer, this.hearingTimer);
+        } else if (this.suspiciousTimer <= 0 && this.awareness < 0.2) this._enterReturning(null);
         break;
       }
 

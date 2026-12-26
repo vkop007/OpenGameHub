@@ -15,3 +15,7 @@ All assets below are CC0 (Public Domain) from [Poly Haven](https://polyhaven.com
 | boulder_01 | 3D Model (glTF) | CC0 | https://polyhaven.com/a/boulder_01 | 2026-11-23 | Natural forest boulder near maze perimeter & entrance |
 | Lantern_01 | 3D Model (glTF) | CC0 | https://polyhaven.com/a/Lantern_01 | 2026-11-23 | Weathered lantern prop at maze entrance & landmarks |
 | Barrel_01 | 3D Model (glTF) | CC0 | https://polyhaven.com/a/Barrel_01 | 2026-11-23 | Old barrel prop scattered in maze rooms |
+
+## Inherited local door sound effect (verified 26 Dec 2026)
+
+- **Old Wooden Door Creaking 42** — SFXMint, [asset page](https://sfxmint.com/sounds/door-creak-42), [CC0 1.0 license](https://sfxmint.com/license). Original shipped file: `audio/sfxmint-door-creak-42.wav`. Official page embedded WAV metadata and local file both report **176,478 bytes, 1,000 ms, 44,100 Hz, SHA-256 `c7db4a51db6f102d61a25bb23f9e65ff544b3d467b6cf2e53e95c46a20738b1d`**, exact hash match. The file is an existing CC0 foley effect, unchanged; no external audio fetch or new music is used at runtime.

@@ -41,6 +41,7 @@
       transform: translate(-50%, -50%) scale(1.7);
       background: #4ade80; box-shadow: 0 0 10px rgba(74,222,128,0.8);
     }
+    #crosshair.active.water-outlet { background:#f59e0b; box-shadow:0 0 9px rgba(245,158,11,.78); }
     #interact-prompt {
       position: fixed; top: calc(50% + 22px); left: 50%; transform: translateX(-50%);
       padding: 6px 14px; border-radius: 6px;
@@ -49,6 +50,9 @@
       pointer-events: none; z-index: 10; display: none;
     }
 
+    #interact-prompt.water-outlet { border-color:#b45309; background:rgba(38,21,12,.9); color:#fde68a; }
+    #hud-noise { color:#cbd5e1; font-weight:600; }
+    #hud-noise.loud { color:#fbbf24; }
     #hud {
       position: fixed; top: 16px; left: 16px; z-index: 10;
       display: flex; flex-direction: column; gap: 6px;
@@ -157,6 +161,7 @@
       <div>Zone: <span id="hud-zone" class="hud-zone">Entry Causeway (Forest)</span></div>
       <div class="hud-muted">Rooms Explored: <span id="hud-rooms">0 / 41</span> &middot; Doors Opened: <span id="hud-doors">0</span></div>
       <div class="hud-muted">Health: <span id="hud-health">100%</span> &middot; Oxygen: <span id="hud-oxygen">100%</span> &middot; Light: <span id="hud-light">ON</span></div>
+      <div class="hud-muted">Noise: <span id="hud-noise">Quiet</span></div>
     </div>
   </div>
 
@@ -176,11 +181,11 @@
   <div id="overlay">
     <div class="overlay-box" id="overlay-content">
       <h1>Honeycomb</h1>
-      <p>You stand on the eastern forest causeway directly facing the lone <strong>Entry Door</strong> of the water-locked honeycomb maze. Every room has <strong>4 functional doors</strong>, but every other outer door opens into deep crocodile-infested water. Find the single western <strong>Exit Door</strong> to escape.</p>
+      <p>You stand on the eastern forest causeway directly facing the lone <strong>Entry Door</strong> of the water-locked honeycomb maze. Every room has <strong>4 functional doors</strong>, but every other outer door opens into deep crocodile-infested water. Find the single western <strong>Exit Door</strong> to escape. Sprinting and opening doors can draw attention; stay quiet and break sight when hunted.</p>
       <button class="btn" id="start-btn" disabled>Loading dark forest...</button>
     </div>
   </div>
 
-  <script type="module" src="./src/main.js?v=27"></script>
+  <script type="module" src="./src/main.js?v=28"></script>
 </body>
 </html>

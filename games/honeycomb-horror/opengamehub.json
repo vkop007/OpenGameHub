@@ -1,7 +1,7 @@
 {
   "name": "Honeycomb Horror",
-  "description": "Explore a 41-room honeycomb maze, evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
-  "version": "1.0.1",
+  "description": "Explore a 41-room honeycomb maze, use your flashlight and quiet movement to evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
+  "version": "1.0.2",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",
@@ -19,7 +19,7 @@
   "controls": [
     "WASD to move",
     "Mouse to look",
-    "Shift to sprint",
+    "Shift to sprint (loud footsteps)",
     "E or Click to open doors",
     "F flashlight",
     "M map",

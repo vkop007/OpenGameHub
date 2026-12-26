@@ -279,10 +279,11 @@ export function evaluateVision(originX, originZ, lookYaw, visionCfg, playerPos, 
  * - Other monsters continue patrolling, guarding their territories, or observing cautiously without joining the chase.
  */
 export class HorrorAIDirector {
-  constructor(colliders, mazeGraph, findRoomFn) {
+  constructor(colliders, mazeGraph, findRoomFn, noiseField = null) {
     this.colliders = colliders;
     this.mazeGraph = mazeGraph;
     this.findRoomFn = findRoomFn;
+    this.noiseField = noiseField;
     this.monsters = [];
     this.activeHunter = null;
     this.handoffCooldown = 0; // brief breathing window after a chase fully ends
@@ -297,6 +298,7 @@ export class HorrorAIDirector {
   reset() {
     this.activeHunter = null;
     this.handoffCooldown = 0;
+    this.noiseField?.reset();
     for (const m of this.monsters) {
       m.reset();
     }
@@ -325,6 +327,7 @@ export class HorrorAIDirector {
    */
   update(dt, playerPos, flashlightOn, callbacks = {}) {
     this.handoffCooldown = Math.max(0, this.handoffCooldown - dt);
+    this.noiseField?.tick(dt);
 
     const playerRoom = this.findRoomFn(playerPos.x, playerPos.z);
 
@@ -343,7 +346,13 @@ export class HorrorAIDirector {
 
     for (let i = 0; i < this.monsters.length; i++) {
       const m = this.monsters[i];
-      const p = m.evaluatePerception(dt, playerPos, flashlightOn, this.colliders, playerRoom);
+      const listenerRoom = m.root?.position
+        ? this.findRoomFn(m.root.position.x,m.root.position.z)?.key || m.currentRoomKey
+        : m.currentRoomKey;
+      const heard = this.noiseField && m.root?.position ? this.noiseField.heardBy(
+        listenerRoom,m.root.position,m.hearingSensitivity
+      ) : null;
+      const p = m.evaluatePerception(dt, playerPos, flashlightOn, this.colliders, playerRoom, heard);
       perceptions.set(m, p);
 
       if (!this.activeHunter && this.handoffCooldown <= 0 && p.wantsToChase) {
@@ -398,7 +407,11 @@ export class HorrorAIDirector {
         awareness: +m.awareness.toFixed(2),
         hasLos: m.lastVision.hasLos,
         visible: m.lastVision.visible,
-        dist: +m.lastVision.dist.toFixed(2)
+        dist: +m.lastVision.dist.toFixed(2),
+        hearing: m.hearingTimer>0 && m.lastHeardCue ? {
+          kind:m.lastHeardCue.kind,ttl:+m.hearingTimer.toFixed(2),
+          sourceRoom:m.lastHeardCue.sourceRoom,hops:m.lastHeardCue.hops
+        } : null
       }))
     };
   }
