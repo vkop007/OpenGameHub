@@ -41,6 +41,12 @@ export class WaterBoundarySystem {
     this._buildOuterForestLandmass(materials.forestGround);
     this._buildEntryCauseway(materials.causeway, materials.curb);
     this._buildExitPier(materials.curb);
+    // Record only opaque/static render meshes; never hide the group that
+    // contains the exit beacon PointLight (would churn shader variants).
+    // Crocodiles retain their normal simulation/animation independently.
+    this._exteriorStaticMeshes=[];
+    this.group.traverse(obj=>{if(obj.isMesh)this._exteriorStaticMeshes.push({mesh:obj,visible:obj.visible});});
+    this._exteriorRendered=true;
     this._spawnCrocodiles();
 
     this.scene.add(this.group);
@@ -496,6 +502,24 @@ export class WaterBoundarySystem {
         attackCooldown: 0,
         growlCooldown: 0
       });
+    }
+  }
+
+  /**
+   * GPU submission gate only. Preserve all water geometry/state, crocodile
+   * physics and animation, foley and the unchanged light count. Re-evaluate
+   * croc visibility after camera movement so opening/re-entering a doorway
+   * cannot leave a stale hidden frame. No group containing lights is hidden.
+   */
+  setExteriorRendered(show, camPos, disableCulling=false) {
+    const render=!!show;
+    if(render!==this._exteriorRendered){
+      this._exteriorRendered=render;
+      for(const item of this._exteriorStaticMeshes)item.mesh.visible=render&&item.visible;
+    }
+    for(const c of this.crocodiles){
+      const dist=camPos?Math.hypot(camPos.x-c.root.position.x,camPos.z-c.root.position.z):0;
+      c.root.visible=render&&(disableCulling||dist<62);
     }
   }
 

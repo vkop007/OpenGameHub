@@ -243,6 +243,36 @@
         "Croc_02_Swim_Chase",
         "Croc_03_Bite_Lunge"
       ]
+    },
+    "industrial_pipe_lamp": {
+      "path": "assets/models/industrial_pipe_lamp/industrial_pipe_lamp_1k.gltf",
+      "role": "hero room prop",
+      "expectedHeight": 0.364149,
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
+      "source": "https://polyhaven.com/a/industrial_pipe_lamp",
+      "author": "Mateusz Sadek",
+      "license": "CC0",
+      "licenseURL": "https://polyhaven.com/license",
+      "notes": "Original author 1K PBR glTF payload, exact official API file hashes verified; local immutable asset closure."
+    },
+    "utility_box_01": {
+      "path": "assets/models/utility_box_01/utility_box_01_1k.gltf",
+      "role": "hero room prop",
+      "expectedHeight": 1.120333,
+      "rotationFix": [
+        0,
+        0,
+        0
+      ],
+      "source": "https://polyhaven.com/a/utility_box_01",
+      "author": "James Ray Cock",
+      "license": "CC0",
+      "licenseURL": "https://polyhaven.com/license",
+      "notes": "Original author 1K PBR glTF payload, exact official API file hashes verified; local immutable asset closure."
     }
   },
   "audio": {

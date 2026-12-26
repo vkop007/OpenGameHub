@@ -19,3 +19,9 @@ All assets below are CC0 (Public Domain) from [Poly Haven](https://polyhaven.com
 ## Inherited local door sound effect (verified 26 Dec 2026)
 
 - **Old Wooden Door Creaking 42** — SFXMint, [asset page](https://sfxmint.com/sounds/door-creak-42), [CC0 1.0 license](https://sfxmint.com/license). Original shipped file: `audio/sfxmint-door-creak-42.wav`. Official page embedded WAV metadata and local file both report **176,478 bytes, 1,000 ms, 44,100 Hz, SHA-256 `c7db4a51db6f102d61a25bb23f9e65ff544b3d467b6cf2e53e95c46a20738b1d`**, exact hash match. The file is an existing CC0 foley effect, unchanged; no external audio fetch or new music is used at runtime.
+
+## Cycle 3: authentic room dressing (verified 26 Dec 2026)
+
+- **Industrial Pipe Lamp** — Mateusz Sadek, [Poly Haven source](https://polyhaven.com/a/industrial_pipe_lamp), [CC0](https://polyhaven.com/license). Original 1K glTF, bin, author diffuse/normal/ARM/emission maps (2,408,199 bytes; 8,626 indexed triangles). Exact official Poly Haven API MD5/SHA-256 verified before copying; runtime-local only.
+- **Utility Box 01** — James Ray Cock, [Poly Haven source](https://polyhaven.com/a/utility_box_01), [CC0](https://polyhaven.com/license). Original 1K glTF, bin and author diffuse/normal/ARM maps (1,977,061 bytes; 4,404 indexed triangles). Exact official Poly Haven API file hashes verified; runtime-local only.
+- Wall signs, shelf/metal conduit geometry, mounting and lighting are original project procedural elements. No external runtime requests or new audio.

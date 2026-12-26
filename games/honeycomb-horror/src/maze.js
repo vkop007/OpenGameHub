@@ -11,7 +11,7 @@
  *   (~3,876 door draw calls -> ~300–450 active nearby draw calls with identical visuals).
  */
 import * as THREE from 'three';
-import { canRenderDoorFrom } from './visibility.js?v=2';
+import { canRenderDoorFrom } from './visibility.js?v=3';
 
 export const HEX_RADIUS = 5.8; // Outer radius in meters (flat-to-flat ~10.05m)
 export const WALL_HEIGHT = 4.2;
@@ -357,7 +357,8 @@ function ensureDoorMixer(d, initialTime = 0) {
  * Builds the 3D honeycomb maze using InstancedMeshes for all static geometry
  * and distance-culled AAA hinged wooden horror doors.
  */
-export function buildMaze3D(mazeGraph, materials, doorGltf = null) {
+export function buildMaze3D(mazeGraph, materials, doorGltf = null, options = {}) {
+  const facilityMarkers=!!options.facilityMarkers;
   const group = new THREE.Group();
   group.name = 'HoneycombMaze';
 
@@ -418,7 +419,10 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null) {
   const lintelGeo = new THREE.BoxGeometry(DOOR_WIDTH + 0.16, lintelH, WALL_THICKNESS + 0.04);
   const framePostGeo = new THREE.BoxGeometry(0.16, DOOR_HEIGHT + 0.1, WALL_THICKNESS + 0.14);
   const headerGeo = new THREE.BoxGeometry(DOOR_WIDTH + 0.32, 0.18, WALL_THICKNESS + 0.16);
-  const rimStripGeo = new THREE.BoxGeometry(edgeLen * 0.72, 0.09, 0.12);
+  // Restrained industrial guidance fixtures in place of continuous bright
+  // neon bars. The original per-room color code remains exactly identifiable.
+  const rimStripGeo = new THREE.BoxGeometry(facilityMarkers?1.04:edgeLen*.72,facilityMarkers?.045:.09,facilityMarkers?.035:.12);
+  const rimHousingGeo = facilityMarkers?new THREE.BoxGeometry(1.18,.12,.13):null;
 
   // Shared door proxy & indicator geometries/materials
   const sharedLeafGeo = new THREE.BoxGeometry(DOOR_WIDTH - 0.06, DOOR_HEIGHT - 0.04, 0.22);
@@ -436,6 +440,7 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null) {
   const framePostMatrices = [];
   const headerMatrices = [];
   const rimMatrices = [];
+  const rimHousingMatrices=[];
   const rimColors = [];
 
   const dummy = new THREE.Object3D();
@@ -473,14 +478,21 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null) {
 
     // Batched room accent rim strips (1 InstancedMesh instead of 246 individual meshes)
     const rimScale = room.key === EXIT_KEY ? 0.52 : (room.key === ENTRANCE_KEY ? 0.28 : 0.14);
-    const rimCol = new THREE.Color(room.color).multiplyScalar(rimScale);
+    const rimCol = new THREE.Color(room.color);
+    if(facilityMarkers)rimCol.lerp(new THREE.Color(0x8f9994),.28).multiplyScalar(rimScale*.72);
+    else rimCol.multiplyScalar(rimScale);
     for (let dir = 0; dir < 6; dir++) {
       const ang = FACE_ANGLES[dir];
       const rx = c.x + Math.cos(ang) * (apothem - 0.28);
       const rz = c.z + Math.sin(ang) * (apothem - 0.28);
-      dummy.position.set(rx, WALL_HEIGHT - 0.14, rz);
+      dummy.position.set(rx,WALL_HEIGHT-(facilityMarkers?.24:.14),rz);
       dummy.rotation.set(0, -ang + Math.PI / 2, 0);
       dummy.updateMatrix();
+      if(facilityMarkers){
+        rimHousingMatrices.push(dummy.matrix.clone());
+        dummy.position.x-=Math.cos(ang)*.072;dummy.position.z-=Math.sin(ang)*.072;
+        dummy.updateMatrix();
+      }
       rimMatrices.push(dummy.matrix.clone());
       rimColors.push(rimCol);
     }
@@ -652,6 +664,7 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null) {
   if (lintelMatrices.length) group.add(makeStaticInstanced(lintelGeo, materials.wall, lintelMatrices, true, true));
   if (framePostMatrices.length) group.add(makeStaticInstanced(framePostGeo, materials.doorFrame, framePostMatrices, false, true));
   if (headerMatrices.length) group.add(makeStaticInstanced(headerGeo, materials.doorFrame, headerMatrices, false, true));
+  if(facilityMarkers&&rimHousingMatrices.length)group.add(makeStaticInstanced(rimHousingGeo,materials.doorFrame,rimHousingMatrices,false,true));
   if (rimMatrices.length) {
     const rimMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
     group.add(makeStaticInstanced(rimStripGeo, rimMat, rimMatrices, false, false, rimColors));
