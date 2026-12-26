@@ -1,0 +1,88 @@
+name: Honeycomb exact 1.0.22 trusted focus and native ordinary controls diagnostic
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/honeycomb-focus22-native.yml'
+      - 'tests/e2e/honeycomb-focus22/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  honeycomb-native-focus:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Exact independent QA pins
+        id: pins
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd tests/e2e/honeycomb-focus22
+          sha256sum -c <<'PINS'
+          0db034e7e0fe4c8b2e6538617ff77c4ec88f7e92940be68d8060222708fc2ac2  portable-focus22-expected-manifest.json
+          69091453fbf30c0dfd6ffbc61d71c637e399be3825b22a5f1c421429c187e55c  portable-focus22-core.mjs
+          670316a4f1e1d4d9d3382583e8377f2638bf7402c445dfe4ab64f34fca937e79  portable-focus22-ui.mjs
+          PINS
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        id: platform
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        id: browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-honeycomb-focus22" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-honeycomb-focus22/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Exact source trusted ordinary focus UI no WebGL
+        id: ui
+        shell: bash
+        run: |
+          set -euo pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-honeycomb-focus22/node_modules/playwright" \
+          OGH_FOCUS_REPORT="$RUNNER_TEMP/honeycomb-focus22-ui-report.json" \
+          timeout --signal=TERM --kill-after=15s 180s node tests/e2e/honeycomb-focus22/portable-focus22-ui.mjs 2>&1 | tee "$RUNNER_TEMP/honeycomb-focus22-ui.log"
+      - name: Exact full ordinary native controls and real lock release
+        id: core
+        if: ${{ always() && !cancelled() && steps.pins.outcome == 'success' && steps.platform.outcome == 'success' && steps.browser.outcome == 'success' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-honeycomb-focus22/node_modules/playwright" \
+          OGH_HONEYCOMB_REPORT="$RUNNER_TEMP/honeycomb-focus22-core-report.json" \
+          timeout --signal=TERM --kill-after=15s 480s node tests/e2e/honeycomb-focus22/portable-focus22-core.mjs 2>&1 | tee "$RUNNER_TEMP/honeycomb-focus22-core.log"
+      - name: Preserve both bounded native diagnostic reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: honeycomb-focus22-native-report
+          path: |
+            ${{ runner.temp }}/honeycomb-focus22-ui-report.json
+            ${{ runner.temp }}/honeycomb-focus22-ui.log
+            ${{ runner.temp }}/honeycomb-focus22-core-report.json
+            ${{ runner.temp }}/honeycomb-focus22-core.log
+          if-no-files-found: warn
+          retention-days: 7
