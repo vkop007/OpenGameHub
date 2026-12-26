@@ -1,8 +1,8 @@
 /*
  * LAST LIGHT 1.1.0 — browser/player shell extension.
  * Owns only DOM accessibility, local loading feedback and the optional
- * OpenGameHub bridge. The existing game engine bundle and its public behavior
- * stay byte-for-byte unchanged. No remote requests or renderer monkey-patches.
+ * OpenGameHub bridge and one terminal graphics-failure latch shared by the
+ * native engine guards. Healthy controls are unchanged; recovery is manual.
  */
 const NS = 'opengamehub:bridge:v1';
 const $ = id => document.getElementById(id);
@@ -146,6 +146,7 @@ function report(force = false) {
 }
 
 function requestPause() {
+  if (errorText) return;
   const state = gameState();
   if (state !== 'running' && state !== 'ready') return;
   // Exercise the original game's Escape control, never alter physics/state
@@ -157,7 +158,7 @@ function requestPause() {
 }
 
 function receivePlatform(data) {
-  if (!data || data.namespace !== NS) return;
+  if (errorText || !data || data.namespace !== NS) return;
   if (data.type === 'PAUSE_REQUEST') requestPause();
   else if (data.type === 'RESUME_REQUEST' && gameState() === 'paused') {
     // Pointer lock requires a user-initiated click. Do not fake a successful
@@ -187,9 +188,11 @@ document.addEventListener('visibilitychange', () => {
 });
 
 document.addEventListener('pointerlockerror', () => {
+  if (errorText) return;
   if (resumeHint) resumeHint.textContent = 'Mouse capture was unavailable. Click the game view to retry, or use a compatible controller.';
 });
 document.addEventListener('pointerlockchange', () => {
+  if (errorText) return;
   const locked = document.pointerLockElement === canvas;
   if (locked && resumeHint) {
     resumeHint.textContent = 'Click the game view to capture mouse · Esc to pause';
@@ -202,13 +205,37 @@ document.addEventListener('pointerlockchange', () => {
   hadPointerLock = locked;
 });
 
+// The existing shell owns one terminal latch until an explicit manual Retry.
+// Native engine checks use this same ESM instance. No automatic restoration.
+export function isTerminalGraphicsFailure() { return !!errorText; }
+export function checkGraphicsTerminal(renderer) {
+  if (errorText) return true;
+  let lost = false;
+  try { lost = renderer?.getContext?.()?.isContextLost?.() === true; }
+  catch { /* no confirmed graphics loss; retain the existing error path */ }
+  if (lost) {
+    requestPause();
+    showRuntimeHelp('GRAPHICS INTERRUPTED',
+      'The browser graphics context was interrupted. Retry the game to restore your view.');
+  }
+  return !!errorText;
+}
+
 export function showRuntimeHelp(title, message) {
   if (errorText) return;
   errorText = message;
   $('runtime-help-title').textContent = title;
   $('runtime-help-message').textContent = message;
-  if (window.__READY !== true) loading.classList.add('hidden');
+  window.__READY = false;
+  loading.classList.add('hidden');
   help.classList.remove('hidden');
+  for (const id of ['game-canvas','file-protocol-guard','loading-screen','main-menu','hud','pause-menu','settings-menu','finish-screen','scenic-gallery']) {
+    const element = $(id);
+    if (element) element.inert = true;
+  }
+  // The original native debug panel is appended separately to the body.
+  for (const panel of document.querySelectorAll('.lil-gui.root')) { panel.inert = true; panel.style.display = 'none'; }
+  synchronizeFocus();
   send('GAME_ERROR', { message });
 }
 
