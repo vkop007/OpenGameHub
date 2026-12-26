@@ -29,9 +29,11 @@ export async function loadPremiumAssets(renderer=null){
   if(renderer){
     const basisUrl=new URL((import.meta.env?.BASE_URL||'./')+'vehicle/basis/',document.baseURI).href;
     const transcoder=new KTX2Loader().setTranscoderPath(basisUrl).detectSupport(renderer).setWorkerLimit(1);
-    try{const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(transcoder).loadAsync(url('hiker-lod1.glb'));assets.hiker={scene:gltf.scene,animations:gltf.animations};}
-    catch(error){console.warn('Optional stranded hiker unavailable:',error?.message||error);assets.hiker=null;}
-    finally{transcoder.dispose();}
+    try{
+      const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(transcoder);
+      const names=[['hiker','hiker-lod1.glb'],['marshal','race-marshal-lod1.glb']];
+      await Promise.all(names.map(async ([key,file])=>{try{const gltf=await loader.loadAsync(url(file));assets[key]={scene:gltf.scene,animations:gltf.animations};}catch(error){console.warn('Optional rigged alpine crew unavailable:',key,error?.message||error);assets[key]=null;}}));
+    }finally{transcoder.dispose();}
   }
   return assets;
 }
@@ -181,29 +183,38 @@ export function mergeLocalStatic(group){
 /** One verified Tevy CC0 rig/atlas, cloned skeleton state per stranded hiker.
  * Only update mixers while their actual objective and distance LOD are visible.
  * An occasional wave communicates their location, without constant looping. */
-export function createHiker(asset,{variant=0}={}){
+export function createHiker(asset,{variant=0,role='hiker'}={}){
   if(!asset?.scene||!asset.animations?.length)return null;
   const model=cloneSkeleton(asset.scene);model.updateMatrixWorld(true);
   model.traverse(o=>{if(o.isSkinnedMesh){o.skeleton.update();o.computeBoundingBox();o.castShadow=true;o.receiveShadow=true;}});
   const bounds=new THREE.Box3().setFromObject(model,true),size=bounds.getSize(new THREE.Vector3());
   if(!Number.isFinite(size.y)||size.y<.05)return null;
-  const group=new THREE.Group();group.name='Stranded hiker / Tevy rig';const scale=(variant?1.72:1.82)/size.y;
-  model.scale.multiplyScalar(scale);model.position.x-=bounds.getCenter(new THREE.Vector3()).x*scale;model.position.y-=bounds.min.y*scale;
-  group.add(model);
+  const group=new THREE.Group();group.name=role==='marshal'?'Supply technician / Tevy rig':'Stranded hiker / Tevy rig';const scale=(variant?1.72:1.82)/size.y;
+  model.scale.multiplyScalar(scale);model.position.x-=bounds.getCenter(new THREE.Vector3()).x*scale;model.position.y-=bounds.min.y*scale;group.add(model);
   const mixer=new THREE.AnimationMixer(model),clips=asset.animations;
   const idleClip=clips.find(c=>c.name==='idle')||clips.find(c=>c.name.includes('idle'))||clips[0];
-  const look=clips.find(c=>c.name==='look_around');const waveClip=clips.find(c=>c.name==='wave');
+  const look=clips.find(c=>c.name==='look_around');const waveClip=clips.find(c=>c.name==='wave');const walkClip=clips.find(c=>c.name==='walk');
   const idle=mixer.clipAction(variant&&look?look:idleClip);idle.play();idle.time=variant?1.7:.35;
-  const wave=waveClip?mixer.clipAction(waveClip):null;if(wave){wave.setLoop(THREE.LoopOnce,1);wave.clampWhenFinished=true;}
-  let clock=0,nextWave=variant?7.8:3.5,returnAt=Infinity;
-  mixer.update(1/60);
+  const wave=waveClip?mixer.clipAction(waveClip):null,walk=walkClip?mixer.clipAction(walkClip):null;
+  if(wave){wave.setLoop(THREE.LoopOnce,1);wave.clampWhenFinished=true;}
+  let clock=0,nextWave=variant?7.8:3.5,returnAt=Infinity,active=idle,mode='idle';mixer.update(1/60);
+  function transition(action,fade=.24){if(!action||action===active)return;action.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play().crossFadeFrom(active,fade,false);active=action;}
+  function setMotion(next,pace=0){
+    next=next==='walk'&&walk?'walk':next==='stand'?'stand':'idle';
+    if(next!==mode){mode=next;returnAt=Infinity;if(mode==='walk')transition(walk,.19);else{transition(idle,.24);nextWave=clock+4.2;}}
+    if(mode==='walk')walk.setEffectiveTimeScale(THREE.MathUtils.clamp(pace/1.32,.52,1.65));
+  }
   function update(dt){
     clock+=dt;
-    if(wave&&clock>=nextWave&&returnAt===Infinity){wave.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play().crossFadeFrom(idle,.27,false);returnAt=clock+waveClip.duration-.34;}
-    if(clock>=returnAt){idle.reset().setEffectiveWeight(1).play().crossFadeFrom(wave,.34,false);returnAt=Infinity;nextWave=clock+(variant?11.4:9.8);}
+    if(mode==='idle'){
+      if(wave&&clock>=nextWave&&returnAt===Infinity){transition(wave,.27);returnAt=clock+waveClip.duration-.34;}
+      if(clock>=returnAt){transition(idle,.34);returnAt=Infinity;nextWave=clock+(variant?11.4:9.8);}
+    }
     mixer.update(dt);
   }
-  return {root:group,update,mixer};
+  const hand=model.getObjectByName('hand_R');
+  function getHandPosition(target=new THREE.Vector3()){if(!hand)return null;model.updateMatrixWorld(true);return hand.getWorldPosition(target);}
+  return {root:group,update,mixer,setMotion,getHandPosition,mode:()=>mode};
 }
 
 /** Repeated same-source crates/cabinets share one geometry/material and one

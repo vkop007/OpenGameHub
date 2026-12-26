@@ -3,6 +3,7 @@ import { gridHeightSampler, makeSurfaceProjector } from "./surface-projection.js
 import { createSnowTracks } from "./snow-tracks.js";
 import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BLEND_END} from "./measured-terrain.js";
 import {createRoadWeather,loadGeologyNormal} from "./surface-detail.js";
+import {createRescueInteraction} from "./rescue-interaction.js";
 import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
@@ -612,7 +613,10 @@ function buildFurniture(scene, road) {
     const protect = curve > 0.021 || (i % 100 > 40 && i % 100 < 68);
     for (const side of [-1, 1]) {
       const x = p.x + f.nx * side * 10.1, z = p.z + f.nz * side * 10.1, y = road.heightAt(x, z) + 0.1;
-      if (protect && (side === 1 || i % 7 < 4)) {
+      const transferIndex=side===1?road.checkpointIndices[1]:road.checkpointIndices[2];
+      const transferProgress=road.distances[transferIndex],segmentStart=road.distances[i],segmentEnd=road.distances[Math.min(i+2,road.route.length-1)];
+      const loadingOpening=segmentStart<transferProgress+21&&segmentEnd>transferProgress-21;
+      if (protect && !loadingOpening && (side === 1 || i % 7 < 4)) {
         posts.push({ x, y: y + 0.78, z, angle: f.angle });
         const next = road.route[Math.min(i + 2, road.route.length - 1)], nf = road.frame(Math.min(i + 2, road.route.length - 1));
         const x2 = next.x + nf.nx * 10.1 * side, z2 = next.z + nf.nz * 10.1 * side, y2 = road.heightAt(x2, z2);
@@ -768,7 +772,7 @@ function buildStations(scene, road,maps) {
 }
 
 function buildMissionProps(scene, road, maps, premium, details, supportFactory=null, surfaceHeight=road.heightAt) {
-  const colliders = [];
+  const colliders = [],actorEntries=new Map();
   const dark=material("#22272b",.66,.3), steel=material("#77838a",.44,.65),
     orange=material("#d2672c",.47,.08), gray=material("#c4c2b6",.55,.09),
     glass=material("#26343e",.23,.32), rubber=material("#242529",.94),
@@ -876,14 +880,15 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
     putBox(h,trim,0,1.29,-.32,.23,.30,.035);putBox(h,reflective,0,1.25,-.348,.20,.055,.020);
     mergeLocalStatic(h);return h;
   }
-  function person(g,x,z,jacket,stranded=false){
+  function person(g,x,z,jacket,role='worker'){
     const human=new THREE.Group();human.position.set(x,0,z);human.rotation.y=(x>0?-.18:.26);g.add(human);
     const legacy=new THREE.Group();legacyPerson(legacy,jacket);human.add(legacy);mergeLocalStatic(legacy);
-    const hiker=stranded&&premium.hiker?createHiker(premium.hiker,{variant:z>.2?1:0}):null;
-    const detail=hiker?hiker.root:bundledCrew(jacket,z>.2?1:0);human.add(detail);
+    const asset=role==='hiker'?premium.hiker:role==='marshal'?premium.marshal:null;
+    const rig=asset?createHiker(asset,{variant:z>.2?1:0,role}):null;
+    const detail=rig?rig.root:bundledCrew(jacket,z>.2?1:0);human.add(detail);
     const worldPos=human.getWorldPosition(new THREE.Vector3()),surface=surfaceHeight(worldPos.x,worldPos.z);if(Number.isFinite(surface))detail.position.y+=surface-worldPos.y;
-    details.register({root:human,legacy,detail,animate:hiker?.update,distance:{low:28,medium:78,high:115}});
-    return human;
+    details.register({root:human,legacy,detail,animate:rig?.update,distance:rig?{low:43,medium:93,high:132}:{low:28,medium:78,high:115}});
+    actorEntries.set(human,{root:human,detail,legacy,rig});return human;
   }
   function supply(g,x,z,count){
     for(let i=0;i<count;i++){
@@ -925,7 +930,7 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
   // Checkpoint 2: roadside stranded crew and vehicle at a pull-out.
   const idx2=road.checkpointIndices[1];
   const c2=groupAt(idx2,1,15.5,-1,.15);van(c2,orange,true);collider(c2,2.4,"stranded service vehicle");
-  const strandedPeople=[person(c2,-2.1,-.8,blue,true),person(c2,-2.8,.9,orange,true)];
+  const strandedPeople=[person(c2,-2.1,-.8,blue,"hiker"),person(c2,-2.8,.9,orange,"hiker")];
   if(premium.medical){const detail=new THREE.Group();medical(detail,-2.0,.02,1.8,1.12,-.23);c2.add(detail);details.register({root:c2,detail,distance:{low:32,medium:100,high:140}});}
   workLight(c2,3.2,-.7);
   putSign(c2,"STRANDED","CREW PICKUP",0,3.65,-2.8,3.2,.8,Math.PI);
@@ -934,7 +939,7 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
   const c3=groupAt(idx3,-1,15.5,-1);
   const cacheCargo=new THREE.Group();c3.add(cacheCargo);supply(cacheCargo,0,0,9);
   if(premium.medical){const cases=new THREE.Group();medical(cases,-1.08,2.09,0,1.54,.18);medical(cases,0,2.09,0,1.45,-.10);medical(cases,1.08,2.09,0,1.50,.37);medical(cases,0,1.05,1.06,1.42,.12);instanceLocalProps(cases);cacheCargo.add(cases);details.register({root:c3,detail:cases,distance:{low:37,medium:115,high:155}});}
-  person(c3,2.45,-2,orange);workLight(c3,-2.25,.5);
+  const cargoHandler=person(c3,2.45,-2,orange,"marshal");workLight(c3,-2.25,.5);
   putSign(c3,"SUPPLIES","MEDICAL + RELAY",0,3.45,-1.3,3.6,.95,Math.PI);
   const cacheCollider=collider(c3,2.15,"supply crates");
   // Avalanche corridor: signs and visual snow/rock debris beyond clear road.
@@ -970,13 +975,15 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
   // Final rescue base has utility vehicles, personnel, destination signage.
   const end=road.checkpointIndices[5];
   const c6=groupAt(end,-1,15.9,-4,.14);van(c6,orange);collider(c6,2.35,"rescue support vehicle");
-  person(c6,2.5,-1.6,orange);person(c6,2.5,.95,blue);
+  person(c6,2.5,-1.6,orange,"marshal");person(c6,2.5,.95,blue);
   const c6s=groupAt(end,1,17.0,-3);supply(c6s,0,0,6);workLight(c6s,2.6,-.8);
   if(premium.medical){const detail=new THREE.Group();medical(detail,-1.08,1.05,0,1.45,.12);medical(detail,0,1.05,0,1.4,-.08);medical(detail,1.08,1.05,0,1.48,.32);instanceLocalProps(detail);c6s.add(detail);details.register({root:c6s,detail,distance:{low:40,medium:110,high:155}});}
   putSign(c6s,"BASE ARRIVAL","DELIVER MEDICAL RELAY",0,3.25,-1.5,4.2,1.05,Math.PI);
   collider(c6s,2.1,"rescue supply stack");
+  const carriedCase=detailMesh(premium.medical,{name:'Carried first-aid case',scale:1.02,shadow:true});
+  const rescue=createRescueInteraction({scene,road,surfaceHeight,crew:strandedPeople.map(h=>actorEntries.get(h)),cargoHandler:actorEntries.get(cargoHandler),caseMesh:carriedCase});
   function setStage(completed){
-    strandedPeople.forEach(p=>p.visible=completed<2);
+    rescue.setStage(completed);
     cacheCargo.visible=completed<3;
     if(cacheCollider){
       const index=colliders.indexOf(cacheCollider);
@@ -984,7 +991,7 @@ function buildMissionProps(scene, road, maps, premium, details, supportFactory=n
       if(completed<3&&index<0)colliders.push(cacheCollider);
     }
   }
-  return {colliders,setStage,dynamicRoots:[...strandedPeople,cacheCargo]};
+  return {colliders,setStage,rescue,dynamicRoots:[...rescue.dynamicRoots,cacheCargo]};
 }
 
 function buildSnow(scene) {
@@ -1072,7 +1079,7 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   // source. Never apply it to the original procedural fallback terrain.
   const geology=measuredRelief?loadedGeology:null;if(!measuredRelief)loadedGeology?.dispose();
   const details=createDetailController();
-  const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null};
+  const premium={boulder:getScannedLods(rawPremium.boulder,{normalize:true}),cliff:getScannedLods(rawPremium.cliff),barrier:getScannedLods(rawPremium.barrier),medical:staticProp(rawPremium.medical),utility:staticProp(rawPremium.utility),hiker:rawPremium.hiker||null,marshal:rawPremium.marshal||null};
   if(premium.boulder)snowCoatedStone(premium.boulder.material,maps.snow_02.map,{amount:.93,cool:.67});
   if(premium.cliff)snowCoatedStone(premium.cliff.material,maps.snow_02.map,{amount:.88,cool:.68});
   if(premium.barrier)snowCoatedStone(premium.barrier.material,maps.snow_02.map,{amount:.48,cool:.24});
@@ -1120,11 +1127,14 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
     setSurfaceEffectsEnabled:value=>{roadWeather.setEnabled(value);geology?.setEnabled(value);},
     setPremiumEnabled:value=>{nature.setPremiumEnabled(value);details.setEnabled(value);},
     colliders: mission.colliders,
-    update:(dt,vehiclePos,cameraPos=vehiclePos)=>{
-      nature.updateLod(cameraPos);details.update(cameraPos,graphicsQuality,dt);
+    interactionFocus:mission.rescue.focus,
+    interactionStatus:mission.rescue.status,
+    rescueStats:mission.rescue.stats,
+    update:(dt,vehiclePos,cameraPos=vehiclePos,interaction=null)=>{
+      mission.rescue.update(dt,vehiclePos,interaction);nature.updateLod(cameraPos);details.update(cameraPos,graphicsQuality,dt);mission.rescue.afterAnimations();
       snowUpdate.update(dt,vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null}})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},rescue:mission.rescue.stats()})
   };
 }

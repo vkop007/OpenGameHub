@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.5
+# FROSTLINE — Alpine Rescue · 2.6
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -31,7 +31,8 @@ Successful runs earn time/condition-based scores and Gold, Silver, or Bronze med
 - Close-range roadside landmarks include individually credited CC0 photogrammetric rocks/cliffs, utility cabinets, first-aid cargo, and two rigged stranded hikers with real idle/occasional wave animations. Stationary rescue SUVs reuse the existing detailed vehicle model and PBR atlas without duplicate downloads. Authored geometry LODs, shared instances and distance limits preserve the cheaper environment outside the local objective. See `premium-assets/CREDITS.md` and exact provenance records.
 - Distant alpine terrain uses adapted public-domain USGS 3DEP measured geological relief, with natural erosion shapes and ridgelines. The original fictional route, terrain and collision valley are protected within 135 m of the road; measured mountains blend in beyond that distance. Exact local heightfield/source attribution is in `terrain-assets/`. No additional render pass or terrain GPU texture.
 - Surface response adapts to the rescue weather profile: exposed packed-road lanes have localized damp/icy albedo, roughness and normal changes, the ice-sector glaze follows the actual mission hazard, and Whiteout adds powder. Derived real geological macro-normal detail restores measured surface relief omitted by the distant mesh while preserving existing rock/snow PBR texture detail; Low bypasses the extra normal sample. All effects are cosmetic and do not alter friction, road heights or mission rules.
-- No remote runtime asset requests, analytics, accounts or external service dependencies. Engine and wind sound effects are synthesized locally on a user gesture.
+- During the real pickup/supply holds, the two skinned hikers approach the stopped rover from the shoulder, and a rigged supply technician walks a modeled medical case toward the rover’s rear-side transfer point. Walking, idle and wave actions blend smoothly, actor feet follow the rendered terrain, and chase camera attention follows the actual interaction. Moving off interrupts the hold; stage, deadline, road physics and scoring remain unchanged. Transfer is represented by approach/handoff and mission state, not a fully modeled opening vehicle interior.
+- No remote runtime asset requests, analytics, accounts or external service dependencies. Original procedural Web Audio reproduces changing engine pitch/load, virtual gear changes, wind, road noise, snow crunch and tire slip, with short synthesized mission and impact cues. Audio starts after a user gesture and honors mute/pause. No music, recordings or external audio files.
 
 ## Develop and test
 
