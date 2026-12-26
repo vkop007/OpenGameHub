@@ -227,9 +227,14 @@ export default function GameView() {
       bridge:gameBridge,
     });
     const onContextLost=()=>session.contextLost();
+    // A real terminal document teardown need not trigger React unmount.
+    // Preserve a bfcache document: its still-owned game may resume naturally.
+    const onPageHide=(event:PageTransitionEvent)=>{if(!event.persisted)session.dispose();};
     canvas.addEventListener("webglcontextlost",onContextLost);
+    window.addEventListener("pagehide",onPageHide);
     session.start();
     return ()=>{
+      window.removeEventListener("pagehide",onPageHide);
       canvas.removeEventListener("webglcontextlost",onContextLost);
       session.dispose();
     };

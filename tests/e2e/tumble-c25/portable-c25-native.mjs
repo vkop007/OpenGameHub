@@ -1,0 +1,158 @@
+import {createRequire} from "node:module";
+import fs from "node:fs";import path from "node:path";import http from "node:http";import assert from "node:assert/strict";
+import {fileURLToPath} from "node:url";import {createHash} from "node:crypto";
+const dir=path.dirname(fileURLToPath(import.meta.url)),require=createRequire(import.meta.url);
+const root=path.resolve(process.env.OGH_TUMBLE_ROOT||"apps/web/public/_games/tumble-club/1.26.0"),metadata=path.resolve(process.env.OGH_TUMBLE_MANIFEST||"games/tumble-club/opengamehub.json");
+const expectedPath=path.resolve(process.env.OGH_TUMBLE_EXPECTED_MANIFEST||path.join(dir,"portable-c25-expected-manifest.json"));
+const out=path.resolve(process.env.OGH_TUMBLE_REPORT_DIR||"tumble-c25-native-report");fs.mkdirSync(out,{recursive:true});
+const sha=b=>createHash("sha256").update(b).digest("hex"),expectedSHA="3bfacff14ff27f9445ac2a50d2c65426bafa740fa4bd29af1599899afc116772",entrySHA="3eae01f55dd659379649bc5f452c39024b9859215b0eb8d01d68762e9d83487e",metadataSHA="56b6b769e04c614b3894fa79d3a1ff36d6263b2b399ccc027ccbfd778cd7691a";
+const expectedRaw=fs.readFileSync(expectedPath),source=fs.readFileSync(metadata);assert.equal(sha(expectedRaw),expectedSHA);assert.equal(sha(source),metadataSHA);assert.equal(JSON.parse(source).version,"1.26.0");
+const expected=JSON.parse(expectedRaw),actual=[];function walk(dir,rel=""){for(const ent of fs.readdirSync(dir,{withFileTypes:true})){const r=rel?rel+"/"+ent.name:ent.name;assert(!ent.isSymbolicLink());if(ent.isDirectory())walk(path.join(dir,ent.name),r);else{assert(ent.isFile());actual.push(r)}}}walk(root);
+assert.deepEqual(actual.sort(),expected.map(x=>x.path).sort());assert.equal(expected.length,23);const entries=new Map();let bytes=0;
+for(const x of expected){assert(!path.isAbsolute(x.path)&&!x.path.split("/").includes(".."));const b=fs.readFileSync(path.join(root,x.path));assert.equal(b.length,x.size,x.path);assert.equal(sha(b),x.sha256,x.path);bytes+=b.length;entries.set(x.path,x);}
+assert.equal(bytes,2503348);assert.equal(entries.get("index.html").sha256,entrySHA);
+const report={publishedProof:{version:"1.26.0",files:23,bytes,entrySHA,metadataSHA,expectedSHA,allPathSizeSHAExact:true},scope:"Exact served opaque compact actual production game, real native title switches, ordinary Play/W/release/Pause/Restart, passive Three owned/shared dispose listeners; real browser BFCache and terminal pagehide, no synthesized events, no hardware/FPS/VRAM claim. New shared references observed as each course publishes; constructor pre-observation alreadyDisposed evidence is production owner snapshot plus CPU, not native pre-boot event claim.",proof:{worlds:[],actions:[]},bridge:[],lifecycle:[],external:[],errors:[],warnings:[],missing:[],failedRequests:[],httpErrors:[],requests:{},pass:false};
+const save=()=>fs.writeFileSync(path.join(out,"strict-ownership.json"),JSON.stringify(report,null,2)+"\n");save();
+if(process.env.OGH_TUMBLE_VERIFY_ONLY==="1"){report.verifyOnly=true;report.preflightPass=true;save();console.log("EXACT C25 PREFLIGHT PASS",report.publishedProof);process.exit(0);}
+const {chromium}=require(process.env.OGH_PLAYWRIGHT_MODULE||"playwright");
+const wrapper='<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"></head><body style="margin:0"><iframe id="game" sandbox="allow-scripts allow-pointer-lock" style="border:0;width:100vw;height:100vh;display:block"></iframe><script>window.bridgeMessages=[];const game=document.querySelector("#game");function record(data,via){if(data?.namespace==="opengamehub:bridge:v1")window.bridgeMessages.push({via,data});}window.addEventListener("message",e=>{if(e.source===game.contentWindow)record(e.data,"window")});game.addEventListener("load",()=>{const ch=new MessageChannel();ch.port1.onmessage=e=>record(e.data,"port");ch.port1.start();game.contentWindow.postMessage({namespace:"opengamehub:bridge:v1",type:"BRIDGE_INIT"},"*",[ch.port2]);});game.src="/index.html";</script></body></html>';
+const park='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lifecycle test park</title><p>Test navigation</p>';
+const mime={".html":"text/html; charset=utf-8",".js":"application/javascript",".mjs":"application/javascript",".css":"text/css",".json":"application/json",".glb":"model/gltf-binary",".gltf":"model/gltf+json",".png":"image/png",".jpg":"image/jpeg",".woff2":"font/woff2",".md":"text/plain",".txt":"text/plain"};
+let terminalReload=false;
+const server=http.createServer((req,res)=>{
+ const rel=decodeURIComponent(new URL(req.url,"http://localhost").pathname).replace(/^\/+/, "");
+ if(rel==="qa-lifecycle"&&req.method==="POST"){
+  let raw="",failed=false;req.on("data",chunk=>{raw+=chunk;if(raw.length>256000){failed=true;req.destroy();}});
+  req.on("end",()=>{if(failed)return;try{const body=JSON.parse(raw);report.lifecycle.push(body);save();res.writeHead(204,{"Access-Control-Allow-Origin":"*"});res.end();}catch(e){report.errors.push("invalid lifecycle receipt "+String(e));save();res.writeHead(400);res.end();}});return;
+ }
+ if(rel==="wrapper.html"||rel==="park.html"){res.setHeader("Content-Type","text/html; charset=utf-8");return res.end(rel==="park.html"||terminalReload?park:wrapper);}
+ if(rel==="favicon.ico"){res.statusCode=204;return res.end();}
+ const r=entries.get(rel);if(!r){report.missing.push(req.url);res.statusCode=404;return res.end();}
+ report.requests[rel]=r.size;res.setHeader("Access-Control-Allow-Origin","*");res.setHeader("Cross-Origin-Resource-Policy","cross-origin");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Cache-Control","public, max-age=31536000, immutable");res.setHeader("Content-Type",mime[path.extname(rel)]||"application/octet-stream");res.setHeader("Content-Length",r.size);fs.createReadStream(path.join(root,rel)).pipe(res);
+});
+await new Promise(r=>server.listen(0,"127.0.0.1",r));const url="http://127.0.0.1:"+server.address().port;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms)),poll=async(fn,ms=15000)=>{const end=Date.now()+ms;while(Date.now()<end){const v=await fn();if(v)return v;await sleep(100);}throw Error("Bounded observed state absent");};
+const sumCounts=(a,b)=>({geometries:a.geometries+b.geometries,materials:a.materials+b.materials,textures:a.textures+b.textures}),zero={geometries:0,materials:0,textures:0};
+let browser,context,page;
+const partial=setInterval(save,10000);partial.unref();
+try{
+ browser=await chromium.launch({headless:true,ignoreDefaultArgs:["--disable-back-forward-cache"],args:["--no-sandbox","--enable-webgl","--use-gl=angle","--use-angle=swiftshader","--enable-unsafe-swiftshader","--disable-background-timer-throttling"]});
+ report.browserVersion=browser.version();
+ context=await browser.newContext({viewport:{width:390,height:220},deviceScaleFactor:1,isMobile:true,hasTouch:true});
+ await context.addInitScript(()=>{
+  let seed=0x5195face;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  window.__qaClicks=[];window.__qaKeys=[];
+  window.addEventListener("click",e=>{const b=e.target?.closest?.("button");if(b)window.__qaClicks.push({trusted:e.isTrusted,detail:e.detail,name:b.getAttribute("aria-label")??b.innerText.trim().replace(/\s+/g," ")});},true);
+  for(const type of ["keydown","keyup"])window.addEventListener(type,e=>queueMicrotask(()=>window.__qaKeys.push({type,code:e.code,trusted:e.isTrusted,prevented:e.defaultPrevented,target:e.target?.tagName??null})),true);
+ });
+ await context.route("**/*",route=>{const requested=route.request().url();if(requested.startsWith(url+"/")||requested.startsWith("data:")||requested.startsWith("blob:"))return route.continue();report.external.push(requested);save();return route.abort();});
+ page=await context.newPage();page.setDefaultTimeout(30000);
+ const indexResponses=[];
+ page.on("requestfailed",r=>{report.failedRequests.push({url:r.url(),failure:r.failure()?.errorText??null});save();});
+ page.on("response",r=>{if(r.status()>=400){report.httpErrors.push({url:r.url(),status:r.status()});save();}if(r.url()===url+"/index.html")indexResponses.push((async()=>{const h=r.headers(),b=await r.body();return{url:r.url(),status:r.status(),size:b.length,sha256:sha(b),headers:h};})().catch(e=>({failure:e.message})));});
+ page.on("pageerror",e=>{report.errors.push(e.message);save();});
+ page.on("console",m=>{if(m.type()==="error")report.errors.push(m.text());if(m.type()==="warning")report.warnings.push(m.text());save();});
+ await page.goto(url+"/wrapper.html",{waitUntil:"domcontentloaded",timeout:60000});
+ let frame=await poll(()=>page.frames().find(f=>f.url()===url+"/index.html"),60000);
+ const wait=(fn,arg=null,ms=30000)=>frame.waitForFunction(fn,arg,{timeout:ms,polling:100});
+ await wait(()=>window.__game?.sim?.racers?.length===8&&!!document.querySelector(".tc-title-card")&&!document.querySelector(".tc-boot-frame"),null,180000);
+ await page.waitForFunction(()=>window.bridgeMessages.some(x=>x.via==="port"&&x.data.type==="GAME_READY"),null,{timeout:15000,polling:100});
+ report.bridge=await page.evaluate(()=>window.bridgeMessages);
+ assert.equal(report.bridge.filter(m=>m.via==="port"&&m.data.type==="GAME_READY").length,1);assert.ok(!report.bridge.some(m=>m.data.type==="GAME_ERROR"));
+ assert.equal(indexResponses.length,1);report.servedIndex=(await Promise.all(indexResponses))[0];const served=report.servedIndex;assert.equal(served.failure,undefined);assert.equal(served.status,200);assert.equal(served.size,entries.get("index.html").size);assert.equal(served.sha256,entrySHA);
+ for(const [k,v] of Object.entries({"access-control-allow-origin":"*","cross-origin-resource-policy":"cross-origin","x-content-type-options":"nosniff","cache-control":"public, max-age=31536000, immutable","content-length":String(entries.get("index.html").size)}))assert.equal(served.headers[k],v,k);
+ report.topViewport=await page.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,touchPoints:navigator.maxTouchPoints,coarse:matchMedia("(pointer:coarse)").matches}));
+ report.frameViewport=await frame.evaluate(()=>({width:innerWidth,height:innerHeight,dpr:devicePixelRatio,touchPoints:navigator.maxTouchPoints,coarse:matchMedia("(pointer:coarse)").matches,origin:self.origin}));
+ for(const v of [report.topViewport,report.frameViewport]){assert.equal(v.width,390);assert.equal(v.height,220);assert.equal(v.dpr,1);assert.ok(v.touchPoints>0&&v.coarse);}assert.equal(report.frameViewport.origin,"null");save();
+ // Every listener below observes actual resources, never modifies production
+ // resource/engine methods, ownership, state, input, renderer or disposal.
+ await frame.evaluate(endpoint=>{
+  const g=window.__game,shared=new Map(),owners=[],keys=["geometries","materials","textures"];
+  const type=r=>r.isBufferGeometry?"geometries":r.isMaterial?"materials":r.isTexture?"textures":null;
+  const count=(list)=>{const out={geometries:0,materials:0,textures:0};for(const r of list){const k=type(r);if(!k)throw Error("Unexpected resource identity");out[k]++;}return out;};
+  const observe=(r,map)=>{if(!map.has(r)){const rec={n:0,listener:null};rec.listener=()=>rec.n++;map.set(r,rec);r.addEventListener("dispose",rec.listener);}};
+  const eventCounts=map=>{const n={geometries:0,materials:0,textures:0};let total=0,duplicates=0;for(const [r,v] of map){n[type(r)]+=v.n;total+=v.n;if(v.n>1)duplicates++;}return{counts:n,total,duplicates};};
+  const allScene=root=>{const seen=new Set();root.traverse(o=>{if(!o.isMesh&&!o.isLine&&!o.isPoints&&!o.isSprite)return;if(o.geometry?.isBufferGeometry)seen.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m?.isMaterial){seen.add(m);for(const t of Object.values(m))if(t?.isTexture)seen.add(t);}});return seen;};
+  const ownerRow=entry=>({id:entry.id,course:entry.course,initial:entry.initial,snapshot:entry.owner.snapshot,observed:eventCounts(entry.map),observedIdentities:count(entry.map.keys()),sweepObserved:eventCounts(entry.sweepMap),sweepCount:entry.sweepMap.size,rootAttached:entry.root.parent===g.scene,rootDetached:entry.root.parent===null,sameCurrent:entry.owner===g.courseResources&&entry.root===g.sim.course.group});
+  const resourceRow=()=>{const current=(g.courseResources??owners.at(-1)?.owner)?.sharedSnapshot();if(!(current instanceof Set))throw Error("Actual shared cache snapshot missing");const active=allScene(g.scene);return {gameSame:window.__game===g,exposed:!!window.__game,disposed:g.disposed,owners:owners.map(ownerRow),currentShared:count(current),sharedUnion:count(shared.keys()),sharedPresent:[...shared.keys()].every(r=>current.has(r)),sharedEvents:eventCounts(shared),retirementQueue:g.retiredCourseResources.length,retiredInScene:owners.filter(e=>e.owner.snapshot.retired).reduce((n,e)=>n+[...e.map.keys()].filter(r=>active.has(r)).length,0),sweepKeys:g.stageArt.levelSweepKeys?.size??null,sweepCache:[...g.stageArt.geometryCache.keys()].filter(k=>k.startsWith("sweep:")).length};};
+  const capture=()=>{
+   const owner=g.courseResources,root=g.sim.course.group,current=owner.sharedSnapshot();
+   if(!(owner.pending instanceof Map)||!(current instanceof Set))throw Error("Actual owner diagnostic unavailable");
+   const newShared=[...current].filter(r=>!shared.has(r));const previousSharedMissing=[...shared.keys()].filter(r=>!current.has(r)).length;
+   for(const r of current)observe(r,shared);
+   const pending=[...owner.pending.keys()],overlap=pending.filter(r=>current.has(r)).length,map=new Map();
+   for(const r of pending)observe(r,map);
+   const sweepMap=new Map();for(const key of g.stageArt.levelSweepKeys){const geom=g.stageArt.geometryCache.get(key);if(!geom?.isBufferGeometry)throw Error("Missing actual sweep geometry");observe(geom,sweepMap);}
+   const entry={id:owners.length,course:g.level.id,root,owner,map,sweepMap,initial:owner.snapshot};owners.push(entry);
+   return {newShared:count(newShared),previousSharedMissing,ownedSharedOverlap:overlap,...resourceRow()};
+  };
+  const history=()=>({progress:g.progression.snapshot(),ghosts:g.ghostRuns.times(),references:g.splitLibrary.times()});
+  const live=()=>{const gl=g.renderer.getContext();return {resources:resourceRow(),health:{glError:gl.getError(),contextLost:gl.isContextLost(),calls:g.renderer.info.render.calls,triangles:g.renderer.info.render.triangles,frame:g.renderer.info.render.frame,mode:g.mode,phase:g.sim.phase,serial:g.raceSerial,time:g.sim.time,course:g.level.id,racers:g.sim.racers.length,paused:g.paused,input:{...g.input},keys:[...g.keys],pos:g.sim.player.pos.toArray(),result:g.currentResult??null,tour:g.tour?.view()??null,practice:g.practice?.view(g.sim.player.pos.z,g.sim.time,g.sim.player.splashes,g.sim.player.zaps)??null,history:history()}};};
+  const token=Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,"0")).join(""),installedAt=performance.now(),emit=(event)=>{const record={event:event.type,trusted:event.isTrusted,persisted:event.persisted,token,installedAt,now:performance.now(),resources:resourceRow(),history:history()};record.beaconAccepted=navigator.sendBeacon(endpoint,JSON.stringify(record));window.__qaLifecycleLocal.push(record);};
+  window.__qaLifecycleLocal=[];
+  // Registered after actual production pagehide listener at READY. Record
+  // state after production handler; browser event is authoritative.
+  window.addEventListener("pagehide",emit);window.addEventListener("pageshow",emit);
+  window.__qaOwnership={capture,live,token,resources:resourceRow};
+ },url+"/qa-lifecycle");
+ const snapshot=()=>frame.evaluate(()=>window.__qaOwnership.live()),capture=()=>frame.evaluate(()=>window.__qaOwnership.capture());
+ const glOK=s=>{const h=s.health;assert.equal(h.glError,0);assert.equal(h.contextLost,false);assert.ok(h.calls>0&&h.triangles>0&&h.pos.every(Number.isFinite));assert.equal(h.racers,8);};
+ const first=await capture(),baseline=await snapshot(),empty=baseline.health.history;report.proof.worlds.push({label:"initial",capture:first,state:baseline});save();
+ const intact=(s)=>{glOK(s);assert.deepEqual(s.health.history,empty);assert.equal(s.health.result,null);assert.equal(s.health.practice,null);assert.equal(s.health.tour,null);};
+ const authored={cove:[182,25,17],frost:[209,24,14],forge:[200,38,13],sunset:[105,14,12]};const asCounts=a=>({geometries:a[0],materials:a[1],textures:a[2]});
+ report.proof.expectedRawCounts=Object.fromEntries(Object.entries(authored).map(([id,a])=>[id,{original:asCounts(a),alreadyDisposed:asCounts(id==="forge"?[6,6,0]:[0,0,0])}]));save();
+ const ownership=(r,terminal=false)=>{
+  assert.equal(r.sharedEvents.total,0);assert.equal(r.sharedEvents.duplicates,0);assert.ok(r.sharedPresent);assert.deepEqual(r.currentShared,r.sharedUnion);assert.equal(r.retirementQueue,0);assert.equal(r.retiredInScene,0);assert.equal(r.sweepKeys,terminal?0:(["cove","sunset"].includes(r.owners.at(-1).course)?2:0));if(!terminal)assert.equal(r.sweepCache,["cove","sunset"].includes(r.owners.at(-1).course)?3:1);
+  for(let i=0;i<r.owners.length;i++){const o=r.owners[i],old=terminal||i<r.owners.length-1,ss=o.snapshot;
+   assert.deepEqual(o.initial.original,asCounts(authored[o.course]));assert.deepEqual(o.initial.alreadyDisposed,asCounts(o.course==="forge"?[6,6,0]:[0,0,0]));assert.deepEqual(o.initial.original,sumCounts(o.initial.alreadyDisposed,o.initial.pending));assert.deepEqual(o.observedIdentities,o.initial.pending);assert.deepEqual(ss.failed,zero);assert.deepEqual(ss.protected,zero);assert.equal(o.observed.duplicates,0);assert.equal(o.sweepObserved.duplicates,0);assert.equal(o.sweepCount,["cove","sunset"].includes(o.course)?2:0);
+   if(old){assert.ok(ss.retired&&o.rootDetached&&!o.sameCurrent);assert.deepEqual(ss.pending,zero);assert.deepEqual(ss.released,o.initial.pending);assert.deepEqual(ss.original,sumCounts(ss.alreadyDisposed,ss.released));assert.deepEqual(o.observed.counts,o.initial.pending);assert.equal(o.sweepObserved.total,o.sweepCount);}
+   else{assert.ok(!ss.retired&&o.rootAttached&&o.sameCurrent);assert.deepEqual(ss.pending,o.initial.pending);assert.deepEqual(ss.released,zero);assert.equal(o.observed.total,0);assert.equal(o.sweepObserved.total,0);}
+  }
+ };
+ const captureOK=c=>{assert.equal(c.previousSharedMissing,0);assert.equal(c.ownedSharedOverlap,0);assert.ok(c.sharedUnion.geometries>0&&c.sharedUnion.materials>0);assert.deepEqual(c.currentShared,c.sharedUnion);ownership(c);};
+ captureOK(first);intact(baseline);assert.equal(baseline.health.mode,"title");assert.equal(baseline.health.course,"cove");assert.equal(baseline.health.serial,0);assert.equal(baseline.health.input.z,0);assert.equal(baseline.health.input.x,0);assert.equal(baseline.health.keys.length,0);for(const k of ["jump","dive","kick"])assert.equal(baseline.health.input[k],false);
+ const cards=await frame.evaluate(()=>[...document.querySelectorAll(".tc-course-grid button")].map(b=>{const r=b.getBoundingClientRect();return{name:b.getAttribute("aria-label"),x:r.x,y:r.y,w:r.width,h:r.height,viewportW:innerWidth,viewportH:innerHeight,scroll:b.scrollWidth,client:b.clientWidth};}));report.proof.titleCards=cards;save();assert.deepEqual(cards.map(c=>c.name),["Cove","Frostbite","Magma","Sunset"]);assert.ok(cards.every(c=>c.w>0&&c.h>0&&c.x>=-.5&&c.y>=-.5&&c.x+c.w<=c.viewportW+.5&&c.y+c.h<=c.viewportH+.5&&c.scroll<=c.client+1));
+ const activate=async(name,key="Enter")=>{
+  const loc=frame.getByRole("button",{name,exact:true});await loc.scrollIntoViewIfNeeded({timeout:12000});await loc.focus();
+  const before=await frame.evaluate(()=>({clicks:window.__qaClicks.length,keys:window.__qaKeys.length}));
+  await page.keyboard.press(key);await wait(n=>window.__qaClicks.length>n,before.clicks);
+  const r=await frame.evaluate(b=>({clicks:window.__qaClicks.slice(b.clicks),keys:window.__qaKeys.slice(b.keys)}),before);
+  report.proof.actions.push({name,key,...r});save();assert.equal(r.clicks.length,1);assert.equal(r.clicks[0].name,name);assert.ok(r.clicks[0].trusted&&r.clicks[0].detail===0);
+  const code=key==="Space"?"Space":"Enter",ev=r.keys.filter(x=>x.code===code);assert.equal(ev.length,2);for(const t of ["keydown","keyup"])assert.ok(ev.some(e=>e.type===t&&e.trusted&&!e.prevented));
+ };
+ await activate("Club Tour","Space");await wait(()=>!!document.querySelector('[aria-label="Club Tour"]'));
+ const brief=await frame.evaluate(()=>{const o=document.querySelector('[aria-label="Club Tour"]'),r=o.getBoundingClientRect();return{text:o.innerText,courses:[...o.querySelectorAll('[aria-label="Courses in order"] span')].map(x=>x.innerText.trim()),x:r.x,y:r.y,w:r.width,h:r.height,viewportW:innerWidth,viewportH:innerHeight};});report.proof.tourBrief=brief;save();assert.equal(brief.courses.length,3);for(const c of ["Cove","Frostbite","Magma"])assert.ok(brief.text.includes(c));assert.ok(brief.text.includes("24")&&!brief.text.includes("Sunset"));assert.ok(brief.w>0&&brief.h>0&&brief.x>=-.5&&brief.y>=-.5&&brief.x+brief.w<=brief.viewportW+.5&&brief.y+brief.h<=brief.viewportH+.5);
+ await activate("Back","Enter");await wait(()=>!document.querySelector('[aria-label="Club Tour"]'));const afterBrief=await snapshot();report.proof.afterTourBrief=afterBrief;save();intact(afterBrief);ownership(afterBrief.resources);assert.equal(afterBrief.health.serial,0);assert.equal(afterBrief.health.mode,"title");assert.equal(afterBrief.resources.owners.length,1);
+ for(const [id,name] of [["frost","Frostbite"],["forge","Magma"],["sunset","Sunset"],["cove","Cove"],["frost","Frostbite"],["forge","Magma"],["sunset","Sunset"]]){
+  const before=await snapshot();await activate(name);await wait(({id,frame})=>window.__game.level.id===id&&window.__game.mode==="title"&&window.__game.renderer.info.render.frame>frame,{id,frame:before.health.frame},60000);
+  const c=await capture(),mark=await frame.evaluate(()=>window.__game.renderer.info.render.frame);await wait(n=>window.__game.renderer.info.render.frame>n,mark,30000);const state=await snapshot();report.proof.worlds.push({label:"actual native course "+id,capture:c,state});save();captureOK(c);intact(state);assert.equal(state.health.serial,before.health.serial);assert.equal(state.health.course,id);console.log("ACTUAL SWITCH",id,c.owners.length,c.sharedUnion);
+ }
+ // Actual ordinary race, real W and real native restart (no controlled direct
+ // solver or pose injection; ordinary uncompleted run writes no rank result).
+ const beforePlay=await snapshot();await activate("Play","Space");await wait(()=>window.__game.sim.phase==="racing",null,60000);
+ await frame.locator("canvas").click({position:{x:195,y:110}});const beforeW=await snapshot();await page.keyboard.down("KeyW");await wait(()=>window.__game.input.z===-1);await wait(t=>window.__game.sim.time>t+.2,beforeW.health.time,45000);await page.keyboard.up("KeyW");await wait(()=>window.__game.input.z===0);
+ const afterW=await snapshot();report.proof.movement={beforePlay,beforeW,afterW};save();intact(afterW);assert.ok(afterW.health.pos[2]<beforeW.health.pos[2]-.1);assert.equal(afterW.health.serial,beforePlay.health.serial+1);ownership(afterW.resources);
+ await activate("Pause race","Space");await wait(()=>window.__game.paused);const paused=await snapshot();await activate("Restart race","Enter");await wait(n=>window.__game.raceSerial===n+1,paused.health.serial,30000);const restarted=await snapshot();report.proof.restart={paused,restarted};save();intact(restarted);ownership(restarted.resources);assert.equal(restarted.resources.owners.length,afterW.resources.owners.length);assert.deepEqual(restarted.resources.owners.at(-1),afterW.resources.owners.at(-1));assert.ok(!restarted.health.paused&&restarted.health.time<afterW.health.time);
+ await wait(()=>window.__game.sim.phase==="racing",null,60000);await activate("Pause race","Space");await wait(()=>window.__game.paused);await activate("Course select","Enter");await wait(()=>window.__game.mode==="title",null,60000);
+ const returned=await capture(),returnedMark=await frame.evaluate(()=>window.__game.renderer.info.render.frame);await wait(n=>window.__game.renderer.info.render.frame>n,returnedMark,30000);const returnedState=await snapshot();report.proof.worlds.push({label:"actual native course select same course",capture:returned,state:returnedState});save();captureOK(returned);intact(returnedState);assert.equal(returnedState.health.course,"sunset");assert.equal(returned.owners.length,first.owners.length+8);
+ // Record title state and original document token, then genuine browser
+ // navigation. A missing native BFCache or beacon receipt is a bounded HOLD.
+ const token=await frame.evaluate(()=>window.__qaOwnership.token);report.proof.lifecycleBefore={token,state:returnedState};save();
+ await page.goto(url+"/park.html",{waitUntil:"domcontentloaded",timeout:60000});
+ const hidden=await poll(()=>report.lifecycle.find(x=>x.event==="pagehide"&&x.token===token),15000);report.proof.hidden=hidden;save();assert.ok(hidden.trusted,"Actual trusted pagehide required");if(!hidden.persisted){report.proof.nonpersistedBFCacheAttempt=hidden;save();assert.ok(hidden.resources.disposed&&!hidden.resources.exposed&&!hidden.resources.gameSame);ownership(hidden.resources,true);assert.deepEqual(hidden.history,empty);report.proof.nonpersistedTerminalVerified=true;save();throw Error("Actual browser pagehide was nonpersisted: terminal retirement verified, BFCache scope HOLD; no synthetic fallback");}
+ ownership(hidden.resources);assert.ok(hidden.resources.gameSame&&hidden.resources.exposed&&!hidden.resources.disposed);assert.deepEqual(hidden.history,empty);
+ await page.goBack({waitUntil:"commit",timeout:60000});frame=await poll(()=>page.frames().find(f=>f.url()===url+"/index.html"),30000);
+ await wait(t=>window.__qaOwnership?.token===t,token,30000);
+ const shown=await poll(()=>report.lifecycle.find(x=>x.event==="pageshow"&&x.token===token),15000);const resumed=await snapshot();report.proof.restored={shown,resumed};save();assert.ok(shown.trusted&&shown.persisted);ownership(shown.resources);ownership(resumed.resources);intact(resumed);assert.ok(shown.resources.gameSame&&resumed.resources.gameSame&&!resumed.resources.disposed);assert.deepEqual(resumed.resources.owners,returnedState.resources.owners);
+ report.bridge=await page.evaluate(()=>window.bridgeMessages);assert.equal(report.bridge.filter(m=>m.via==="port"&&m.data.type==="GAME_READY").length,1);assert.ok(!report.bridge.some(m=>m.data.type==="GAME_ERROR"));
+ // Real native controls on the same retained Game after restoration.
+ await activate("Play","Space");await wait(()=>window.__game.sim.phase==="racing",null,60000);await frame.locator("canvas").click({position:{x:195,y:110}});const restoredBefore=await snapshot();await page.keyboard.down("KeyW");await wait(()=>window.__game.input.z===-1);await wait(t=>window.__game.sim.time>t+.2,restoredBefore.health.time,45000);await page.keyboard.up("KeyW");await wait(()=>window.__game.input.z===0);
+ const restoredAfter=await snapshot();report.proof.restoredMovement={before:restoredBefore,after:restoredAfter};save();intact(restoredAfter);ownership(restoredAfter.resources);assert.ok(restoredAfter.health.pos[2]<restoredBefore.health.pos[2]-.1&&restoredAfter.resources.gameSame);
+ // Real browser terminal reload, new wrapper is static park (no second
+ // Game generation). Old exact document unloads and sends durable receipt.
+ terminalReload=true;await page.reload({waitUntil:"domcontentloaded",timeout:60000});
+ const terminal=await poll(()=>report.lifecycle.find(x=>x.event==="pagehide"&&x.token===token&&!x.persisted),15000);report.proof.terminal=terminal;save();assert.ok(terminal.trusted&&!terminal.persisted&&terminal.resources.disposed&&!terminal.resources.exposed&&!terminal.resources.gameSame);ownership(terminal.resources,true);assert.deepEqual(terminal.history,empty);
+ assert.equal(indexResponses.length,1);assert.equal(report.lifecycle.filter(x=>x.event==="pagehide"&&x.token===token).length,2);assert.equal(report.lifecycle.filter(x=>x.event==="pageshow"&&x.token===token).length,1);
+ await sleep(200);for(const k of ["errors","warnings","missing","external","failedRequests","httpErrors"])assert.deepEqual(report[k],[],k);
+ report.pass=true;save();console.log("ACTUAL RESOURCE LIFECYCLE PASS",report.proof.worlds.length,report.lifecycle.length);
+}catch(e){report.failure=String(e.stack||e);save();console.error(report.failure);process.exitCode=1;}finally{clearInterval(partial);await browser?.close();server.close();}
