@@ -1,7 +1,7 @@
 {
   "name": "Frostline \u2014 Alpine Rescue",
   "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Locate a stranded crew, stop to load relief supplies, manage icy-road hazards and vehicle condition, then deliver everyone safely. Three replayable mission profiles with distinct weather, handling, and deadlines.",
-  "version": "2.14.0",
+  "version": "2.16.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",

@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.14
+# FROSTLINE — Alpine Rescue · 2.16
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -10,7 +10,7 @@ A self-contained Three.js alpine driving and rescue game. A crew is stranded bey
 | Whiteout Response | 3:50 | 5 seconds | 42 km/h |
 | Nightfall Dispatch | 4:30 | 4 seconds | 44 km/h |
 
-All three profiles have six sequential objectives: relay contact, crew pickup, supply transfer, avalanche pass, ridge radio relay and delivery at base. The three transfers require a genuinely stationary rover within the loading zone. On relevant forward approaches the loading panel now provides an earlier speed-sensitive brake advisory based on the current game conditions. The cue is optional; it neither applies the brakes nor changes the actual transfer rules. The Whiteout profile reduces visibility and traction. Nightfall Dispatch offers the complete rescue at actual photographic late-dusk lighting, distinct grip and icy limits, with physically placed twin headlamps and warm local station/road cues. Excess speed on ice, fast off-road driving, obstacle impacts and route recovery reduce vehicle condition; running out of time or condition ends the mission.
+Human-scale rescue direction boards replace the oversized overhead gates; small roadside station markers and two practical plow openings identify the unchanged crew and supply loading areas. All three profiles have six sequential objectives: relay contact, crew pickup, supply transfer, avalanche pass, ridge radio relay and delivery at base. The three transfers require a genuinely stationary rover within the loading zone. On relevant forward approaches the loading panel now provides an earlier speed-sensitive brake advisory based on the current game conditions. The cue is optional; it neither applies the brakes nor changes the actual transfer rules. The Whiteout profile reduces visibility and traction. Nightfall Dispatch offers the complete rescue at actual photographic late-dusk lighting, distinct grip and icy limits, with physically placed twin headlamps and warm local station/road cues. Excess speed on ice, fast off-road driving, obstacle impacts and route recovery reduce vehicle condition; running out of time or condition ends the mission.
 
 Successful runs earn time/condition-based scores and Gold, Silver, or Bronze medals. Personal records and successful mission counts are tracked separately per profile for the current game session. No sign-in, localStorage access, or persistent browser permissions are required.
 

@@ -5,6 +5,7 @@ import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BL
 import {createRoadWeather,loadGeologyNormal} from "./surface-detail.js";
 import {createRescueInteraction} from "./rescue-interaction.js";
 import {createStationLighting,createRoofSnowGeometry} from "./nightfall.js";
+import {buildRescueWayfinding,loadingOpeningsStats,loadingPlowOpening} from "./rescue-wayfinding.js";
 import {loadPremiumAssets,getScannedLods,snowCoatedStone,staticProp,detailMesh,chooseHeroRocks,createDetailController,mergeLocalStatic,instanceLocalProps,createHiker} from "./premium-scenery.js";
 import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 import {batchStaticScenery,treeTier,distanceToHorizontalBounds} from "./scenery-optimization.js";
@@ -270,26 +271,29 @@ function ribbon(road, offsets, yLift, colors, mat, uvScale = 1) {
   return mesh;
 }
 
-function buildTrack(scene, road,maps,weather=null) {
+function buildTrack(scene, road,maps,weather=null,wayfindingArt=true,wayfindingComparison=false) {
   const roadMat = roadMaterial(maps,weather);
   const track = ribbon(road, [-ROAD_HALF, -5.2, -2, 0, 2, 5.2, ROAD_HALF], 0.12, null, roadMat, 13);
   track.name = "Winter highway";
   scene.add(track);
-  const surfaces=[track];
+  const surfaces=[track],comparisonBanks=[];
   const bankMat = pbr(maps,"snow_02","#ffffff",1,2,{side:THREE.DoubleSide,normalScale:new THREE.Vector2(.48,.48)});
   const bankColors = ["#bbcbd6", "#ecf3f8", "#d8e6ed", "#cadce7"].map(c => new THREE.Color(c));
   for (const side of [-1, 1]) {
     const offsets = [7.2, 8.05, 9.35, 11.5].map(x => x * side);
     if (side < 0) offsets.reverse();
     const shades = side < 0 ? [...bankColors].reverse() : bankColors;
-    const bank = ribbon(road, offsets, (i, j) => {
+    const makeBank=clear=>ribbon(road, offsets, (i, j) => {
       const q = side < 0 ? 3 - j : j;
-      return [0.12, 0.22 + noise(i * 0.48, side * 31) * 0.64, 0.13 + noise(i * .70, side * 77) * .40, 0.035][q];
+      const base=[0.12, 0.22 + noise(i * 0.48, side * 31) * 0.64, 0.13 + noise(i * .70, side * 77) * .40, 0.035][q];
+      const opening=clear?loadingPlowOpening(road,i,side):0;
+      return lerp(base,[.12,.13,.075,.035][q],opening);
     }, shades, bankMat, 10);
-    bank.name = "Drifted plow bank";
+    const bank=makeBank(wayfindingArt);bank.name = "Drifted plow bank";
     scene.add(bank); surfaces.push(bank);
+    if(wayfindingComparison&&wayfindingArt){const legacy=makeBank(false);legacy.name="Baseline plow bank / comparison only";legacy.visible=false;scene.add(legacy);comparisonBanks.push({bank,legacy});}
   }
-  return surfaces;
+  surfaces.comparisonBanks=comparisonBanks;return surfaces;
 }
 
 function instanced(scene, geometry, material, objects, shadow = true) {
@@ -601,7 +605,7 @@ function putSign(group, title, subtitle, x, y, z, width, height, angle, accent, 
   m.position.set(x, y, z); m.rotation.y = angle; group.add(m); return m;
 }
 
-function buildFurniture(scene, road) {
+function buildFurniture(scene, road,surfaceHeight,wayfindingArt=true) {
   const steel = material("#657783", 0.43, 0.71), postMat = material("#394b56", 0.55, 0.48);
   const reflector = emissive("#ffb75b", 0.8);
   const white = material("#dce7ed", 0.8), amber = material("#b96c28", 0.8);
@@ -649,6 +653,12 @@ function buildFurniture(scene, road) {
     scene.add(g);
   }
 
+  if(wayfindingArt)return buildRescueWayfinding(scene,road,surfaceHeight);
+  return buildLegacyCheckpointGates(scene,road,steel);
+}
+// Original checkpoint art, instantiated only by explicit baseline comparison.
+// Default normal gameplay does not allocate/submit this alternative.
+export function buildLegacyCheckpointGates(scene,road,steel=material("#657783",.43,.71)){
   const gates = [];
   const gateFrame = material("#687b87", 0.44, 0.65);
   const black = material("#202c33", 0.58, 0.34);
@@ -684,7 +694,7 @@ function buildFurniture(scene, road) {
       lamp.emissiveIntensity = i === index ? 2.4 : i < index ? 0.9 : 0.16;
     });
   }
-  return { gates, setActiveCheckpoint };
+  return { gates, setActiveCheckpoint,stats:()=>({style:"legacy overhead arches",boards:gates.length,overheadGantryCount:gates.length,maxSignM:7.35,atlasCount:gates.length,physicalLightsAdded:0}) };
 }
 
 // Hand-built alpine service cabins. Their warm windows and radio mast provide
@@ -1086,7 +1096,7 @@ function buildHeroCliffs(scene,road,surfaceHeight,nature,lod,details){
   return groups;
 }
 
-export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true,siteArt=true,roughnessPacking=true}={}) {
+export async function createWorld(scene,{renderer=null,supportFactory=null,measuredTerrain=true,siteArt=true,roughnessPacking=true,wayfindingArt=true,wayfindingComparison=false}={}) {
   const [maps,rawPremium,measuredRelief,loadedGeology]=await Promise.all([loadWorldAssets({siteArt,roughnessPacking}),loadPremiumAssets(renderer),measuredTerrain?loadMeasuredRelief():Promise.resolve(null),measuredTerrain?loadGeologyNormal():Promise.resolve(null)]);
   // A geological derivative map belongs only to its exact measured height
   // source. Never apply it to the original procedural fallback terrain.
@@ -1102,11 +1112,14 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   const lowMemory=typeof matchMedia==="function"&&(matchMedia("(pointer: coarse)").matches||Math.min(screen.width,screen.height)<460);
   const contactField=createContactField(lowMemory?{width:512,height:1024}:{width:1024,height:2048});
   const terrainHeight=buildTerrain(scene, road,maps,contactField,geology);
-  const ribbonSurfaces=buildTrack(scene, road,maps,roadWeather);
+  const ribbonSurfaces=buildTrack(scene, road,maps,roadWeather,wayfindingArt,wayfindingComparison);
   const surfaceHeight=makeSurfaceProjector(terrainHeight,ribbonSurfaces);
+  const laybys=wayfindingArt?loadingOpeningsStats(road):{count:0,openings:[],extraGeometry:0,extraTextureAssets:0,extraTextureSamples:0,physicalLightsAdded:0};
   const nature = buildNature(scene, road,maps,contactField,premium.boulder);
   const cliffs=buildHeroCliffs(scene,road,surfaceHeight,nature,premium.cliff,details);
-  const furniture = buildFurniture(scene, road);
+  const furniture = buildFurniture(scene, road,surfaceHeight,wayfindingArt);
+  const legacyFurniture=wayfindingComparison&&wayfindingArt?buildLegacyCheckpointGates(scene,road):null;
+  if(legacyFurniture)for(const g of legacyFurniture.gates)g.group.visible=false;
   const stations=buildStations(scene, road,maps,siteArt);
   const factory=typeof supportFactory==='function'?await supportFactory():null;
   const mission = buildMissionProps(scene,road,maps,premium,details,factory,surfaceHeight);
@@ -1116,8 +1129,18 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
   const contactMeshes=stampStaticContacts(contactField,scene,staticRoots,road.heightAt,mission.dynamicRoots);
   contactField.finish();
   const staticBatchStats = batchStaticScenery(scene,staticRoots,{
-    excluded:[...furniture.gates.map(g=>g.group),...mission.dynamicRoots,...details.protectedRoots],tileSize:96
+    excluded:[...furniture.gates.map(g=>g.group),...(legacyFurniture?.gates.map(g=>g.group)||[]),...mission.dynamicRoots,...details.protectedRoots],tileSize:96
   });
+  const comparisonBoardMeshes=[];if(legacyFurniture)scene.traverse(o=>{if(o.isMesh&&o.material?.name?.startsWith("Frostline wayfinding /"))comparisonBoardMeshes.push(o);});
+  let wayfindingEnhanced=wayfindingArt;
+  function setWayfindingComparison(value){
+    if(!legacyFurniture)return false;wayfindingEnhanced=!!value;
+    for(const mesh of comparisonBoardMeshes)mesh.visible=wayfindingEnhanced;
+    for(const gate of furniture.gates)gate.group.visible=wayfindingEnhanced;
+    for(const gate of legacyFurniture.gates)gate.group.visible=!wayfindingEnhanced;
+    for(const {bank,legacy} of ribbonSurfaces.comparisonBanks){bank.visible=wayfindingEnhanced;legacy.visible=!wayfindingEnhanced;}
+    return true;
+  }
   const stationLight=createStationLighting(scene,stations.anchors);
   const snowUpdate = buildSnow(scene);
   const tracks=createSnowTracks(scene,{surfaceHeight,roadDistance:(x,z)=>road.nearest(x,z).distance,capacity:lowMemory?480:720});
@@ -1129,8 +1152,9 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
     route: road.route,
     checkpoints: road.checkpoints,
     checkpointGates: furniture.gates.map(g => g.group),
-    setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);mission.setStage(index);},
-    setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);mission.setStage(index+1);},
+    setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);legacyFurniture?.setActiveCheckpoint(index);mission.setStage(index);},
+    setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);legacyFurniture?.setActiveCheckpoint(index+1);mission.setStage(index+1);},
+    setWayfindingComparison,
     setMissionProfile: id=>{snowUpdate.setProfile(id);tracks.setProfile(id);roadWeather.setProfile(id);stationLight.setProfile(id);},
     recordTracks: tracks.record,
     resetTracks: tracks.reset,
@@ -1150,6 +1174,6 @@ export async function createWorld(scene,{renderer=null,supportFactory=null,measu
       snowUpdate.update(dt,vehiclePos);stationLight.update(vehiclePos);
     },
     setContactOcclusionStrength:value=>{contactField.strength.value=clamp(Number.isFinite(value)?value:1,0,1);},
-    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,roughnessPacking:maps.roughnessPacking,nightStationLights:stationLight.stats(),rescue:mission.rescue.stats()})
+    performanceStats:()=>({staticBatch:staticBatchStats,foliage:nature.stats(),contact:{...contactField.stats(),groundedMeshes:contactMeshes},tracks:tracks.stats(),premium:{available:Object.fromEntries(Object.entries(premium).map(([key,v])=>[key,!!v])),cliffs:cliffs.length,...details.stats()},relief:measuredRelief?{source:"USGS 3DEP / adapted fictional terrain",...measuredRelief.stats()}:{source:"Original procedural terrain fallback"},surfaceDetail:{road:roadWeather.stats(),geology:geology?.stats()??null},siteArt:stations.stats,roughnessPacking:maps.roughnessPacking,wayfinding:{...furniture.stats(),comparisonAvailable:!!legacyFurniture,enhanced:wayfindingEnhanced},laybys,nightStationLights:stationLight.stats(),rescue:mission.rescue.stats()})
   };
 }
