@@ -1,3 +1,4 @@
+import { checkpointSpawnAnchor } from "./checkpointSpawn.ts";
 import type { Course } from "./course";
 import type { RaceSim } from "./sim";
 import { sectorCoach, type PracticeCoach } from "./practiceCoach.ts";
@@ -44,7 +45,7 @@ export function practiceOptions(course:PracticeCourse):PracticeOption[]{
   const options:PracticeOption[]=[];
   for(let i=-1;i<checkpoints.length;i++){
     const start=i<0?null:checkpoints[i],goal=checkpoints[i+1]??null;
-    const spawn=start?{x:start.x,y:start.y+.05,z:start.z-.6,yaw:start.yaw,groundY:start.y}:{...first,groundY:first.y};
+    const spawn=start?checkpointSpawnAnchor(start):{...first,groundY:first.y};
     const goalZ=goal?.z??course.finishZ;
     if(!finite(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.groundY,goalZ)||spawn.z<=goalZ+(goal!==null ? .41 : 0))continue;
     options.push({startIndex:start?.index??0,startLabel:start?.label??"Start",goalIndex:goal?.index??null,goalLabel:goal?.label??"Finish",spawn,goalZ,coach:sectorCoach(spawn.z,goalZ,course.sections)});

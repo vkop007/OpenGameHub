@@ -1,3 +1,4 @@
+import { checkpointSpawnAnchor } from "./checkpointSpawn.ts";
 import { snowballSubmerged } from "./snowLifecycle.ts";
 import * as THREE from "three";
 import {
@@ -1077,8 +1078,9 @@ export class RaceSim {
       for (const cp of course.checkpoints) {
         if (cp.index > r.checkpoint && r.pos.z < cp.z + 0.4 && r.pos.y > cp.y - 2.5 && inCheckpointGate(this.gateSpans,cp.index,r.pos.x)) {
           r.checkpoint = cp.index;
-          r.respawn.set(cp.x, cp.y + 0.05, cp.z - 0.6);
-          r.respawnYaw = cp.yaw;
+          const anchor=checkpointSpawnAnchor(cp);
+          r.respawn.set(anchor.x,anchor.y,anchor.z);
+          r.respawnYaw = anchor.yaw;
           if (r.isPlayer) {
             this.checkpointFlash = 1.4;
             this.effects.push({ kind: "checkpoint", pos: new THREE.Vector3(cp.x, cp.y + 0.1, cp.z), t: 0, life: 0.8 });
