@@ -4,6 +4,7 @@ import {
 import { makeResolutionGovernor } from './adaptive-resolution.mjs';
 import { openScenicGallery, initializeScenicGallery } from './scenic-gallery.mjs';
 import { createAtlasPresenter } from './course-atlas.mjs';
+import { createMissionLighting } from './mission-lighting.mjs';
 
 /*
  * LAST LIGHT 1.2.0 session tools. Reads public engine state and existing HUD
@@ -50,6 +51,14 @@ function initializeSession() {
       return Number.isFinite(ms) ? ms : null;
     } catch { return null; }
   }
+  const missionLighting=createMissionLighting({
+    buttons:Array.from(document.querySelectorAll('[data-mission-look]')),status:$('mission-look-status'),
+    getState:engineState,getCourse:activeCourse,getReady:()=>window.__READY===true,
+    getGui:()=>document.querySelector('.lil-gui.root')
+  });
+  // Existing course buttons synchronously rebuild native lighting. Run the
+  // look adapter only after the original event handlers finish.
+  for(const button of document.querySelectorAll('.level-tab, #btn-next-level'))button.addEventListener('click',()=>queueMicrotask(()=>missionLighting.update()));
   function finishRows() {
     return Array.from(document.querySelectorAll('#finish-splits .finish-split-row')).map(row => ({
       name: row.children[0]?.textContent?.trim(),
@@ -252,6 +261,7 @@ function initializeSession() {
     const course = activeCourse(), state = engineState(), timer = actualTimer();
     if (!course || timer === null) return;
     const cp = parseCheckpoint($('hud-checkpoint-indicator').textContent);
+    missionLighting.update(course,state);
     journal.update({
       course, state, timerMs: timer, checkpoint: cp,
       splitToast: $('hud-split-toast').textContent,

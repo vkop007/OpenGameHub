@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./assets/last-light-session.css">
     <script type="module" src="./assets/last-light-shell.js"></script>
     <script type="module" src="./assets/last-light-session.js"></script>
-    <script id="last-light-engine" type="module" crossorigin src="./assets/index-BQozMYvA.js"></script>
+    <script id="last-light-engine" type="module" crossorigin src="./assets/last-light-bootstrap.js"></script>
   </head>
   <body>
     <div id="app">
@@ -79,6 +79,15 @@
           <div class="menu-actions">
             <button id="btn-start-run" class="btn-primary" type="button">START RUN <span aria-hidden="true">›</span></button>
             <button id="btn-open-settings" class="btn-ghost" type="button">CONTROLS &amp; SETTINGS</button>
+          </div>
+
+          <div class="mission-look" aria-label="Mission lighting">
+            <div class="mission-look-top"><span>MISSION LIGHTING</span><div class="mission-look-options" role="group" aria-label="In-game lighting profile">
+              <button type="button" class="btn-ghost" data-mission-look="authored" aria-pressed="true" title="Restore exact authored lighting by reloading the launch menu">ORIGINAL</button>
+              <button type="button" class="btn-ghost" data-mission-look="cinematic" aria-pressed="false" disabled>CINEMATIC</button>
+            </div></div>
+            <p id="mission-look-status" role="status">Original authored lighting.</p>
+            <p class="mission-look-hint">Real scene lighting, unchanged controls. Returning to Original after Cinematic reloads the menu and clears session attempts.</p>
           </div>
 
           <p class="input-note" id="input-note">Keyboard &amp; mouse <span>·</span> Standard-mapped controller</p>

@@ -2,7 +2,7 @@
 
 Generated: 2026-11-21T12:13:37.088Z
 
-All 3D models, PBR textures, and HDRI lighting environments are sourced from [Poly Haven](https://polyhaven.com) under the **CC0 1.0 Universal (Public Domain)** license.
+The environment prop models, PBR textures, and HDRI listed below are sourced from [Poly Haven](https://polyhaven.com) under the **CC0 1.0 Universal (Public Domain)** license. The inherited game-specific rigs are documented separately below; they are not represented as verified Poly Haven assets.
 
 | Asset | Type | Author | License | Source |
 |---|---|---|---|---|
@@ -18,6 +18,13 @@ All 3D models, PBR textures, and HDRI lighting environments are sourced from [Po
 | Power Box 01 (prop_utility) | 3D Model (glTF) | Rico Cilliers, Yann Kervran | CC0 | https://polyhaven.com/a/power_box_01 |
 | Modular Chainlink Fence (prop_barrier) | 3D Model (glTF) | James Ray Cock, Amal Kumar | CC0 | https://polyhaven.com/a/modular_chainlink_fence |
 
+## Inherited game-specific rigs
+
+- `models/player/fps_arms.glb` — original supplied Blender-exported player arms/animations.
+- `models/chaser/hollow_stalker.glb` — original supplied Blender-exported chaser rig/animations.
+
+The original individual source, author, and license for these two GLBs are not specified in the supplied asset manifest, individual credits, or embedded glTF asset metadata. Both files are retained byte-for-byte as supplied in this existing game; no separate CC0 or Poly Haven provenance claim is made for them. Confirm the original provenance before any separate reuse or redistribution.
+
 ## Browser interface fonts (v1.1.0)
 
 - **Inter** — The Inter Project Authors (https://github.com/rsms/inter), SIL Open Font License 1.1. Local Latin variable WOFF2 (weights 300–700), served from the original Google Fonts download: https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7.woff2. License included at `fonts/Inter-OFL.txt`.
@@ -25,4 +32,4 @@ All 3D models, PBR textures, and HDRI lighting environments are sourced from [Po
 
 These fonts are unchanged distributor-provided WOFF2 files and no external font service is contacted at runtime. Source license copies: https://github.com/google/fonts/tree/main/ofl/inter and https://github.com/google/fonts/tree/main/ofl/jetbrainsmono.
 
-The existing CC0 JPEG texture images were losslessly entropy-optimized (retaining DCT coefficients, original dimensions, ICC and EXIF, and identical decoded pixel arrays); their original attribution remains unchanged. All original game geometry, models, HDRI and engine bundle are preserved.
+The original CC0 JPEG texture images were losslessly entropy-optimized in v1.1.0 (retaining DCT coefficients, original dimensions, ICC and EXIF, and identical decoded pixel arrays); their source attribution remains unchanged. Later index-only optimizations to the CC0 fence and utility props and any adopted texture derivations are documented in `licenses/`. The original engine bundle, game-specific rigs and HDRI are retained unchanged.
