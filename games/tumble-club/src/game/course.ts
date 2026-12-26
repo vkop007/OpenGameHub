@@ -1113,7 +1113,10 @@ export function buildCourse(level: LevelDef): Course {
       const rampY0 = 3.2;
       const rampY1 = 0;
       const len = rampZ1 - rampZ0;
-      const slope = Math.atan2(rampY0 - rampY1, len);
+      // The near endpoint is low, the far endpoint is high. Match the
+      // positive-world-Z derivative of the existing physical surface.
+      // The same angle orients the original deck, both rails and chevrons.
+      const slope = Math.atan2(rampY1 - rampY0, len);
       const g = new THREE.Group();
       const hyp = Math.hypot(len, rampY0 - rampY1);
       const mesh = new THREE.Mesh(roundedBoxGeo(11.6, 0.7, hyp, 0.4), toyMat(0xfff1d6, { rough: 0.5, bump: "grain", clearcoat: 0.25 }));
