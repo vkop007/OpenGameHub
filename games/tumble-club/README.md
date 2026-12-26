@@ -1,6 +1,6 @@
 # Tumble Club
 
-A self-contained three-world obstacle-course race, built with Three.js and React.
+A self-contained four-world obstacle-course race, built with Three.js and React.
 The OpenGameHub runtime is the checked-in `index.html` (a single-file Vite
 production build). No external network services, fonts or game assets are needed.
 
@@ -118,3 +118,6 @@ added. Architecture merges shared textured/vertex-colored materials in
 local groups; one low-poly instanced audience batch per pavilion has
 adaptive count, far spectator density cap and distance/frustum visibility. No extra light, remote
 assets, or postprocess pass. Camera route and race progression unchanged.
+
+
+Sunset Sprint is an optional fourth individual course with Bouncy Bay and Treadmills. The original three-round Club Tour is unchanged.

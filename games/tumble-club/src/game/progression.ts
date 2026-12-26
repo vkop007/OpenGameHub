@@ -2,7 +2,7 @@ import type { SplitSummary } from "./sessionSplits";
 /** Course progression is kept in memory even if a sandboxed iframe is an
  * opaque origin and the browser refuses Web Storage. No account/network
  * requests. Device storage is optional; ghosts are always session-only. */
-export const COURSE_IDS = ["cove", "frost", "forge"] as const;
+export const COURSE_IDS = ["cove", "frost", "forge", "sunset"] as const;
 export type CourseId = typeof COURSE_IDS[number];
 export type Medal = "none" | "bronze" | "silver" | "gold";
 export interface CourseProgress {
@@ -40,7 +40,7 @@ const validTime = (n: unknown): n is number => typeof n==="number" && Number.isF
 const validPlace = (n: unknown): n is number => typeof n==="number" && Number.isInteger(n) && n>=1 && n<=8;
 const validCount = (n: unknown): n is number => typeof n==="number" && Number.isSafeInteger(n) && n>=0 && n<=1e7;
 const empty = (): CourseProgress => ({bestTime:null,bestPlace:null,medal:"none",clean:false,finishes:0});
-export const emptyProgress = (): ProgressMap => ({cove:empty(),frost:empty(),forge:empty()});
+export const emptyProgress = (): ProgressMap => ({cove:empty(),frost:empty(),forge:empty(),sunset:empty()});
 export const initialProgressView = (): ProgressView => ({courses:emptyProgress(),sessionOnly:true,result:null,ghosts:{},ghostEnabled:false});
 const object = (v: unknown): Record<string, unknown> | null => v && typeof v==="object" && !Array.isArray(v) ? v as Record<string,unknown> : null;
 function parse(raw: string | null) {
@@ -75,7 +75,7 @@ export class ProgressionStore {
   }
   get sessionOnly(){return this.storage===null;}
   snapshot(): ProgressSnapshot {
-    return {sessionOnly:this.sessionOnly,courses:{cove:{...this.courses.cove},frost:{...this.courses.frost},forge:{...this.courses.forge}}};
+    return {sessionOnly:this.sessionOnly,courses:{cove:{...this.courses.cove},frost:{...this.courses.frost},forge:{...this.courses.forge},sunset:{...this.courses.sunset}}};
   }
   record(runId:number, input: FinishInput): FinishSummary | null {
     if(!Number.isSafeInteger(runId)||runId<=0||(this.lastRun!==null&&runId<=this.lastRun)||
