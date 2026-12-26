@@ -539,6 +539,9 @@ export class Game {
     this.scene.add(this.stageArt.sparks);
     this.scene.add(this.racePresentation.group);
     this.scene.add(this.routeWayfinding.group);
+    // All original scene/bean creation and animation seeds are complete.
+    // Only repeated decorative hat children now share local indexed draws.
+    this.beans.forEach(b=>b.optimizeHat());
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
     this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); if(this.paused) this.renderer.render(this.scene,this.camera); };
