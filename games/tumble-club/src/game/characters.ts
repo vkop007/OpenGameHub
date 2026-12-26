@@ -14,6 +14,9 @@ export interface BeanAnimState {
   cheerTime: number;
   finished: boolean;
   place: number;
+  ready?: number;
+  celebration?: number;
+  reducedMotion?: boolean;
 }
 
 export interface BeanVisual {
@@ -323,7 +326,8 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     const breathe = s.grounded && run < 0.08 && s.state === "idle"
       ? Math.sin(time * 2.2 + cheerSeed) * 0.018
       : 0;
-    const targetScaleY = clamp(1 - s.squash * 0.64 + breathe, 0.72, 1.28);
+    const anticipation=s.ready===undefined?0:.09*clamp(s.ready,0,1);
+    const targetScaleY = clamp(1 - s.squash * 0.64 + breathe - anticipation, 0.72, 1.28);
     squash.scale.y = damp(squash.scale.y, targetScaleY, 24, dt);
     squash.scale.x = squash.scale.z = 1 / Math.sqrt(Math.max(0.72, squash.scale.y));
 
@@ -360,13 +364,25 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
       armLz = -2.4;
       armRz = 2.4;
     } else if (s.state === "cheer") {
-      const bounce = Math.abs(Math.sin(time * 6 + cheerSeed));
-      bounceLift = bounce * 0.28;
-      armLz = -2.5 - Math.sin(time * 9 + cheerSeed) * 0.25;
-      armRz = 2.5 + Math.sin(time * 9 + cheerSeed) * 0.25;
-      legLx = Math.sin(time * 6) * 0.3;
-      legRx = -Math.sin(time * 6) * 0.3;
-      bodyZ = Math.sin(time * 3 + cheerSeed) * 0.08;
+      // A short crown-worthy double hop, then a friendly podium/finish salute.
+      // Every motion is articulated locally: actual root coordinates stay physical.
+      const age = Math.max(0,s.celebration??0);
+      const energy = s.reducedMotion?0:clamp((3.2-age)/1.5,0,1);
+      const hop = Math.pow(Math.max(0,Math.sin(age*8.6)),1.3)*energy;
+      bounceLift = hop*(s.place<=3?.48:.26);
+      const wave=s.reducedMotion?0:Math.sin(age*5.6+cheerSeed)*(.16+.14*energy);
+      armLz = (s.place<=3?-2.58:-.52) - wave*.7;
+      armRz = 2.48 + wave;
+      armRx = -.14 + wave*.4;
+      legLx = -hop*.25;
+      legRx = hop*.17;
+      bodyZ = -wave*.22;
+      bodyX = -hop*.12;
+    } else if (s.ready !== undefined && s.grounded) {
+      // A braced start pose, progressively crouched over the real countdown.
+      const brace=clamp(s.ready,0,1);
+      bodyX=.12+.18*brace;armLx=.34+.38*brace;armRx=.28+.36*brace;
+      armLz=-.35;armRz=.35;legLx=-.12-.12*brace;legRx=.12+.12*brace;
     } else if (!s.grounded && s.state !== "wait") {
       armLz = -2.2;
       armRz = 2.2;

@@ -66,3 +66,15 @@ lifecycle bridge sends readiness and fixed graphics-error messages; incoming
 bridge initialization requires the authentic parent WindowProxy and namespace.
 The game retains the opaque sandbox, and standalone unsupported graphics
 shows only the actionable WebGL error card, not unusable controls.
+
+## Race director presentation
+
+Actual simulation countdown state drives the world-space starting lamps, visual
+ready poses and a compact, text-labeled HUD cue. Crossing the actual finish
+plane triggers a bounded, pooled, folded-foil confetti effect; all race
+placement and award calculations remain unchanged. At rest the genuinely finished player gives
+a place-sensitive salute; wider landscape results gently ease the normal
+follow camera to frame the finished player beside the card, with no camera
+cut or gameplay camera change. Results actions remain immediately available. The OS reduced-motion preference disables the
+new moving foil and medal animation; sound remains the existing local game
+effects. Restart/course select resets the visual pool.

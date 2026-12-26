@@ -4,6 +4,7 @@ import { CHARACTERS, HudState } from "@/game/core";
 import { LEVELS } from "@/game/levels";
 import { initialProgressView, type CourseId, type Medal, type ProgressView } from "@/game/progression";
 import { gameBridge } from "@/game/bridge";
+import { startSignal, signalCount } from "@/game/racePresentation";
 
 const initialHud: HudState = {
   phase: "title",
@@ -259,8 +260,10 @@ export default function GameView() {
   const showTitle = hud.phase === "title";
   const showCountdown = hud.phase === "countdown";
   const showRace = hud.phase === "racing" || hud.phase === "finished";
-  const showGo = hud.phase === "racing" && hud.time < 0.85;
-  const countNum = Math.max(1, Math.ceil(hud.countdown));
+  const signal=startSignal(hud.phase==="title"?"title":"playing",hud.phase==="title"?"countdown":hud.phase,hud.countdown,hud.time);
+  const showGo=signal==="go";
+  const countNum=Math.max(1,Math.min(3,Math.ceil(hud.countdown)));
+  const countText=signal==="three"?"Ready":signal==="two"?"Set":signal==="one"?"Get set":"Race on";
   const bannerVisible = hud.inRedLight && hud.bannerTone !== "none" && hud.phase !== "countdown";
   const toast =
     hud.zapFlash > 0
@@ -433,53 +436,28 @@ export default function GameView() {
       )}
 
       {/* ---------------- COUNTDOWN ---------------- */}
-      {showCountdown && (
-        <div className="tc-countdown pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between py-16">
-          <div className="animate-pop text-center">
-            <div className="font-display text-[7rem] font-bold leading-none text-white drop-shadow-[0_6px_0_rgba(18,60,74,0.35)] sm:text-[9rem]">
-              {countNum}
-            </div>
-            <div className="mt-1 inline-block rounded-full bg-[var(--navy)]/75 px-4 py-1 font-display text-sm font-semibold uppercase tracking-[0.2em] text-white backdrop-blur">
-              Ready, set, tumble
-            </div>
-          </div>
-
-          <div className="tc-countdown-controls w-[min(92vw,560px)] animate-pop rounded-[1.75rem] border-4 border-white/80 bg-[var(--cream)]/95 p-4 shadow-[0_16px_40px_rgba(18,60,74,0.28)] backdrop-blur-sm sm:p-5">
-            <div className="mb-3 flex items-center justify-between">
-              <span className="font-display text-lg font-bold">How to tumble</span>
-              <span className="rounded-full bg-[var(--turquoise)]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[var(--turquoise-dark)]">
-                Controls
-              </span>
-            </div>
-            <div className="grid grid-cols-2 gap-2.5">
-              {[
-                { keys: ["W", "A", "S", "D"], label: "Move", sub: "or arrow keys" },
-                { keys: ["Space"], label: "Jump", sub: "hold for higher" },
-                { keys: ["Shift"], label: "Dive", sub: "belly-flop lunge" },
-                { keys: ["K"], label: "Kick", sub: "shove rivals" },
-              ].map((row) => (
-                <div key={row.label} className="flex items-center gap-2 rounded-xl bg-white/70 p-2">
-                  <div className="flex gap-1">
-                    {row.keys.map((k) => (
-                      <Key key={k} wide={k === "Space" || k === "Shift"}>{k}</Key>
-                    ))}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="font-display text-[13px] font-bold leading-tight">{row.label}</div>
-                    <div className="truncate text-[10px] font-semibold text-[var(--navy)]/45">{row.sub}</div>
-                  </div>
-                </div>
-              ))}
+      {(showCountdown || showGo) && !paused && (
+        <div className="tc-countdown pointer-events-none absolute inset-0 z-30" aria-hidden="false">
+          <div data-race-signal={signal} role="status" aria-live="polite" aria-atomic="true"
+            className={"tc-race-signal "+(showGo?"tc-race-signal-go":"")}>
+            <div className="tc-signal-count font-display">{showGo?"GO!":countNum}</div>
+            <div className="tc-signal-info">
+              <div className="tc-signal-lamps" aria-hidden="true">
+                {[0,1,2].map(i=><i key={i} className={i<signalCount(signal)?"is-lit":""}/>)}
+              </div>
+              <div className="tc-signal-label font-display">{countText}</div>
+              <div className="tc-signal-note">{showGo?"Tumble time":"Race starts in "+countNum}</div>
             </div>
           </div>
-        </div>
-      )}
-
-      {showGo && (
-        <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center">
-          <div className="animate-pop font-display text-[6rem] font-bold leading-none text-[var(--yellow)] drop-shadow-[0_6px_0_rgba(18,60,74,0.4)] sm:text-[8rem]">
-            GO!
-          </div>
+          {showCountdown&&(
+            <div className="tc-countdown-controls">
+              <span className="font-display text-[var(--yellow)] font-semibold">Race kit</span>
+              <span><Key wide>WASD</Key> Move</span>
+              <span><Key wide>Space</Key> Jump</span>
+              <span><Key wide>Shift</Key> Dive</span>
+              <span><Key>K</Key> Kick</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -546,7 +524,7 @@ export default function GameView() {
             </div>
           )}
 
-          {!isTouch && (
+          {!isTouch && !hud.finished && (
             <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 hidden justify-center sm:flex">
               <div className="flex items-center gap-3 rounded-full border-2 border-white/25 bg-[var(--navy)]/70 px-4 py-1.5 text-[11px] font-bold text-white/90 shadow-md backdrop-blur">
                 <span className="flex items-center gap-1"><Key>WASD</Key> Move</span>
@@ -560,7 +538,7 @@ export default function GameView() {
             </div>
           )}
 
-          {isTouch && !paused && hud.phase === "racing" && (
+          {isTouch && !paused && !hud.finished && hud.phase === "racing" && (
             <div className="tc-touch absolute inset-x-0 bottom-0 z-30 flex items-end justify-between p-4 pointer-events-none">
               <div className="tc-dpad grid grid-cols-3 grid-rows-3 gap-1.5">
                 {[
@@ -638,14 +616,15 @@ export default function GameView() {
 
       {/* ---------------- FINISH ---------------- */}
       {hud.phase === "finished" && results.length > 0 && (
-        <div className="absolute inset-0 z-40 flex items-center justify-center bg-[var(--navy)]/35 p-4 backdrop-blur-[2px]">
-          <div className="tc-results-card max-h-[92dvh] w-[min(94vw,470px)] animate-pop overflow-y-auto rounded-[2rem] border-4 border-white/80 bg-[var(--cream)] p-5 shadow-[0_24px_60px_rgba(18,60,74,0.4)] sm:p-6">
+        <div className="tc-results-overlay absolute inset-0 z-40 flex items-center justify-center p-4">
+          <div role="dialog" aria-label="Race results" className="tc-results-card max-h-[92dvh] w-[min(94vw,470px)] animate-pop overflow-y-auto rounded-[2rem] border-4 border-white/80 bg-[var(--cream)] p-5 shadow-[0_24px_60px_rgba(18,60,74,0.4)] sm:p-6">
             <div className="tc-results-heading flex items-center gap-3">
               <div
-                className="tc-results-place grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-4 border-white font-display text-2xl font-bold text-white shadow-md"
+                className="tc-results-place tc-result-badge grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-4 border-white font-display text-2xl font-bold text-white shadow-md"
+                data-podium={win?"gold":place<=3?"silver":"bronze"}
                 style={{background:raceSummary?medalColors[raceSummary.medal]:win?"#e5ad28":"#2ec9bd"}}
               >
-                {ordinal(place)}
+                <span>{ordinal(place)}</span>
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.22em] text-[var(--navy)]/40">
@@ -677,7 +656,7 @@ export default function GameView() {
             {raceSummary&&(
               <div className="tc-progress-summary mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-white bg-white/75 px-2.5 py-2">
                 <div className="flex items-center gap-1.5" data-result-medal={raceSummary.medal}>
-                  <MedalCoin medal={raceSummary.medal}/>
+                  <span className="tc-medal-reveal"><MedalCoin medal={raceSummary.medal}/></span>
                   <div className="leading-tight">
                     <div className="font-display text-sm font-bold">{medalNames[raceSummary.medal]} medal</div>
                     <div className="text-[10px] font-extrabold text-[var(--navy)]/55">
@@ -745,15 +724,15 @@ export default function GameView() {
         </div>
       )}
 
-      {/* finish flash before results */}
+      {/* Genuine crossing cue; never delay the real results or obscure driving. */}
       {hud.finished && hud.phase !== "finished" && (
-        <div className="pointer-events-none absolute inset-0 z-30 grid place-items-center">
-          <div className="animate-pop rounded-3xl border-4 border-white/80 bg-[var(--yellow)] px-8 py-4 text-center shadow-2xl">
-            <div className="font-display text-4xl font-bold text-[var(--navy)]">FINISH!</div>
-            <div className="text-xs font-extrabold uppercase tracking-[0.2em] text-[var(--navy)]/50">
-              {ordinal(hud.playerPlace)} place · {fmt(hud.playerTime)}
-            </div>
+        <div role="status" aria-live="polite" className="tc-finish-cue pointer-events-none absolute z-30">
+          <div className="tc-finish-flag" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
+          <div>
+            <div className="font-display font-bold text-[var(--navy)]">FINISH!</div>
+            <div className="tc-finish-detail font-extrabold">{ordinal(hud.playerPlace)} place · {fmt(hud.playerTime)}</div>
           </div>
+          <MedalCoin medal={hud.playerPlace===1?"gold":hud.playerPlace<=3?"silver":"bronze"}/>
         </div>
       )}
     </div>
