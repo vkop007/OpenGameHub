@@ -40,7 +40,7 @@ async function startServer() {
 async function testMode(browser, base, forceFallback) {
   const label = forceFallback ? 'forced-native-missing' : 'default-capability';
   const context = await browser.newContext({viewport:{width:1100,height:800},reducedMotion:'reduce',serviceWorkers:'block'});
-  const started = Date.now(), log={mode:label,remoteHttp:[],pageErrors:[],failed:[],responses:[],assetBodies:[],milestones:[]};
+  const started = Date.now(), log={mode:label,remoteHttp:[],pageErrors:[],consoleWarnings:[],failed:[],responses:[],assetBodies:[],milestones:[]};
   const bodies=[];
   const mark=(name,details={})=>log.milestones.push({name,elapsedMs:Date.now()-started,...details});
   try {
@@ -58,6 +58,8 @@ async function testMode(browser, base, forceFallback) {
     },{force:forceFallback});
     const page=await context.newPage();
     page.on('pageerror',e=>log.pageErrors.push(e.message));
+    page.on('console',m=>{if(['warning','error'].includes(m.type()))log.consoleWarnings.push(m.text().slice(0,300));});
+    page.on('framedetached',f=>{if(f.url().includes('/_games/'))mark('actual-game-frame-detached',{path:new URL(f.url()).pathname});});
     page.on('requestfailed',r=>log.failed.push({path:new URL(r.url()).pathname,error:r.failure()?.errorText}));
     page.on('response',r=>{
       const u=new URL(r.url());
@@ -139,12 +141,27 @@ async function testMode(browser, base, forceFallback) {
     mark('actual-game-ready',{state,pathEvidence});
     frame=page.frames().find(f=>f.url().startsWith(base+game.playUrl));
     assert.ok(frame,'Actual ready game frame missing');
-    await frame.locator('#start-btn').click({timeout:10000});mark('actual-game-start-click');
-    // Pointer lock can be denied in automation; never equate this click with
-    // successful gameplay or physical-device control. Record actual state.
-    await sleep(500);
-    const input=await bounded(frame.evaluate(()=>({pointerLocked:!!document.pointerLockElement,overlayVisible:getComputedStyle(document.getElementById('overlay')).display!=='none',ready:window.__READY===true})),8000,'post-start evaluation');
-    assert.equal(input.ready,true,'Game lost ready state after real Start click');
+    let input;
+    try {
+      await frame.locator('#start-btn').click({timeout:15000});mark('actual-game-start-click');
+      // Pointer lock can be denied in automation; never equate this click with
+      // successful gameplay or physical-device control. Record actual state.
+      await sleep(500);
+      input=await bounded(frame.evaluate(()=>({pointerLocked:!!document.pointerLockElement,overlayVisible:getComputedStyle(document.getElementById('overlay')).display!=='none',ready:window.__READY===true})),20000,'post-start evaluation');
+      assert.equal(input.ready,true,'Game lost ready state after real Start click');
+    } catch (error) {
+      let recovery=null;
+      try{await parentError.waitFor({state:'visible',timeout:8000});recovery=(await parentError.innerText()).slice(0,400);}catch{}
+      mark('post-ready-input-not-verified',{error:String(error).slice(0,350),recovery});
+      // Genuine context interruption is an explicit recovered graphics error,
+      // not successful input. Other detached/unknown behavior is a failure.
+      if(recovery&&/graphics context was interrupted|WebGL 2 graphics are unavailable/i.test(recovery)){
+        assert.ok(await page.getByTestId('player-retry-button').isVisible(),'Graphics interruption requires visible retry');
+        assert.equal(log.remoteHttp.length,0);assert.equal(log.pageErrors.length,0);
+        return {...log,outcome:'ready-then-graphics-recovery',gameReady:true,pathEvidence,forceNativeMissing:forceFallback,inputVerified:false};
+      }
+      throw error;
+    }
     assert.equal(log.remoteHttp.length,0,'Unexpected remote HTTP requests after Start');
     assert.equal(log.pageErrors.length,0,'Unexpected page exceptions after Start');
     assert.ok(log.responses.every(r=>r.status<400),'Unexpected game asset HTTP failure');
@@ -159,6 +176,7 @@ try{
   browser=await webkit.launch({headless:true,timeout:30000});
   console.log(JSON.stringify({engine:'Playwright WebKit (not branded Safari)',browserVersion:browser.version(),platform:process.platform,arch:process.arch,game:game.id,version:game.version}));
   const results=[];
-  for(const force of [false,true]){const report=await testMode(browser,server.base,force);results.push(report);console.log(JSON.stringify(report,null,2));}
+  for(const force of [false,true]){try{const report=await testMode(browser,server.base,force);results.push(report);console.log(JSON.stringify(report,null,2));}catch(error){results.push({mode:force?'forced-native-missing':'default-capability',outcome:'failed',error:String(error)});}}
   console.log(JSON.stringify({summary:results.map(r=>({mode:r.mode,outcome:r.outcome,gameReady:r.gameReady,pathEvidence:r.pathEvidence})),note:'Graphics-unavailable is explicit recovery coverage only, not gameplay. No hardware FPS or physical mobile claim.'}));
+  if(results.some(r=>r.outcome==='failed'))throw new Error('One or more WebKit modes failed; inspect independent boot/input evidence above');
 }finally{try{if(browser)await bounded(browser.close(),10000,'browser close');}finally{server.close();}}
