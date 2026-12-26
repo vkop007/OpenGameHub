@@ -1,0 +1,137 @@
+{
+  "hiker-lod1.glb": {
+    "source": "https://tevy.dev/models/hiker/v1/lod1.glb",
+    "assetPage": "https://tevy.dev/models/hiker",
+    "publisher": "tevy.dev",
+    "license": "CC0 1.0",
+    "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "bytes": 614708,
+    "sha256": "bbf5f07bf23991a967cd29ef6c692d852047f1fc0d6860f689108e8e485b2f6e",
+    "glTFAsset": {
+      "generator": "tevy.dev",
+      "version": "2.0",
+      "copyright": "CC0 1.0, https://tevy.dev"
+    },
+    "indexedTriangles": 8999,
+    "meshCount": 1,
+    "extensionsRequired": [
+      "EXT_meshopt_compression",
+      "KHR_mesh_quantization",
+      "KHR_texture_basisu"
+    ],
+    "externalURIs": false,
+    "skinJointCounts": [
+      55
+    ],
+    "animations": [
+      {
+        "name": "idle",
+        "channels": 165,
+        "durationSecondsFromAccessor": 5.0333333015441895
+      },
+      {
+        "name": "look_around",
+        "channels": 165,
+        "durationSecondsFromAccessor": 5.0333333015441895
+      },
+      {
+        "name": "walk",
+        "channels": 165,
+        "durationSecondsFromAccessor": 1.0333333015441895
+      },
+      {
+        "name": "wave",
+        "channels": 165,
+        "durationSecondsFromAccessor": 3.633333444595337
+      }
+    ],
+    "materials": [
+      {
+        "name": "hiker_lod1",
+        "doubleSided": true,
+        "pbrMetallicRoughness": {
+          "metallicFactor": 0,
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicRoughnessTexture": {
+            "index": 2
+          }
+        },
+        "normalTexture": {
+          "index": 1
+        }
+      }
+    ],
+    "textureMapping": [
+      {
+        "sampler": 0,
+        "extensions": {
+          "KHR_texture_basisu": {
+            "source": 1
+          }
+        }
+      },
+      {
+        "sampler": 0,
+        "extensions": {
+          "KHR_texture_basisu": {
+            "source": 0
+          }
+        }
+      },
+      {
+        "sampler": 0,
+        "extensions": {
+          "KHR_texture_basisu": {
+            "source": 2
+          }
+        }
+      }
+    ],
+    "embeddedImages": [
+      {
+        "mimeType": "image/ktx2",
+        "bytes": 158320,
+        "sha256": "097000a70ac5b78bd33a0325fead81fafba376b0828b4068fed3a7b917253be9",
+        "vkFormat": 0,
+        "typeSize": 1,
+        "width": 512,
+        "height": 512,
+        "depth": 0,
+        "layers": 0,
+        "faces": 1,
+        "mipLevels": 10,
+        "supercompression": 2
+      },
+      {
+        "mimeType": "image/ktx2",
+        "bytes": 143875,
+        "sha256": "8a242a155281d205ca1f3eab1edbdf072906e6376acc8fbee12b843b54bb5a18",
+        "vkFormat": 0,
+        "typeSize": 1,
+        "width": 1024,
+        "height": 1024,
+        "depth": 0,
+        "layers": 0,
+        "faces": 1,
+        "mipLevels": 11,
+        "supercompression": 1
+      },
+      {
+        "mimeType": "image/ktx2",
+        "bytes": 43566,
+        "sha256": "6c59fc1c14a227b00af81e9f9c58f131b023a622bb5b3d6e08ea18112f78ab55",
+        "vkFormat": 0,
+        "typeSize": 1,
+        "width": 256,
+        "height": 256,
+        "depth": 0,
+        "layers": 0,
+        "faces": 1,
+        "mipLevels": 9,
+        "supercompression": 2
+      }
+    ]
+  }
+}
