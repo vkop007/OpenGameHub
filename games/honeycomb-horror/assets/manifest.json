@@ -145,7 +145,7 @@
       ]
     },
     "horror_girl": {
-      "path": "assets/models/horror_girl/horror_girl.glb",
+      "path": "assets/models/horror_girl/horror_girl.glb.gz",
       "role": "character",
       "expectedHeight": 1.65,
       "rotationFix": [
@@ -166,7 +166,16 @@
         "08_Attack",
         "09_Grab_Kill",
         "10_Door_Opening"
-      ]
+      ],
+      "transport": {
+        "encoding": "gzip",
+        "rawBytes": 2315040,
+        "rawSHA256": "34d05c86f4de3321a94f0fcf9c6fe8d58ead16d6587df9d883d19d7d94dd5c8c",
+        "packedBytes": 1114246,
+        "packedSHA256": "9ed925c1a88f37bd8b4f09eb9792f41ffed166475cd753578fb8a28347726a34",
+        "originalFilename": "horror_girl.glb",
+        "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse."
+      }
     },
     "the_butcher": {
       "path": "assets/models/the_butcher/the_butcher.glb",
