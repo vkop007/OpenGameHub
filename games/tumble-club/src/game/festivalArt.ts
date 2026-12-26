@@ -240,7 +240,82 @@ function signTexture(style:LevelStyle,p:Palette){
   ctx.fillStyle=style==="frost"?"#bfeaff":"#ffd39a";ctx.font="bold 18px sans-serif";ctx.fillText(p.sub,295,94);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t;
 }
-type Pavilion={plot:FestivalPlot;root:THREE.Group;crowd:THREE.InstancedMesh;geometry:THREE.BufferGeometry[];meshes:THREE.Mesh[]};
+/**
+ * The viewer follows a racer along the negative-Z route. Keep the exact near
+ * art, and use the simplified but color/silhouette-matched pavilion at long
+ * route distances. Hysteresis avoids alternating representations near a
+ * boundary when a runner bounces, reverses, or respawns.
+ */
+export function festivalFar(distance:number,wasFar:boolean){
+  return Number.isFinite(distance)&&(wasFar?distance>58:distance>=70);
+}
+/** Merged low-detail silhouette: same footprint, deck, tiers, striped roof
+ * and characteristic tower outline. Material-rich trim and tiny fittings
+ * are reserved for the near representation, not submitted at the horizon. */
+function geometryForFarStand(style:LevelStyle,hero:boolean,y:number){
+  const p=theme[style],parts:THREE.BufferGeometry[]=[];
+  const footing=Math.max(2,y-SEA-.1),lower=-footing/2-.36;
+  box(parts,11.9,.63,6.7,0,-.05,-.15,p.plinth);
+  box(parts,11.3,.22,6.12,0,.36,-.15,p.deck);
+  for(const x of [-4.7,4.7])for(const z of [-2.38,2.18]){
+    col(parts,.33,.55,footing,x,lower,z,p.frame,6);
+  }
+  for(let row=0;row<3;row++){
+    const z=1.58-row*1.38,h=.72+row*.7;
+    box(parts,10.22,h,1.33,0,.43+h/2,z,p.plinth);
+    box(parts,9.9,.14,1.13,0,.43+h+.08,z,p.seat);
+    box(parts,10.2,.36,.14,0,.43+h+.27,z-.55,p.trim);
+  }
+  // Coarse guard rail and canopy supports remain readable at distance.
+  box(parts,11.1,.13,.13,0,1.36,2.77,p.trim);
+  for(const x of [-5.35,0,5.35])box(parts,.10,1.0,.10,x,.86,2.77,p.frame);
+  for(const x of [-5.35,5.35])for(const z of [-2.5,2.58]){
+    col(parts,.13,.22,4.9,x,2.65,z,p.frame,6);
+  }
+  // Preserve the 12-stripe silhouette and roof curvature, but eliminate
+  // rounded edging, seam hardware, tiny lamps and redundant shadow pass.
+  for(let i=0;i<12;i++)roofPanel(parts,-5.8+i*11.6/12,-5.8+(i+1)*11.6/12,style,i%2?p.roofB:p.roofA);
+  for(const z of [-3.1,3.25])box(parts,11.75,.22,.11,0,5.07,z,p.trim);
+  box(parts,6.22,.88,.14,0,4.62,3.22,p.frame);
+  if(hero){
+    const x=-4.85,z=-3.05;
+    col(parts,.40,.68,footing,x,lower,z,p.frame,5);
+    col(parts,1.44,1.7,.55,x,.18,z,p.plinth,8);
+    if(style==="cove"){
+      col(parts,1.14,1.30,2.05,x,1.4,z,p.roofB,8);
+      col(parts,1.09,1.14,1.06,x,2.95,z,p.roofA,8);
+      col(parts,.95,1.09,1.25,x,4.1,z,p.roofB,8);
+      col(parts,.87,.95,.90,x,5.15,z,p.roofA,8);
+      col(parts,1.30,1.30,.19,x,5.68,z,p.trim,8);
+      col(parts,.77,.77,1.18,x,6.35,z,0xffd78e,8);
+      col(parts,0,1.05,1.04,x,7.48,z,p.trim,8);
+    }else if(style==="frost"){
+      col(parts,1.35,1.5,.6,x,.7,z,0xe8f9ff,6);
+      col(parts,1.18,1.33,2.2,x,2.1,z,0x90cde7,6);
+      col(parts,.89,1.18,2.1,x,4.12,z,0x55a5d1,6);
+      col(parts,.60,.89,1.55,x,5.95,z,0xc7ecf5,6);
+      col(parts,0,.66,1.65,x,7.49,z,0xf4ffff,6);
+      for(const dx of [-1.35,1.35]){
+        col(parts,.28,.72,2.9,x+dx,1.95,z+.52,0x64b6dd,5);
+        col(parts,0,.35,.9,x+dx,3.85,z+.52,0xe6faff,5);
+      }
+    }else{
+      col(parts,1.20,1.48,2.05,x,1.5,z,0x3a3439,8);
+      col(parts,1.32,1.32,.23,x,2.62,z,p.trim,8);
+      col(parts,1.03,1.2,2.7,x,4.07,z,0x51494b,8);
+      col(parts,1.17,1.17,.28,x,5.52,z,0xb76c41,8);
+      col(parts,.92,1.03,1.7,x,6.45,z,0x39343b,8);
+      col(parts,1.12,1.12,.23,x,7.38,z,0xd38544,8);
+      col(parts,.78,.91,.72,x,7.86,z,0x2c2930,8);
+      for(let k=0;k<5;k++){const a=k*Math.PI*2/5;col(parts,.11,.11,1.34,x+1.13*Math.cos(a),4.25,z+1.13*Math.sin(a),0xffac62,4);}
+    }
+  }else{
+    col(parts,.075,.13,1.5,-4.9,5.80,-2.6,p.frame,6);
+    box(parts,1.2,.58,.08,-4.32,6.22,-2.6,p.accent);
+  }
+  return finish(parts);
+}
+type Pavilion={plot:FestivalPlot;root:THREE.Group;crowd:THREE.InstancedMesh;geometry:THREE.BufferGeometry[];meshes:THREE.Mesh[];farMesh:THREE.Mesh;far:boolean};
 /** Theme park spectators/landmarks are original art geometry, off route &
  * independent of gameplay, with local merged architecture and one crowd
  * batch per pavilion. No per-spectator scene object or additional lights. */
@@ -268,7 +343,8 @@ export class FestivalArt {
     const accents=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.44,emissive:new THREE.Color(p.glow),emissiveIntensity:style==="forge"?.9:.24});
     this.sign=signTexture(style,p);
     const signMat=new THREE.MeshBasicMaterial({map:this.sign,toneMapped:false,side:THREE.DoubleSide});
-    this.materials.push(structural,glazed,accents,signMat);
+    const farMat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:style==="forge"?.57:.67,metalness:style==="forge"?.24:.06,side:THREE.DoubleSide});
+    this.materials.push(structural,glazed,accents,signMat,farMat);
     for(const plot of plots){
       const root=new THREE.Group();root.position.set(plot.x,plot.y,plot.z);root.rotation.y=plot.side===1?-Math.PI/2:Math.PI/2;
       root.name=style+" festival pavilion "+plot.id;
@@ -276,9 +352,18 @@ export class FestivalArt {
       const base=new THREE.Mesh(g.base,structural),shell=new THREE.Mesh(g.shell,glazed),light=new THREE.Mesh(g.lights,accents);
       for(const m of [base,shell]){m.castShadow=true;m.receiveShadow=true;}
       root.add(base,shell,light);
-      const board=new THREE.Mesh(new THREE.PlaneGeometry(5.94,.83),signMat);board.position.set(0,4.62,3.31);root.add(board);
-      const side=new THREE.Mesh(new THREE.PlaneGeometry(3.15,.50),signMat);
-      side.position.set(plot.side===1?5.95:-5.95,4.72,-.50);side.rotation.y=plot.side===1?Math.PI/2:-Math.PI/2;root.add(side);
+      // Same geometry, normals, UVs and transforms as the original two
+      // matching-material sign planes; one regional mesh submits both.
+      const boardGeo=new THREE.PlaneGeometry(5.94,.83);boardGeo.translate(0,4.62,3.31);
+      const sideGeo=new THREE.PlaneGeometry(3.15,.50);sideGeo.rotateY(plot.side===1?Math.PI/2:-Math.PI/2);
+      sideGeo.translate(plot.side===1?5.95:-5.95,4.72,-.50);
+      const signGeo=mergeGeometries([boardGeo,sideGeo],false);
+      boardGeo.dispose();sideGeo.dispose();
+      if(!signGeo)throw Error("Festival sign geometry packing");
+      signGeo.computeBoundingSphere();
+      const board=new THREE.Mesh(signGeo,signMat);root.add(board);
+      const farMesh=new THREE.Mesh(geometryForFarStand(style,plot.hero,plot.y),farMat);
+      farMesh.name="Festival distant silhouette";farMesh.visible=false;farMesh.castShadow=false;farMesh.receiveShadow=true;root.add(farMesh);
       const crowd=new THREE.InstancedMesh(this.crowdGeo,this.crowdMat,24);
       crowd.name="Seated toy-bean audience";crowd.castShadow=false;crowd.receiveShadow=true;
       const order=[1,3,5,7,0,2,4,6];
@@ -291,7 +376,7 @@ export class FestivalArt {
       }
       crowd.instanceMatrix.needsUpdate=true;crowd.instanceColor!.needsUpdate=true;crowd.computeBoundingSphere();
       root.add(crowd);this.group.add(root);
-      this.pavilions.push({plot,root,crowd,geometry:[g.base,g.shell,g.lights,board.geometry,side.geometry],meshes:[base,shell,light,board,side]});
+      this.pavilions.push({plot,root,crowd,geometry:[g.base,g.shell,g.lights,board.geometry,farMesh.geometry],meshes:[base,shell,light,board],farMesh,far:false});
     }
     this.update(course.startZ,0);
   }
@@ -303,13 +388,18 @@ export class FestivalArt {
       // avoid submitting full detail at the horizon on either tier.
       const distance=Math.abs(p.plot.z-playerZ),budget=Math.min(q,distance>72?8:distance>46?16:24);
       if(p.crowd.count!==budget)p.crowd.count=budget;
+      p.far=festivalFar(distance,p.far);
+      p.farMesh.visible=p.far;
+      for(const m of p.meshes)m.visible=!p.far;
     }
   }
   get snapshot(){
     const tri=(g:THREE.BufferGeometry)=>(g.index?.count??g.attributes.position.count)/3;
-    return {plots:this.pavilions.map(p=>({...p.plot,visible:p.root.visible,crowd:p.crowd.count,
-      staticTriangles:p.meshes.reduce((sum,m)=>sum+tri(m.geometry),0),spectatorTriangles:tri(this.crowdGeo)*p.crowd.count})),
-      currentCrowd:this.pavilions.filter(p=>p.root.visible).reduce((sum,p)=>sum+p.crowd.count,0)};
+    return {plots:this.pavilions.map(p=>{
+      const fullTriangles=p.meshes.reduce((sum,m)=>sum+tri(m.geometry),0),farTriangles=tri(p.farMesh.geometry);
+      return {...p.plot,visible:p.root.visible,crowd:p.crowd.count,far:p.far,fullTriangles,farTriangles,
+        staticTriangles:p.far?farTriangles:fullTriangles,drawMeshes:p.far?2:5,spectatorTriangles:tri(this.crowdGeo)*p.crowd.count};
+    }),currentCrowd:this.pavilions.filter(p=>p.root.visible).reduce((sum,p)=>sum+p.crowd.count,0)};
   }
   dispose(){this.clear();this.crowdGeo.dispose();this.crowdMat.dispose();this.group.removeFromParent();}
 }

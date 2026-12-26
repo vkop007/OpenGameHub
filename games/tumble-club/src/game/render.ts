@@ -27,6 +27,7 @@ import { StageArt } from "./stageArt";
 import { RacePresentation, finishAge, settledFinish } from "./racePresentation";
 import { RouteWayfinding, routeTelemetry } from "./routeWayfinding";
 import { FestivalArt, type FestivalIsland } from "./festivalArt";
+import { MechanicalArt } from "./mechanicalArt";
 import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
 
 const FIXED = 1 / 60;
@@ -403,6 +404,7 @@ export class Game {
   private racePresentation = new RacePresentation();
   private routeWayfinding = new RouteWayfinding();
   private festival = new FestivalArt();
+  private mechanical = new MechanicalArt();
   private reducedMotion = typeof window !== "undefined" && typeof window.matchMedia === "function" ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
 
   constructor(canvas: HTMLCanvasElement, cb: GameCallbacks, levelIndex = 0) {
@@ -495,6 +497,7 @@ export class Game {
     this.sim = new RaceSim(LEVELS[levelIndex]);
     this.stageArt = new StageArt();
     this.stageArt.dress(this.sim.course);
+    this.mechanical.dress(this.sim.course);
     this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
@@ -814,6 +817,7 @@ export class Game {
     this.levelIndex = i;
     this.sim = new RaceSim(LEVELS[i]);
     this.stageArt.dress(this.sim.course);
+    this.mechanical.dress(this.sim.course);
     this.routeWayfinding.dress(this.sim.course);
     this.courseBatches = batchCourse(this.sim.course);
     this.scene.add(this.sim.course.group);
@@ -1156,6 +1160,7 @@ export class Game {
     const player=this.sim.player, course=this.sim.course;
     this.routeWayfinding.update(this.mode==="playing"&&!player.finished,player.checkpoint,player.pos.z);
     this.festival.update(player.pos.z,this.quality.index);
+    this.mechanical.update(player.pos.z,this.quality.index);
     this.racePresentation.update(this.mode,this.sim.phase,this.sim.countdown,this.sim.time,player.pos.z,
       player.finished,player.finishTime,course.finishZ,course.finishY,player.place,this.quality.index,motionReduced);
     for (let i = 0; i < this.sim.racers.length; i++) {
@@ -1351,6 +1356,7 @@ export class Game {
     this.racePresentation.dispose();
     this.routeWayfinding.dispose();
     this.festival.dispose();
+    this.mechanical.dispose();
     this.ghostVisual?.dispose();
     this.sea.dispose();
     this.atmosphereTex?.dispose();
