@@ -49,6 +49,7 @@ import {
 import { LevelDef } from "./levels";
 import { sfx } from "./audio";
 import { SurfaceBroadphase } from "./surfaceBroadphase.ts";
+import { checkpointGateBounds, inCheckpointGate, type GateSpan } from "./gateBounds.ts";
 
 export interface Ball {
   mesh: THREE.Group;
@@ -149,6 +150,7 @@ export class RaceSim {
   level: LevelDef;
   course: Course;
   private groundIndex!:SurfaceBroadphase;
+  private readonly gateSpans:ReadonlyMap<number,readonly GateSpan[]>;
   racers: Racer[] = [];
   player!: Racer;
   time = 0;
@@ -175,6 +177,7 @@ export class RaceSim {
   constructor(level: LevelDef) {
     this.level = level;
     this.course = buildCourse(level);
+    this.gateSpans=checkpointGateBounds(this.course);
     this.reset();
   }
 
@@ -1050,7 +1053,7 @@ export class RaceSim {
     const course = this.course;
     for (const r of this.racers) {
       for (const cp of course.checkpoints) {
-        if (cp.index > r.checkpoint && r.pos.z < cp.z + 0.4 && r.pos.y > cp.y - 2.5) {
+        if (cp.index > r.checkpoint && r.pos.z < cp.z + 0.4 && r.pos.y > cp.y - 2.5 && inCheckpointGate(this.gateSpans,cp.index,r.pos.x)) {
           r.checkpoint = cp.index;
           r.respawn.set(cp.x, cp.y + 0.05, cp.z - 0.6);
           r.respawnYaw = cp.yaw;
