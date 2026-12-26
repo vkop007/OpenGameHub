@@ -64,9 +64,25 @@ export function createChallengeTracker(){
 
 export function goalOutcomeText(result){
  if(!result)return '';
- if(result.success)return 'Challenge cleared · '+result.total+'/'+result.total+' gates · '+formatTime(result.timeMs);
+ if(result.success){
+  const summary='Challenge cleared · '+result.total+'/'+result.total+' gates · '+formatTime(result.timeMs);
+  if(result.mode!=='timed_clean'||!Number.isFinite(result.targetMs))return summary;
+  const margin=result.targetMs-result.timeMs;
+  return summary+(margin===0?' · Matched target':' · '+formatTime(Math.max(0,margin))+' under target');
+ }
  if(result.reason==='gates')return 'Challenge not cleared · '+result.reached+'/'+result.total+' gates reached';
- return 'Time target missed · '+formatTime(result.timeMs)+' / target '+formatTime(result.targetMs);
+ return 'Time target missed · '+formatTime(result.timeMs)+' / target '+formatTime(result.targetMs)+' · '+formatTime(Math.max(0,result.timeMs-result.targetMs))+' over';
+}
+
+export function goalHudText(goal,checkpoint,timerMs){
+ if(!goal||!checkpoint||!Number.isFinite(timerMs))return '';
+ const all=checkpoint.reached===checkpoint.total;
+ const gates=checkpoint.reached+'/'+checkpoint.total+' gates';
+ if(goal.mode==='clean')return all?'All gates · reach beacon':'All gates · '+gates;
+ if(goal.mode!=='timed_clean')return '';
+ const remaining=goal.targetMs-timerMs;
+ return remaining>=0?formatTime(remaining)+' left · '+(all?'reach beacon':gates):
+  '+'+formatTime(-remaining)+' over · finish course';
 }
 
 /** Observe only the existing low-rate session sample; no extra RAF. */
@@ -111,8 +127,7 @@ export function createChallengePresenter({mode,seconds,secondsRow,hint,summary,h
   hud.classList.toggle('hidden',!visible);
   if(visible){
    const remaining=goal.targetMs-timerMs;
-   const text=goal.mode==='clean'?'All gates · '+cp.reached+'/'+cp.total:
-     remaining>=0?formatTime(remaining)+' left · '+cp.reached+'/'+cp.total+' gates':'Target missed · finish the course';
+   const text=goalHudText(goal,cp,timerMs);
    const key=goal.mode+'|'+text;
    if(key!==lastHud){
     lastHud=key;setText(heading,goal.mode==='clean'?'CLEAN CHALLENGE':'TIMED CHALLENGE');setText(readout,text);

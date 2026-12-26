@@ -679,9 +679,9 @@
       "uri": "textures/modular_chainlink_fence_wire_nor_gl_1k.jpg"
     },
     {
-      "mimeType": "image/jpeg",
+      "mimeType": "image/png",
       "name": "modular_chainlink_fence_wire_diff-modular_chainlink_fence_wire_opacity",
-      "uri": "textures/modular_chainlink_fence_wire_diff_1k.jpg"
+      "uri": "textures/modular_chainlink_fence_wire_diff_1k.png"
     },
     {
       "mimeType": "image/jpeg",
