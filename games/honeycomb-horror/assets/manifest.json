@@ -133,7 +133,7 @@
       "license": "CC0"
     },
     "crawling_creature": {
-      "path": "assets/models/crawling_creature/crawling_creature.glb",
+      "path": "assets/models/crawling_creature/crawling_creature.glb.gz",
       "role": "character",
       "expectedHeight": 1.15,
       "rotationFix": [
@@ -154,7 +154,16 @@
         "08_Attack",
         "09_Grab_Kill",
         "10_Door_Opening"
-      ]
+      ],
+      "transport": {
+        "encoding": "gzip",
+        "rawBytes": 2814176,
+        "rawSHA256": "caf08b05a4bfa13deaaa5d021c894466c802ae4da3b967958446f02b7a47d001",
+        "packedBytes": 1929960,
+        "packedSHA256": "040c947ff967263fe54bdee53a53054a9ddc9c0291746516704fa6ea542aa247",
+        "originalFilename": "crawling_creature.glb",
+        "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse."
+      }
     },
     "horror_girl": {
       "path": "assets/models/horror_girl/horror_girl.glb.gz",
@@ -190,7 +199,7 @@
       }
     },
     "the_butcher": {
-      "path": "assets/models/the_butcher/the_butcher.glb",
+      "path": "assets/models/the_butcher/the_butcher.glb.gz",
       "role": "character",
       "expectedHeight": 2.25,
       "rotationFix": [
@@ -209,10 +218,19 @@
         "06_Searching_LookAround",
         "07_Grab_Kill",
         "08_Stun_Stagger"
-      ]
+      ],
+      "transport": {
+        "encoding": "gzip",
+        "rawBytes": 2008820,
+        "rawSHA256": "7cb1009dbf0cbe441bccb6b3e32e8f4bd7d0b89bb01dbb962f8ddcee208d2c73",
+        "packedBytes": 1027063,
+        "packedSHA256": "8fb4fdb9bcef01d152913c52f423e2cf3da5b9b9557cb1adbd0efa7bd363ae3d",
+        "originalFilename": "the_butcher.glb",
+        "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse."
+      }
     },
     "the_nurse": {
-      "path": "assets/models/the_nurse/the_nurse.glb",
+      "path": "assets/models/the_nurse/the_nurse.glb.gz",
       "role": "character",
       "expectedHeight": 1.8,
       "rotationFix": [
@@ -231,7 +249,16 @@
         "Nurse_06_Door_Open",
         "Nurse_07_Searching_Scan",
         "Nurse_08_Grab_Kill"
-      ]
+      ],
+      "transport": {
+        "encoding": "gzip",
+        "rawBytes": 1195052,
+        "rawSHA256": "77cf2c2f1cdef0d5e55624aed643eaea0f9bdf3ab636d850456f26ef96d3b350",
+        "packedBytes": 708944,
+        "packedSHA256": "b4f67062897dc283db518d66c65459d2078c7dbf55b4c79f1ccbdd4fef594c15",
+        "originalFilename": "the_nurse.glb",
+        "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse."
+      }
     },
     "wooden_horror_door": {
       "path": "assets/models/wooden_horror_door/wooden_horror_door.glb",

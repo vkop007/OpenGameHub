@@ -24,5 +24,59 @@
     "build": "esbuild gunzip-entry.mjs --bundle --format=esm --platform=browser --minify --legal-comments=inline",
     "moduleBytes": 5276,
     "licenseBytes": 1069
+  },
+  "additionalAssets": {
+    "crawling_creature": {
+      "source": "Blender Session (TheCrawlingCreature)",
+      "author": null,
+      "license": "Custom / Project Asset",
+      "originalPath": "assets/models/crawling_creature/crawling_creature.glb",
+      "packedPath": "assets/models/crawling_creature/crawling_creature.glb.gz",
+      "encoding": "gzip",
+      "rawBytes": 2814176,
+      "rawSHA256": "caf08b05a4bfa13deaaa5d021c894466c802ae4da3b967958446f02b7a47d001",
+      "packedBytes": 1929960,
+      "packedSHA256": "040c947ff967263fe54bdee53a53054a9ddc9c0291746516704fa6ea542aa247",
+      "originalFilename": "crawling_creature.glb",
+      "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse.",
+      "savedBytes": 884216
+    },
+    "the_butcher": {
+      "source": "Blender Session (The_Butcher)",
+      "author": null,
+      "license": "Custom / Project Asset",
+      "originalPath": "assets/models/the_butcher/the_butcher.glb",
+      "packedPath": "assets/models/the_butcher/the_butcher.glb.gz",
+      "encoding": "gzip",
+      "rawBytes": 2008820,
+      "rawSHA256": "7cb1009dbf0cbe441bccb6b3e32e8f4bd7d0b89bb01dbb962f8ddcee208d2c73",
+      "packedBytes": 1027063,
+      "packedSHA256": "8fb4fdb9bcef01d152913c52f423e2cf3da5b9b9557cb1adbd0efa7bd363ae3d",
+      "originalFilename": "the_butcher.glb",
+      "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse.",
+      "savedBytes": 981757
+    },
+    "the_nurse": {
+      "source": "Blender Session (The_Nurse_AAA)",
+      "author": null,
+      "license": "Custom / Project Asset",
+      "originalPath": "assets/models/the_nurse/the_nurse.glb",
+      "packedPath": "assets/models/the_nurse/the_nurse.glb.gz",
+      "encoding": "gzip",
+      "rawBytes": 1195052,
+      "rawSHA256": "77cf2c2f1cdef0d5e55624aed643eaea0f9bdf3ab636d850456f26ef96d3b350",
+      "packedBytes": 708944,
+      "packedSHA256": "b4f67062897dc283db518d66c65459d2078c7dbf55b4c79f1ccbdd4fef594c15",
+      "originalFilename": "the_nurse.glb",
+      "description": "Lossless local transport only. Decompressed original full GLB2 bytes verified before stock r170 parse.",
+      "savedBytes": 486108
+    }
+  },
+  "additionalScope": "Three original project character GLBs (CrawlingCreature, Butcher, Nurse); same exact complete original bytes recovered and verified before unchanged stock r170 GLTFLoader.parseAsync. No original geometry, skin, animation or texture changes, and no duplicate raw files shipped.",
+  "additionalEncodingTool": {
+    "method": "Python gzip.compress compresslevel=9 mtime=0",
+    "originalBytes": 6018048,
+    "packedBytes": 3665967,
+    "savedBytes": 2352081
   }
 }
