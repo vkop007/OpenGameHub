@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T06:09:06.596Z",
+  "generatedAt": "2026-12-26T06:15:40.157Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
@@ -38,7 +38,7 @@
     {
       "id": "honeycomb-horror",
       "name": "Honeycomb Horror",
-      "description": "Explore a damp, water-locked 41-room industrial horror maze. Crouch and ease doors quietly or sprint when hunted, use your flashlight, and find the western exit before monsters or flooded passages claim you.",
+      "description": "Explore a damp, water-locked 41-room industrial horror maze. Crouch and ease doors quietly, use one scarce first-aid case if wounded, and reach the western exit before monsters or flooded passages claim you.",
       "author": "vkop007",
       "engine": "threejs",
       "framework": "vanilla",
@@ -52,15 +52,15 @@
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/honeycomb-horror.png",
-      "playUrl": "/_games/honeycomb-horror/1.0.5/index.html",
-      "version": "1.0.5",
+      "playUrl": "/_games/honeycomb-horror/1.0.6/index.html",
+      "version": "1.0.6",
       "status": "published",
       "controls": [
         "WASD to move",
         "Mouse to look",
         "Shift to sprint (loud footsteps)",
         "C toggle crouch / quiet creep",
-        "E or Click to operate doors; crouch to ease quietly",
+        "E / Click: doors or first aid; crouch to ease doors quietly",
         "F flashlight",
         "M map",
         "1-5 change views",
@@ -70,7 +70,7 @@
         "R restart"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 51415421
+      "bundleSizeBytes": 51124837
     },
     {
       "id": "last-light-rooftop-run",

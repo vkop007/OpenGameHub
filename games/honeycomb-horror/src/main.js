@@ -25,11 +25,12 @@ import { HorrorCharacterAI } from './monster.js?v=28';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
 import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
 import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} from './horror-atmosphere.js?v=2';
-import {NoiseField} from './noise-field.js?v=3';
+import {NoiseField} from './noise-field.js?v=4';
 import {createRoomDressing} from './room-dressing.js?v=2';
 import {createWetnessTexture,patchWetSurface} from './wet-surfaces.js?v=2';
 import {resolveLocomotion,STANCE} from './locomotion.js?v=1';
 import {commandDoor,motionProfile,doorMotionProgress} from './door-motion.js?v=1';
+import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} from './first-aid.js?v=1';
 import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
@@ -47,6 +48,7 @@ const atmosphereEnabled = params.get('atmosphere') !== '0';
 const exteriorPortalCulling = params.get('portalExterior') !== '0';
 const roomDressingEnabled = params.get('dressing') !== '0';
 const facilityDetailEnabled=params.get('facilityDetail')!=='0';
+const firstAidEnabled=params.get('firstAid')!=='0';
 const wetSurfacesEnabled = params.get('wet') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
@@ -247,7 +249,7 @@ function mulberry32(seed) {
 }
 
 async function init() {
-  const manifestRes = await fetch('assets/manifest.json?v=24');
+  const manifestRes = await fetch('assets/manifest.json?v=25');
   const manifest = await manifestRes.json();
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -319,7 +321,7 @@ async function init() {
     );
   });
 
-  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel] =
+  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel, medicalBoxModel] =
     await Promise.all([
       loadPBRMaterial(manifest.textures.castle_brick_07, 2.2, 1.7, { color: new THREE.Color(0xbec4ce), roughness: 0.90 }),
       loadPBRMaterial(manifest.textures.cobblestone_05, 1.0, 1.0, { color: new THREE.Color(0xaeb5bf), roughness: 0.85 }),
@@ -337,7 +339,8 @@ async function init() {
       manifest.models.wooden_horror_door ? loadRawGltf(manifest.models.wooden_horror_door.path) : Promise.resolve(null),
       manifest.models.horror_crocodile ? loadRawGltf(`${manifest.models.horror_crocodile.path}?v=22`) : Promise.resolve(null),
       roomDressingEnabled ? loadModelAsset('industrial_pipe_lamp',manifest.models.industrial_pipe_lamp) : Promise.resolve(null),
-      roomDressingEnabled ? loadModelAsset('utility_box_01',manifest.models.utility_box_01) : Promise.resolve(null)
+      roomDressingEnabled ? loadModelAsset('utility_box_01',manifest.models.utility_box_01) : Promise.resolve(null),
+      firstAidEnabled ? loadModelAsset('medical_box',manifest.models.medical_box) : Promise.resolve(null)
     ]);
 
   // Original authored PBR textures stay intact. The causeway shares those
@@ -546,6 +549,7 @@ async function init() {
     scene,mazeGraph,colliders,{lamp:pipeLampModel,utility:utilityBoxModel},doorFrameMat,
     {drainDetails:facilityDetailEnabled,drainMaterial:doorLeafMat}
   ):null;
+  const firstAid=firstAidEnabled?createFirstAidStation(scene,mazeGraph,medicalBoxModel,doorFrameMat):null;
   const hubLight = new THREE.PointLight(0xd92630, 0.0, 8, 2.0);
   hubLight.position.set(centerHub.center.x, 3.2, centerHub.center.z);
   if(roomDressing?.lampPosition){
@@ -853,6 +857,7 @@ async function init() {
 
   function setPresetView(v) {
     activePresetView = v;
+    if(v&&v!==1){targetedAid=false;targetedDoor=null;refreshInteractionPrompt();}
     const aerial = v === 4;
     camera.far = aerial ? 260 : 80;
     camera.updateProjectionMatrix();
@@ -918,12 +923,14 @@ async function init() {
   const _rcToD = new THREE.Vector3();
   const _nearLeaves = [];
   let targetedDoor = null;
+  let targetedAid = false;
   let noiseLabel='Quiet';
   let lastNoiseUntil=0;
   if(benchmarkMode)window.__BENCH_DOOR_STATE=()=>targetedDoor?{
     id:targetedDoor.id,role:targetedDoor.doorRole,open:targetedDoor.open,progress:targetedDoor.progress,
     gentle:targetedDoor.motionGentle,pendingGentle:targetedDoor.pendingMotion?.gentle??null
   }:null;
+  if(benchmarkMode)window.__BENCH_AID_STATE=()=>firstAid?{roomKey:firstAid.roomKey,used:firstAid.used,lastHeal:firstAid.lastHeal,boxVisible:firstAid.box.visible,stationVisible:firstAid.root.visible,targeted:targetedAid,position:firstAid.target.toArray()}:null;
   if(benchmarkMode)window.__BENCH_NOISE_STATE=()=>{
     const event=noiseField.events.at(-1);
     return {label:noiseLabel,latest:event?{kind:event.kind,roomKey:event.roomKey,id:event.id,age:noiseField.time-event.start}:null};
@@ -931,13 +938,13 @@ async function init() {
   function emitPlayerNoise(kind,position=player.pos){
     const room=findRoomAt(player.pos.x,player.pos.z,mazeGraph);
     if(room)noiseField.emit(kind,position,room.key);
-    const labels={walk:'Footsteps',crouch:'Creep — quiet',sprint:'Sprint — loud',door:'Door sound',doorQuiet:'Door eased — quiet',splash:'Water splash'};
+    const labels={walk:'Footsteps',crouch:'Creep — quiet',sprint:'Sprint — loud',door:'Door sound',doorQuiet:'Door eased — quiet',aid:'First aid handled',splash:'Water splash'};
     noiseLabel=labels[kind]||'Quiet';
     lastNoiseUntil=performance.now()+850;
     // Immediate handling feedback remains readable even when software GPU
     // stalls before the next rendered frame; the logical event is emitted
     // independently and still has its own simulation-time expiry.
-    if(hudNoise){hudNoise.textContent=noiseLabel;hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet','Door eased — quiet'].includes(noiseLabel));}
+    if(hudNoise){hudNoise.textContent=noiseLabel;hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet','Door eased — quiet','First aid handled'].includes(noiseLabel));}
   }
 
   function findTargetedDoor() {
@@ -991,6 +998,43 @@ async function init() {
     }
   }
 
+  function suitableAidTarget(){
+    const room=findRoomAt(player.pos.x,player.pos.z,mazeGraph);
+    return canTargetFirstAid(firstAid,player,room?.key);
+  }
+
+  function refreshInteractionPrompt(){
+    if(!targetedAid||cleanMode){refreshTargetDoorPrompt(targetedDoor);return;}
+    crosshair.classList.add('active');
+    crosshair.classList.remove('water-outlet');
+    interactPrompt.classList.remove('water-outlet');
+    interactPrompt.style.display='block';
+    interactPrompt.textContent=firstAid.used?'First aid · depleted':
+      player.health>=100?'First aid · save for injury':'[E] Use First Aid · up to +35 health';
+  }
+
+  function interact(){
+    if(activePresetView||player.dead||player.won||overlay.style.display!=='none')return;
+    // Re-evaluate actual player gaze/range/room on the input itself, so a
+    // stale prompt cannot heal through a wall after mouse motion or reset.
+    if(suitableAidTarget()){
+      targetedAid=true;targetedDoor=null;
+      const room=findRoomAt(player.pos.x,player.pos.z,mazeGraph);
+      const gained=tryUseFirstAid(firstAid,player,room?.key,true);
+      if(gained){
+        hudHealth.textContent=`${Math.round(player.health)}%`;
+        audio.playDoorLatchClick(firstAid.target,.32);
+        emitPlayerNoise('aid',firstAid.target);
+      }
+      refreshInteractionPrompt();return;
+    }
+    if(targetedAid){
+      // Never operate a different stale door by accident when looking away.
+      targetedAid=false;targetedDoor=null;refreshInteractionPrompt();return;
+    }
+    toggleDoor(targetedDoor);
+  }
+
   function toggleDoor(d) {
     if (!d||activePresetView||player.dead||player.won||overlay.style.display!=='none') return;
     const motion=commandDoor(d,!d.open,player.crouching&&!player.wasInWater);
@@ -1034,7 +1078,7 @@ async function init() {
   renderer.domElement.addEventListener('mousedown', (e) => {
     audio.init();
     if (e.button === 0) {
-      if (targetedDoor && !activePresetView) toggleDoor(targetedDoor);
+      if (!activePresetView) interact();
       if (!pointerLocked && overlay.style.display === 'none') {
         dragging = true;
         lastMouseX = e.clientX;
@@ -1080,6 +1124,7 @@ async function init() {
     player.yaw = spawnYaw;
     player.pitch = spawnPitch;
     player.health = 100;
+    resetFirstAid(firstAid);
     player.oxygen = 100;
     player.wasInWater = false;
     player.crouching = false;player.stance='walk';player.bobPhase=0;player.stepTimer=0;
@@ -1104,7 +1149,7 @@ async function init() {
     if(hudStance){hudStance.textContent='Standing';hudStance.classList.remove('quiet');}
     if(hudRooms)hudRooms.textContent='0 / 41';
     if(hudDoors)hudDoors.textContent='0';
-    targetedDoor=null;refreshTargetDoorPrompt(null);
+    targetedDoor=null;targetedAid=false;refreshInteractionPrompt();
     setPresetView(null);
   }
 
@@ -1117,7 +1162,7 @@ async function init() {
     if (e.repeat && /^(KeyE|KeyF|KeyM|KeyP|KeyR|KeyC|Digit[0-5]|Backquote)$/.test(e.code)) return;
     if (e.code === 'KeyE') {
       audio.init();
-      toggleDoor(targetedDoor);
+      interact();
     } else if (e.code === 'KeyF') {
       audio.init();
       flashlightOn = !flashlightOn;
@@ -1129,7 +1174,7 @@ async function init() {
         player.crouching=!player.crouching;
         player.stance=player.crouching?'crouch':'walk';
         if(hudStance){hudStance.textContent=player.crouching?'Crouched':'Standing';hudStance.classList.toggle('quiet',player.crouching);}
-        refreshTargetDoorPrompt(targetedDoor);
+        refreshInteractionPrompt();
       }
     } else if (e.code === 'KeyM') {
       showMinimap = !showMinimap;
@@ -1234,6 +1279,7 @@ async function init() {
     // ambiguous seams, outdoor, open exterior and aerial views retain all.
     if(roomDressing)for(const station of roomDressing.groups)
       station.group.visible=exteriorRendered||finalQuery.disabled||finalQuery.visible?.has(station.roomKey);
+    if(firstAid)firstAid.root.visible=exteriorRendered||finalQuery.disabled||finalQuery.visible?.has(firstAid.roomKey);
   }
 
   function animate() {
@@ -1477,14 +1523,15 @@ async function init() {
       if(performance.now()>lastNoiseUntil)noiseLabel='Quiet';
       if(hudNoise && hudNoise.textContent!==noiseLabel){
         hudNoise.textContent=noiseLabel;
-        hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet','Door eased — quiet'].includes(noiseLabel));
+        hudNoise.classList.toggle('loud',!['Quiet','Footsteps','Creep — quiet','Door eased — quiet','First aid handled'].includes(noiseLabel));
       }
 
       if(hudStance&&hudStance.textContent!==locomotion.label){
         hudStance.textContent=locomotion.label;hudStance.classList.toggle('quiet',locomotion.crouching);
       }
-      targetedDoor = findTargetedDoor();
-      refreshTargetDoorPrompt(targetedDoor);
+      targetedAid=suitableAidTarget();
+      targetedDoor = targetedAid?null:findTargetedDoor();
+      refreshInteractionPrompt();
 
       drawMinimap();
     }
@@ -1514,6 +1561,7 @@ async function init() {
         dressing:roomDressingEnabled,dressingRooms:roomDressing?.groups.filter(x=>x.group.visible).length||0,
         facilityDetails:facilityDetailEnabled,drains:roomDressing?.drains.length||0,sediment:sedimentMode.value,
         wetness:wetMode.value,wetMaterials:wetMaterialCount,stance:player.stance,eyeY:player.pos.y,
+        firstAid:!!firstAid,aidVisible:firstAid?.root.visible||false,aidUsed:firstAid?.used||false,
         targetDoor:targetedDoor?{id:targetedDoor.id,role:targetedDoor.doorRole,open:targetedDoor.open,progress:targetedDoor.progress,gentle:targetedDoor.motionGentle}:null
       });
       if(samples.length>80) samples.shift();

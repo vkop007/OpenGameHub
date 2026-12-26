@@ -1,0 +1,337 @@
+{
+  "method": "Lossless JPEG coefficient-domain entropy optimization; no requantization, dimensions, decoded RGB/metadata/quantization tables preserved; exact Chromium RGBA decode validation",
+  "tool": "Debian bookworm libjpeg-turbo-progs 2.1.5 jpegtran",
+  "toolSHA256": "dfc72351bc55cad9b1bbab215f433ee4192f4408e135510847d6c59a95c916a3",
+  "originalBytes": 25537745,
+  "savedBytes": 2297981,
+  "files": [
+    {
+      "path": "models/Barrel_01/textures/Barrel_01_explosive_arm_1k.jpg",
+      "origBytes": 243594,
+      "chosenBytes": 229518,
+      "origSHA256": "eab507df7719f0e7a3615bd22bb7bc0c09fed83bfc44e72a51451f8069c2d374",
+      "chosenSHA256": "8f65a26e4329efae268d167a3aa0dcffcd89e87ed397e38ef38838bdf6a1c9a1",
+      "method": "progressive"
+    },
+    {
+      "path": "models/Barrel_01/textures/Barrel_01_explosive_diff_1k.jpg",
+      "origBytes": 179308,
+      "chosenBytes": 171280,
+      "origSHA256": "a7e5a7b03bbe0c9c56bf1ac09b24121a5d19148428e9e6eac326c803fc297098",
+      "chosenSHA256": "689af07f3ade26521a118112489c68d301fcf63f24309979d10baabf07c82d59",
+      "method": "progressive"
+    },
+    {
+      "path": "models/Barrel_01/textures/Barrel_01_explosive_nor_gl_1k.jpg",
+      "origBytes": 185578,
+      "chosenBytes": 172174,
+      "origSHA256": "fa4750d64c6f568c8de3e36bc631348710329cf2d6d9c8c87bd2e47a96bc4fcb",
+      "chosenSHA256": "a62b92fd911680b515018395ee9350904b98313c946b684e1ed86fe97f6445ec",
+      "method": "progressive"
+    },
+    {
+      "path": "models/Lantern_01/textures/Lantern_01_brass_arm_1k.jpg",
+      "origBytes": 229054,
+      "chosenBytes": 215087,
+      "origSHA256": "479e7105b170713373fdcca0c2f7dcce81913990f60cd4cfba1631f80f550191",
+      "chosenSHA256": "ab6c49fab99484c2eee12e3b9e08c4001a52b4da088bfcddf062f8b8673d11a1",
+      "method": "progressive"
+    },
+    {
+      "path": "models/Lantern_01/textures/Lantern_01_brass_diff_1k.jpg",
+      "origBytes": 140998,
+      "chosenBytes": 135244,
+      "origSHA256": "d19d4c9417719a89ad824ce3a142f38f5e58c47b8640edca5eacca66918b608e",
+      "chosenSHA256": "6b0fc7af9fadf161bb92e7ee0204bedd4e8188ee54582b06d9316e73cb2244c5",
+      "method": "progressive"
+    },
+    {
+      "path": "models/Lantern_01/textures/Lantern_01_brass_nor_gl_1k.jpg",
+      "origBytes": 180646,
+      "chosenBytes": 171006,
+      "origSHA256": "95f89554c659712c7591a2a3d61178c9c0c0ef2c26e133005f24e2366a10f9b8",
+      "chosenSHA256": "b95de4f10912be59a83f7982b3ca67e83776a64e3cd455bc02314568c40823f5",
+      "method": "progressive"
+    },
+    {
+      "path": "models/boulder_01/textures/boulder_01_arm_1k.jpg",
+      "origBytes": 659386,
+      "chosenBytes": 603133,
+      "origSHA256": "c57187c5746b6be913fa53846cb44ff78743e7ca5000f131c9627b99563c2b87",
+      "chosenSHA256": "4371aed383e7329cb8ce8e48e8c2dfa5592ced3b9fa8234bb9e290f12cfee038",
+      "method": "progressive"
+    },
+    {
+      "path": "models/boulder_01/textures/boulder_01_diff_1k.jpg",
+      "origBytes": 987467,
+      "chosenBytes": 886834,
+      "origSHA256": "c38f0e918f6dc16b8d386ba3cdd89805c78320c119a1ceec85856f82b09a65b8",
+      "chosenSHA256": "f7f6208ee67dce220281de054106eb2a365c0b168b63a2984f020ff23ec76c28",
+      "method": "progressive"
+    },
+    {
+      "path": "models/boulder_01/textures/boulder_01_nor_gl_1k.jpg",
+      "origBytes": 1183552,
+      "chosenBytes": 1045853,
+      "origSHA256": "0810cf6e89d89bb6eb065b4d2e2855288f5dcbd2c15c6e40ab90d462021b50aa",
+      "chosenSHA256": "64a4add4fa2f72cb36c501ee6a0b7bf5a96748b44457cde8df7931648ecc4297",
+      "method": "progressive"
+    },
+    {
+      "path": "models/dead_tree_trunk/textures/dead_tree_trunk_arm_1k.jpg",
+      "origBytes": 724384,
+      "chosenBytes": 671902,
+      "origSHA256": "0e0f7d64ac4ee3a7e7861a48f4bbd1ec2c026facd8f48b756f6b5d4557af3fd3",
+      "chosenSHA256": "5148b7ee0671f802671c263e325e0aad4bf4da18f71073f9b8a6f96394f2efe0",
+      "method": "progressive"
+    },
+    {
+      "path": "models/dead_tree_trunk/textures/dead_tree_trunk_diff_1k.jpg",
+      "origBytes": 713480,
+      "chosenBytes": 663016,
+      "origSHA256": "bc31d7d23db90d90cfb568c583914eeec11b29716b79096818b706a9e3e0216c",
+      "chosenSHA256": "096773bbbe76374aeb9ae1f39dd91a84e8c7b07f36c9391fc7e83c7a8d6078c7",
+      "method": "progressive"
+    },
+    {
+      "path": "models/dead_tree_trunk/textures/dead_tree_trunk_nor_gl_1k.jpg",
+      "origBytes": 1053075,
+      "chosenBytes": 947514,
+      "origSHA256": "b7c393204c93f0c67535ff3b5d723b26598f9dbb2b5110b74249ab88189f026f",
+      "chosenSHA256": "fcc0e75d40879eb0b7fe5542a2ebf5007550d3a2a6efe8540d5c41168dd37a2a",
+      "method": "progressive"
+    },
+    {
+      "path": "models/fir_tree_opt/textures/fir_sapling_medium_branches_arm_1k.jpg",
+      "origBytes": 789264,
+      "chosenBytes": 718256,
+      "origSHA256": "95d4e9e62cd309fbc38a175e2306379c76c062425b09c0fb72c5b7356a719123",
+      "chosenSHA256": "016fd6ed28dd93e9d71ad6fe1a08f6fef8813efca9589e60abe08fb96750d205",
+      "method": "progressive"
+    },
+    {
+      "path": "models/fir_tree_opt/textures/fir_sapling_medium_branches_diff_1k.jpg",
+      "origBytes": 776567,
+      "chosenBytes": 705946,
+      "origSHA256": "a5d25150ba1bee10008c039f98aa3c73b4477a404d6715c511ca9b5b0f4a9077",
+      "chosenSHA256": "19f9ee40b67e39bd4e395519af94b277969bfe801aa35b76c2b212ce7fb2500f",
+      "method": "progressive"
+    },
+    {
+      "path": "models/fir_tree_opt/textures/fir_sapling_medium_branches_nor_gl_1k.jpg",
+      "origBytes": 1137533,
+      "chosenBytes": 1003126,
+      "origSHA256": "6a570ab53ab2249ecdfa93e7d3b9a8a2cb1a8ad391400e5a64c708914779b2c3",
+      "chosenSHA256": "436f1071912c6c3229373e681d5b01c5dbe6a36620d2c4ee3f0081fc74c58f23",
+      "method": "progressive"
+    },
+    {
+      "path": "models/fir_tree_opt/textures/fir_sapling_medium_twigs_arm_1k.jpg",
+      "origBytes": 407309,
+      "chosenBytes": 380823,
+      "origSHA256": "d66c81fc073ee7ea97a76b6da2399769f16944e50ef0e007f09c95619f597c79",
+      "chosenSHA256": "002d08bae53f2c3a9ddece8edcf60e043bc730bf23427141e72a51d8cccf5d52",
+      "method": "progressive"
+    },
+    {
+      "path": "models/fir_tree_opt/textures/fir_sapling_medium_twigs_diff_1k.jpg",
+      "origBytes": 297200,
+      "chosenBytes": 268428,
+      "origSHA256": "db1113d37d68d960b84eb14ce67a4022d02bf10d6f0c078d689063f6296eaa1d",
+      "chosenSHA256": "a87b8380561eae70e2440a14d8fcc4662b2187085dd53ef5618ec6e75308e9de",
+      "method": "progressive"
+    },
+    {
+      "path": "models/fir_tree_opt/textures/fir_sapling_medium_twigs_nor_gl_1k.jpg",
+      "origBytes": 472604,
+      "chosenBytes": 433940,
+      "origSHA256": "d470dc39b1d02bbeba06feb0ad818680ef3c24623b4db597270301a5fb8c9369",
+      "chosenSHA256": "c4f0cd5ec7280ba771bfc6d2bfaade4983de4045167929cbc518d1e8bfc0cbb5",
+      "method": "progressive"
+    },
+    {
+      "path": "models/industrial_pipe_lamp/textures/industrial_pipe_lamp_arm_1k.jpg",
+      "origBytes": 771842,
+      "chosenBytes": 715493,
+      "origSHA256": "ed862bc1d71322cd38efde6e4b1aa6b24b9e85eb950b7e0fc82a98b1c619f7fa",
+      "chosenSHA256": "831716d248a5b31996f009d4e1bfb97c7cc8ba908909c1b6bf5b5b7a1e5c80f1",
+      "method": "progressive"
+    },
+    {
+      "path": "models/industrial_pipe_lamp/textures/industrial_pipe_lamp_diff_1k.jpg",
+      "origBytes": 716999,
+      "chosenBytes": 666344,
+      "origSHA256": "630c5732f1027a6acd369bac3b44c040ecbaff8f21e491a480c36715f15205ce",
+      "chosenSHA256": "0f16c608a693f31de1e7203cba48b6f72e9012194ef41fe62483fe6692683217",
+      "method": "progressive"
+    },
+    {
+      "path": "models/industrial_pipe_lamp/textures/industrial_pipe_lamp_emission_1k.jpg",
+      "origBytes": 26599,
+      "chosenBytes": 14639,
+      "origSHA256": "fca3fb29d89214d49842cde79125727ff308b4ba1b3912c5ebcc65846cd0cc10",
+      "chosenSHA256": "df495bc3d781ac7ebc12a31922518ea6b4f86fa686a50a6ce505694b1f047b41",
+      "method": "progressive"
+    },
+    {
+      "path": "models/industrial_pipe_lamp/textures/industrial_pipe_lamp_nor_gl_1k.jpg",
+      "origBytes": 602864,
+      "chosenBytes": 564472,
+      "origSHA256": "deb1517375d6a054671990ae63735b8b2808038c7406136f0a61ee848acd3377",
+      "chosenSHA256": "f9aa9a62af6aab056cd6a837a164fdf3111d596e56581e28d50f426aa8809256",
+      "method": "progressive"
+    },
+    {
+      "path": "models/utility_box_01/textures/utility_box_01_arm_1k.jpg",
+      "origBytes": 716061,
+      "chosenBytes": 659714,
+      "origSHA256": "e65428774e94b6a8aeb7a23802e0af8f1568952ea79e21a7a3475b957e34956b",
+      "chosenSHA256": "ce7d036c28b6f989d85985db2e5bb0684889b39004410418236e5d468db5d3b4",
+      "method": "progressive"
+    },
+    {
+      "path": "models/utility_box_01/textures/utility_box_01_diff_1k.jpg",
+      "origBytes": 558681,
+      "chosenBytes": 520692,
+      "origSHA256": "6a703a4cdf20c3fc3d0400fa815e5a1834836c96c207bdb57ba9e4a5db3a5532",
+      "chosenSHA256": "ebe008b6a87b7814fa66f8ce5d85088a0f7218afe187fc8dcdca1b2e1dd01b52",
+      "method": "progressive"
+    },
+    {
+      "path": "models/utility_box_01/textures/utility_box_01_nor_gl_1k.jpg",
+      "origBytes": 557001,
+      "chosenBytes": 514074,
+      "origSHA256": "1c4e377906c13e864c9c7ffbd31a7d86075f28b948bf54872d6ad3ab38a08124",
+      "chosenSHA256": "a96912d67b24495cfc442a0f6661fa8f43343a86731f0aaf860cb7372cac40b2",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/brown_mud_leaves_01/brown_mud_leaves_01_armMap.jpg",
+      "origBytes": 953367,
+      "chosenBytes": 859721,
+      "origSHA256": "136cbc6870e1d4d818f739af077b0c0700536b7eb4663c3b68bdb112d1940c82",
+      "chosenSHA256": "0b973ca712de2c928ab394f36c4813d13e36003b3bc570f8e13ddbed2e25aa82",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/brown_mud_leaves_01/brown_mud_leaves_01_map.jpg",
+      "origBytes": 1206953,
+      "chosenBytes": 1048094,
+      "origSHA256": "c598c555f13cd5328409fd5e2a45496a26e319e52299e3959042f1449c2f1b06",
+      "chosenSHA256": "b19d4c615c1864ca87fa797642cfc156faf4b1281d3eccf0f10c35de19b1abae",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/brown_mud_leaves_01/brown_mud_leaves_01_normalMap.jpg",
+      "origBytes": 1486072,
+      "chosenBytes": 1227469,
+      "origSHA256": "8dd5166ddcc293cefd331d491ce6b9162bc9202ddd999ac1e4141697560d38e0",
+      "chosenSHA256": "ef6ee35f4e5d9944459219dea6230d84f85f7cd995fc2ad2bd778dfcdc7d7310",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/brown_mud_leaves_01/brown_mud_leaves_01_roughnessMap.jpg",
+      "origBytes": 644332,
+      "chosenBytes": 598946,
+      "origSHA256": "9f84b7e7b5fdd2ff9798645fdec243b994fced05e543692761994b793211b5d0",
+      "chosenSHA256": "e484c707f5bb5968465cf140bdf07aaa1e19ddd60934676b23a7ad215fff24a8",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/castle_brick_07/castle_brick_07_armMap.jpg",
+      "origBytes": 266906,
+      "chosenBytes": 250451,
+      "origSHA256": "05c38daf0634378a5b7a9ed83e5a912ea1c1c074ee09c73ff36818e84a2dfa7a",
+      "chosenSHA256": "b6890eba6ff416d7d8df27649ceed870a3f9fe126b761740edddd41cb5dd1ab5",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/castle_brick_07/castle_brick_07_map.jpg",
+      "origBytes": 658783,
+      "chosenBytes": 614157,
+      "origSHA256": "86c90b92c19922e8f051f1130e45dbf1adc72aa0f51d7cb8aafa275dbec63937",
+      "chosenSHA256": "3c8e56ba5cd92c5bce009736cfd4328a21e27b135a642ab5214dfcc221c5d7c1",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/castle_brick_07/castle_brick_07_normalMap.jpg",
+      "origBytes": 999461,
+      "chosenBytes": 933815,
+      "origSHA256": "bf602e16fdedae9eea5933748e48b94cb3cc0b250fda3a0089f57125b781de46",
+      "chosenSHA256": "3716829c44380ee1fdcc8cffccda0f007a5ea6083bb84e6831134601d4b961a4",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/castle_brick_07/castle_brick_07_roughnessMap.jpg",
+      "origBytes": 418046,
+      "chosenBytes": 385199,
+      "origSHA256": "c390ee285cb5130c9db6388f08a480af485d4451c97ce890a6b287b79dfbba71",
+      "chosenSHA256": "5e25ea43eb932969f3c564874abd45aedb69aa7bfd802b7cfec1f1acc81f6431",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/cobblestone_05/cobblestone_05_armMap.jpg",
+      "origBytes": 169683,
+      "chosenBytes": 162477,
+      "origSHA256": "afee9ebfdbc911b2eb501f5578c2d59d944f5a46cca19236d373b4238f3cc537",
+      "chosenSHA256": "f9181637146dfbea88a6847dbf24bcda343d05f845201ce6ceb8a264f4aa91f3",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/cobblestone_05/cobblestone_05_map.jpg",
+      "origBytes": 481633,
+      "chosenBytes": 453332,
+      "origSHA256": "57e2ccbca6afbd468a217f2413d37d08ce953b2ff696b891cc2866027c5701e7",
+      "chosenSHA256": "9ab2935353d37471bb624f16cea7159240c504214bcef88aa0730bd656650ec8",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/cobblestone_05/cobblestone_05_normalMap.jpg",
+      "origBytes": 513459,
+      "chosenBytes": 491834,
+      "origSHA256": "4531f2ec41e6aeef89e534b18d45994eacf88a8f658b4f9b7970cd57509a4f61",
+      "chosenSHA256": "a823a58dda42e6158127362099701ff9fe09233c70bbeddcf1a921261960557d",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/cobblestone_05/cobblestone_05_roughnessMap.jpg",
+      "origBytes": 186214,
+      "chosenBytes": 176819,
+      "origSHA256": "fb4bb98374c6763865b0a37992c5cfaadbbb79c0af0e88c35c4360cff372420f",
+      "chosenSHA256": "53f827c93ab6a4cd1e54b51f4dfc59f0b95a8057fed0acce8c4be363ae160791",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/metal_plate/metal_plate_armMap.jpg",
+      "origBytes": 1004043,
+      "chosenBytes": 912549,
+      "origSHA256": "fc4708b6700a2cc387654b693091dd0ac0cd1797ae803d75c894e62554fbef07",
+      "chosenSHA256": "4980c6944f72ffe0c973ef5c3bf095ad15196c7a31661b5508a88990306334c4",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/metal_plate/metal_plate_map.jpg",
+      "origBytes": 692234,
+      "chosenBytes": 638348,
+      "origSHA256": "c6b6739eac2c75ccc898e753d7833df24eafbdb9aa92fb6eabfb92abd1a680a5",
+      "chosenSHA256": "fb042ccc01f8e6a116484d7359b0d9d69b2474ce3da2f931780f4189fb282ad9",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/metal_plate/metal_plate_normalMap.jpg",
+      "origBytes": 770307,
+      "chosenBytes": 708239,
+      "origSHA256": "994f851a84d52b51e97906021a1b7070ee6eac9a789fef041132268de47d8e6b",
+      "chosenSHA256": "abc1cdaa96d3531ddff786b171c1e3dab56b5dd8f76f882857e0a931bd864992",
+      "method": "progressive"
+    },
+    {
+      "path": "textures/metal_plate/metal_plate_roughnessMap.jpg",
+      "origBytes": 775206,
+      "chosenBytes": 699806,
+      "origSHA256": "756308485ce742a52831453c296452f48cf0adead7d85adfffd34c08dce23ec1",
+      "chosenSHA256": "15e77d98fe02465e63044fafa60b612d5831875195f9e2f6d426bdeac34c03ee",
+      "method": "progressive"
+    }
+  ]
+}
