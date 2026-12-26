@@ -96,12 +96,15 @@ export class OpenGameHubClientBridge {
       window.addEventListener("message", (event: MessageEvent) => {
         const data = event.data as Partial<PlatformToGameMessage> | undefined;
         if (
+          window.parent !== window &&
+          event.source === window.parent &&
           data &&
           data.namespace === OPENGAMEHUB_BRIDGE_NAMESPACE &&
           data.type === "BRIDGE_INIT" &&
           event.ports &&
           event.ports[0]
         ) {
+          if (this.port && this.port !== event.ports[0]) this.port.close();
           this.port = event.ports[0];
         }
       });

@@ -5,6 +5,7 @@ import { createServer } from "node:net";
 import path from "node:path";
 import fs from "node:fs";
 import type { PublishedGameEntry } from "../../packages/game-registry/src/index.ts";
+import { runPlayerBridgeRegression } from "./player-bridge.spec.ts";
 
 // Optional live-browser suite. The static production-output checks run on every
 // CI invocation; set OGH_BROWSER_E2E=1 with Playwright and Chromium installed to
@@ -310,6 +311,16 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
       assert.equal(new URL(page.url()).pathname, `/games/${game.id}`, "Legacy play link must redirect");
     }
 
+    const bridgePage = await context.newPage();
+    await preparePage(bridgePage);
+    await bridgePage.setViewportSize({ width: 390, height: 844 });
+    bridgePage.setDefaultTimeout(12000);
+    bridgePage.setDefaultNavigationTimeout(25000);
+    try {
+      await runPlayerBridgeRegression(bridgePage, server.url, featured);
+    } finally {
+      await bridgePage.close();
+    }
     await context.close();
     const mobileContext = await browser.newContext({
       viewport: { width: 375, height: 812 },
