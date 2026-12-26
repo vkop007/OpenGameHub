@@ -1,0 +1,67 @@
+{
+  "asset": "Wood Planks Grey",
+  "creator": "Rob Tuytel",
+  "sourcePage": "https://polyhaven.com/a/wood_planks_grey",
+  "sourceApiFiles": "https://api.polyhaven.com/files/wood_planks_grey",
+  "sourceApiInfo": "https://api.polyhaven.com/info/wood_planks_grey",
+  "license": "CC0 1.0 Universal",
+  "licensePage": "https://polyhaven.com/license",
+  "physicalDimensionsMm": [
+    1500,
+    1500.0001192092896
+  ],
+  "totalBytes": 540896,
+  "files": [
+    {
+      "path": "assets/textures/wood_planks_grey/wood_planks_grey_diff_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_diff_1k.jpg",
+      "bytes": 228279,
+      "officialMd5": "f2b4a70fed329c13850917c5f2d1498c",
+      "verifiedMd5": "f2b4a70fed329c13850917c5f2d1498c",
+      "sha256": "d758be23e8fe7bfbd73bc4ab257cfd59406e1835f6557c12a67cd4fdb15de0d8",
+      "decodedDimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "exifOrientation": 1,
+      "iccBytes": 596,
+      "iccDescription": "sRGB IEC61966-2.1",
+      "iccSha256": "966b8b90060da03d2c8aa488f026cc076e2d59c25c60aa7508dbaaa0194658ad"
+    },
+    {
+      "path": "assets/textures/wood_planks_grey/wood_planks_grey_nor_gl_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_nor_gl_1k.jpg",
+      "bytes": 157419,
+      "officialMd5": "fe633ea606ac22b732d4204a7fa52b03",
+      "verifiedMd5": "fe633ea606ac22b732d4204a7fa52b03",
+      "sha256": "5e570e57d688b016b217b9e8e0592f9a8b3364406e22bf6cd775da990452bdb6",
+      "decodedDimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "exifOrientation": 1,
+      "iccBytes": 596,
+      "iccDescription": "sRGB IEC61966-2.1",
+      "iccSha256": "966b8b90060da03d2c8aa488f026cc076e2d59c25c60aa7508dbaaa0194658ad"
+    },
+    {
+      "path": "assets/textures/wood_planks_grey/wood_planks_grey_arm_1k.jpg",
+      "url": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks_grey/wood_planks_grey_arm_1k.jpg",
+      "bytes": 155198,
+      "officialMd5": "2da2c5b43105bd0b1bcc8712e8164406",
+      "verifiedMd5": "2da2c5b43105bd0b1bcc8712e8164406",
+      "sha256": "0464853147811dd6dcf9f286ca3753fb63fa654d081ae708070fbf0fd4614d97",
+      "decodedDimensions": [
+        1024,
+        1024
+      ],
+      "mode": "RGB",
+      "exifOrientation": 1,
+      "iccBytes": 596,
+      "iccDescription": "sRGB IEC61966-2.1",
+      "iccSha256": "966b8b90060da03d2c8aa488f026cc076e2d59c25c60aa7508dbaaa0194658ad"
+    }
+  ]
+}

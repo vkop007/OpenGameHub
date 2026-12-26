@@ -44,3 +44,7 @@ All assets below are CC0 (Public Domain) from [Poly Haven](https://polyhaven.com
 ## Cycle 10: exact local used-channel PBR packing
 
 - Existing four verified opaque unprofiled Poly Haven JPEG PBR sets and all original credited source files remain byte-identical. Runtime option packs only decoded ARM red (actual AO) and independent standalone roughness green (not ARM green) into one shared local RG8 texture for the stock PBR maps, preserving sampler transforms and native shaders. No source texture resize, JPEG re-encode, wire reduction, GPU FPS or hardware memory claim. Original textures remain the fallback when source/sampler/format/Canvas guard fails or packing disabled.
+
+## Cycle 19: authentic weathered exit pier
+
+- **Wood Planks Grey** — Rob Tuytel, [Poly Haven source](https://polyhaven.com/a/wood_planks_grey), [CC0 1.0](https://polyhaven.com/license). Exact original 1K diffuse/OpenGL normal/ARM JPEGs, 540,896 bytes; official API file MD5 and size verified, SHA-256 in PIER_DECK_PROVENANCE.json. Source 1.5m × 1.5m, five plank courses per tile. Native dielectric PBR on the original walkable pier slab, physical 1.5m UV, no re-encode, no new external runtime request. Existing pile/marker/beacon, geometry dimensions, gameplay classification and escape threshold unchanged.
