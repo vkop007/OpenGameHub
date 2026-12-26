@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { acquireFrostlineKTX2 } from './shared-ktx2.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
@@ -22,20 +22,21 @@ export async function loadPremiumAssets(renderer=null){
       ctx.imageSmoothingQuality='high';ctx.drawImage(image,0,0,c.width,c.height);texture.image=c;texture.needsUpdate=true;
     }});
   }
-  await Promise.all(Object.entries(FILES).map(async ([key,file])=>{
-    try{assets[key]=(await loader.loadAsync(url(file))).scene;reduceMobileTextures(assets[key]);}
-    catch(error){console.warn('Optional alpine detail unavailable:',key,error?.message||error);assets[key]=null;}
-  }));
-  if(renderer){
-    const basisUrl=new URL((import.meta.env?.BASE_URL||'./')+'vehicle/basis/',document.baseURI).href;
-    const transcoder=new KTX2Loader().setTranscoderPath(basisUrl).detectSupport(renderer).setWorkerLimit(1);
-    try{
-      const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(transcoder);
+  // Acquire alongside the rover, before waiting for ordinary static props,
+  // so even a fast rover shares the same one-worker boot transcoder.
+  const compressed=renderer?acquireFrostlineKTX2(renderer):null;
+  try {
+    await Promise.all(Object.entries(FILES).map(async ([key,file])=>{
+      try{assets[key]=(await loader.loadAsync(url(file))).scene;reduceMobileTextures(assets[key]);}
+      catch(error){console.warn('Optional alpine detail unavailable:',key,error?.message||error);assets[key]=null;}
+    }));
+    if(compressed){
+      const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(compressed.loader);
       const names=[['hiker','hiker-lod1.glb'],['marshal','race-marshal-lod1.glb']];
       await Promise.all(names.map(async ([key,file])=>{try{const gltf=await loader.loadAsync(url(file));assets[key]={scene:gltf.scene,animations:gltf.animations};}catch(error){console.warn('Optional rigged alpine crew unavailable:',key,error?.message||error);assets[key]=null;}}));
-    }finally{transcoder.dispose();}
-  }
-  return assets;
+    }
+    return assets;
+  } finally { compressed?.release(); }
 }
 
 function oneMesh(root){let result=null;root?.traverse(o=>{if(!result&&o.isMesh)result=o;});return result;}

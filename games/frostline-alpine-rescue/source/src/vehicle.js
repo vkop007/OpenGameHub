@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
+import { acquireFrostlineKTX2 } from './shared-ktx2.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
@@ -25,7 +25,6 @@ const STOCK_RADIUS = 0.355;
 const WHEEL_SCALE = 1.20;
 const WHEEL_RADIUS = STOCK_RADIUS * WHEEL_SCALE * MODEL_SCALE;
 const SOURCE = 'vehicle/rescue-suv.glb';
-const BASIS = 'vehicle/basis/';
 const EPS = 1e-4;
 const damp = THREE.MathUtils.damp;
 const clamp = THREE.MathUtils.clamp;
@@ -360,11 +359,12 @@ function createSnowSpray(root) {
 
 async function loadCoachwork(root, renderer, wheels, brakeLights) {
   if(!renderer)throw new Error('Frostline requires a WebGL renderer for its local compressed vehicle texture.');
-  const transcoder = new KTX2Loader().setTranscoderPath(localAsset(BASIS)).detectSupport(renderer).setWorkerLimit(1);
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(transcoder);
+  const compressed=acquireFrostlineKTX2(renderer);
   let gltf;
-  try { gltf=await loader.loadAsync(localAsset(SOURCE)); }
-  finally { transcoder.dispose(); }
+  try {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).setKTX2Loader(compressed.loader);
+    gltf=await loader.loadAsync(localAsset(SOURCE));
+  } finally { compressed.release(); }
   const model=gltf.scene;
   model.scale.setScalar(MODEL_SCALE);model.position.y=LIFT;root.add(model);
   let paintMesh=null,paintAlready=false;
