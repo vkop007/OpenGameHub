@@ -143,3 +143,41 @@ Real geological slope correction derived offline from credited USGS R16 field: c
 Offline native coarse angular error to true high-resolution DEM derivative p95 15.66°→0.69° full correction after slope clipping, before 8-bit quantization; conservative runtime strength .62 Medium/.90 High. Independent held-out 5,000-point analysis confirms bilinear encoded residual error lower than original: source-scale derivative p95 14.15°→3.34° full,3.33° at85%; no protected sample leak. These are CPU geometry/normal errors, not FPS or visual claim; real WebGL A/B required. `terrain-assets/geology-normal.json` exact SHA/metrics and `source/scripts/build-geology-normal.mjs` reproducible from local public-domain elevation metadata.
 
 Three.js [MeshStandardMaterial](https://threejs.org/docs/pages/MeshStandardMaterial.html), [DataTexture](https://threejs.org/docs/pages/DataTexture.html), [BufferGeometry](https://threejs.org/docs/pages/BufferGeometry.html). Unreal 5.9 [Physically Based Materials](https://dev.epicgames.com/documentation/unreal-engine/physically-based-materials-in-unreal-engine), [Landscape Overview](https://dev.epicgames.com/documentation/unreal-engine/landscape-overview) discusses high-resolution per-pixel terrain normal data independent of coarser geometry. Unity PBR material normal/smoothness practice; catalog material research exact independent r187 measured Snow02 roughness mean near image error MAE .0096/255, p95 0 in controlled lab, not an actual hardware FPS benchmark. Frostline uses its own conditional local material method, not full wet-material simulation or Unreal Landscape renderer.
+
+## V2.6 scene interaction and sound
+
+The two existing rigged hikers and a newly licensed Tevy Race Marshal
+share the existing local Meshopt/KTX2 loading pipeline. Independent
+skeleton clones reuse geometry and textures, and nearby AnimationMixers
+crossfade idle, wave and walk clips. The original mission state remains
+authoritative: shoulder staging begins only when the correct objective is
+approached, and the real stopped-vehicle hold triggers side-door/rear
+handoff targets. Visual actor positions are projected to the rendered
+terrain, not separately simulated collision bodies. The technician's
+medical case follows the real hand bone after animation evaluation.
+A bounded completion handoff window, distance-limited animation, original
+legacy-figure fallback, and gentle chase-look focus avoid another render
+pass or changes to driving/mission rules. The source SUV is not a modeled
+opening-door interior, so transfer is visual approach/handoff rather
+than a full door-opening or boarding animation.
+
+The engine and terrain effects are fully original procedural Web Audio:
+seven persistent sources (a harmonic engine, subharmonic, turbo tone and
+four deterministic filtered noise buffers), smoothed parameter changes,
+a virtual gear/RPM mapping for pitch only, and bounded short mission
+cues. Road, snow, ice slip and Whiteout wind follow actual vehicle
+inputs/route conditions. No additional audio downloads, copyrighted
+recordings, or music. The motion bus fades on pause/title, and mute
+controls the master bus. Art sources and exact credit/license records
+are bundled locally.
+
+References:
+
+- [Three.js game animation and cloned skeletons](https://threejs.org/manual/pages/game.html)
+- [Three.js AnimationAction](https://threejs.org/docs/pages/AnimationAction.html)
+- [Three.js AnimationMixer](https://threejs.org/docs/pages/AnimationMixer.html)
+- [Unity animation blend trees](https://docs.unity3d.com/6000.0/Documentation/Manual/class-BlendTree.html)
+- [Unreal Engine locomotion-based blending](https://dev.epicgames.com/documentation/unreal-engine/locomotion-based-blending-in-unreal-engine)
+- [Web Audio parameter automation](https://developer.mozilla.org/en-US/docs/Web/API/AudioParam/setTargetAtTime)
+- [Web Audio OfflineAudioContext](https://developer.mozilla.org/en-US/docs/Web/API/OfflineAudioContext)
+- [Tevy Race Marshal, CC0](https://tevy.dev/models/race-marshal)

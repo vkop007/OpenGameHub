@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createRescueAudio } from './rescue-audio.js';
 import { createWorld } from './world.js';
 import { createVehicle } from './vehicle.js';
 import { createCinematic } from './cinematic.js';
@@ -38,6 +39,7 @@ const velocity = new THREE.Vector2();
 const desiredEye = new THREE.Vector3();
 const lookAt = new THREE.Vector3();
 const desiredLook = new THREE.Vector3();
+const interactionLook = new THREE.Vector3();
 const previousPosition = new THREE.Vector3();
 const targetDirection = new THREE.Vector3();
 const cameraEuler = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -204,14 +206,14 @@ function recover(automatic = false) {
   offRoad = false;
   const event = mission.recover();
   syncMission();
-  notify((automatic ? 'OFF COURSE · ' : '') + event.message, 3.5);
+  notify((automatic ? 'OFF COURSE · ' : '') + event.message, 3.5);audioCue('recover');
   if (mission.done) finish();
 }
 
 function finish() {
   if (!mission?.done || phase === 'result') return;
   phase = 'result'; $game.dataset.state = phase; needsRender = true;
-  const result = mission.result();
+  const result=mission.result();if(!result.success)audioCue('fail');
   const personal = recordResult(records, result);
   syncMission();
   clearInput(); accumulator = 0;
@@ -259,7 +261,7 @@ function drive(dt) {
   const roadDist = world.roadDistance ? Math.min(roadCache.distance, world.roadDistance(position.x, position.z)) : roadCache.distance;
   offRoad = roadDist > 8.7;
   const snow = THREE.MathUtils.smoothstep(roadDist, 6.6, 14.5);
-  hazardActive = mission.isHazard(roadCache.progress);
+  const previousHazard=hazardActive;hazardActive=mission.isHazard(roadCache.progress);if(hazardActive&&!previousHazard)audioCue('hazard');
   const roadGrip = hazardActive ? profile.iceGrip : profile.grip;
   grip = lerp(roadGrip, Math.min(roadGrip*.72,.60), snow);
   const throttleInput = forward && !reverse && !footbrake ? 1 : 0;
@@ -302,7 +304,7 @@ function drive(dt) {
   position.z += velocity.y * dt;
   position.y = world.heightAt(position.x, position.z);
   if (!Number.isFinite(position.y) || roadDist > 75) { recover(true); return; }
-  const hit = collisionDamage(dt,Math.abs(oldSpeed));
+  const hit=collisionDamage(dt,Math.abs(oldSpeed));if(hit>0)audioCue('impact');
   world.recordTracks?.(position,yaw,Math.max(Math.abs(speed),velocity.length()),sideVelocity,dt);
   roadCache = findNearest(position.x,position.z);
   const groundAhead = world.heightAt(position.x + Math.sin(yaw) * 2.25, position.z + Math.cos(yaw) * 2.25);
@@ -324,6 +326,7 @@ function drive(dt) {
   syncMission();
   if (event.message) notify(event.message,3.6);
   if (event.objectiveCompleted !== undefined) {
+    audioCue(['relay','crew','cargo','relay','relay','deliver'][event.objectiveCompleted]||'relay');
     if (world.setActiveCheckpoint) world.setActiveCheckpoint(checkpoints); else world.setCheckpoint?.(checkpoints);
     reportStatus();
   }
@@ -379,6 +382,10 @@ function updateCamera(dt, menu = false, time = 0) {
   const lookAhead = isHood ? 20 : menu ? 7.2 : 7 + clamp(speed, 0, 29) * .28;
   const aheadHeight = world.heightAt(position.x + f * 9, position.z + g * 9);
   desiredLook.set(position.x + f * lookAhead, lerp(position.y, aheadHeight, .28) + (isHood ? 1.9 : 2.3), position.z + g * lookAhead);
+  // Only while genuinely stationary in a mission transfer, gently frame the
+  // approaching people/cargo. Keep the usual chase eye/vehicle framing and
+  // the player's chosen hood camera; never seize steering or move the rover.
+  if(!menu&&!isHood&&phase==='playing'&&mission?.hold>0){const focus=world.interactionFocus?.();if(focus){interactionLook.set(focus.x,focus.y,focus.z);desiredLook.lerp(interactionLook,focus.weight);}}
   if (snapCamera) { camera.position.copy(desiredEye); lookAt.copy(desiredLook); snapCamera = false; }
   else {
     camera.position.lerp(desiredEye, 1 - Math.exp(-dt * (isHood ? 11 : 5.0)));
@@ -399,6 +406,7 @@ function updateInterface() {
   direction = -wrap(Math.atan2(targetDirection.x, targetDirection.z) - yaw);
   const progress = roadCache?.progress || 0;
   const currentObjective = mission.getObjective({ progress, distance, speed:Math.max(Math.abs(speed),velocity.length()) });
+  if(mission.hold>0&&phase==='playing'){const liveStatus=world.interactionStatus?.();if(liveStatus)currentObjective.status=liveStatus;}
   const currentRecord = records[selectedProfile];
   ui.update({
     speed: Math.round(speed * 3.6), elapsed, remaining: mission.remaining,
@@ -422,6 +430,7 @@ function updateInterface() {
   $game.dataset.integrity = String(Math.round(mission.integrity));
   $game.dataset.crewOnboard = String(mission.crewOnboard);
   $game.dataset.cargoOnboard = String(mission.cargoOnboard);
+  $game.dataset.sound=String(sound);$game.dataset.audioState=audio?.stats().state||'unavailable';
 }
 
 function qualityTimerReset() {
@@ -474,43 +483,16 @@ function toggleSound() {
 }
 
 function initializeSound() {
-  if (!sound) return;
-  try {
-    if (!audio) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const ctx = new AC();
-      const engine = ctx.createOscillator();
-      engine.type = 'sawtooth'; engine.frequency.value = 36;
-      const engineFilter = ctx.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.frequency.value = 140;
-      const engineGain = ctx.createGain(); engineGain.gain.value = 0;
-      engine.connect(engineFilter).connect(engineGain).connect(ctx.destination); engine.start();
-      const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-      const samples = noise.getChannelData(0);
-      let previous = 0;
-      for (let i = 0; i < samples.length; i++) {
-        previous = (previous + (Math.random() * 2 - 1) * .08) / 1.08;
-        samples[i] = previous * 3;
-      }
-      const wind = ctx.createBufferSource(); wind.buffer = noise; wind.loop = true;
-      const windFilter = ctx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 650;
-      const windGain = ctx.createGain(); windGain.gain.value = 0;
-      wind.connect(windFilter).connect(windGain).connect(ctx.destination); wind.start();
-      audio = { ctx, engine, engineFilter, engineGain, wind, windFilter, windGain };
-    }
-    audio.ctx.resume().catch(() => {});
-  } catch { sound = false; }
+  if(!sound)return;
+  try{
+    if(!audio){const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio=createRescueAudio(new AC());}
+    audio.ctx.resume().catch(()=>{});
+  }catch{sound=false;}
 }
-
+function audioCue(kind){if(sound)audio?.cue(kind);}
 function updateSound() {
-  if (!audio) return;
-  const { ctx, engine, engineGain, engineFilter, windGain } = audio;
-  const playing = phase === 'playing' && sound;
-  const rpm = Math.abs(speed) / MAX_SPEED;
-  engine.frequency.setTargetAtTime(35 + rpm * 73 + throttle * 13, ctx.currentTime, .10);
-  engineFilter.frequency.setTargetAtTime(125 + 520 * rpm + 170 * throttle, ctx.currentTime, .14);
-  engineGain.gain.setTargetAtTime(playing ? .014 + throttle * .032 + rpm * .013 : 0, ctx.currentTime, .12);
-  windGain.gain.setTargetAtTime(playing ? .014 + rpm * .026 : 0, ctx.currentTime, .16);
+  if(!audio)return;
+  audio.update({enabled:sound,playing:phase==='playing',speed,throttle,brake,offRoad,snow:offRoad?1:THREE.MathUtils.smoothstep(roadCache?.distance||0,5.5,10.8),slip:Math.abs(sideVelocity),hazard:hazardActive,profile:selectedProfile,hold:mission?.hold||0});
 }
 
 function draw(now) {
@@ -533,7 +515,7 @@ function draw(now) {
   if (phase === 'playing' || menu) {
     updateVehicle(dt, now / 1000);
     updateCamera(dt, menu, now / 1000);
-    world.update(dt, position, camera.position);
+    world.update(dt, position, camera.position, phase==='playing'?{playing:true,stage:checkpoints,yaw,speed:Math.max(Math.abs(speed),velocity.length()),hold:mission?.hold||0,profile:selectedProfile}:null);
   }
   if (phase === 'playing' || menu || needsRender) {
     if (!menu && phase !== 'playing') updateVehicle(0, now / 1000);

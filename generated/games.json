@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T06:01:06.816Z",
+  "generatedAt": "2026-12-26T06:09:06.596Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
@@ -20,8 +20,8 @@
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/frostline-alpine-rescue.jpg",
-      "playUrl": "/_games/frostline-alpine-rescue/2.5.0/index.html",
-      "version": "2.5.0",
+      "playUrl": "/_games/frostline-alpine-rescue/2.6.0/index.html",
+      "version": "2.6.0",
       "status": "published",
       "controls": [
         "WASD / Arrow Keys to Drive",
@@ -33,7 +33,7 @@
         "Touch Driving Controls"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 31162114
+      "bundleSizeBytes": 31865306
     },
     {
       "id": "honeycomb-horror",
