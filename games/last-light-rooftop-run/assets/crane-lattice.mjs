@@ -24,7 +24,9 @@ export function validateCraneSource(gltf){
   const m=mast.material; if(m!==jib.material||!m?.isMeshStandardMaterial||m.name!==KEY||m.side!==2||m.transparent||m.alphaTest!==0||m.metalness!==0||!close(m.roughness,1)||!same(m.color,[1,1,1])||!imageSize(m.map,512,512)||!imageSize(m.roughnessMap,256,256)||m.roughnessMap!==m.metalnessMap||m.map.colorSpace!=='srgb'||m.roughnessMap.colorSpace!=='')return null;
   return {mast,jib,material:m};
 }
-function disposeSource(gltf){const geometries=new Set(),materials=new Set(),textures=new Set();gltf?.scene?.traverse?.(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});for(const x of geometries)x.dispose();for(const x of materials)x.dispose();for(const x of textures){x.dispose();x.image?.close?.();}}
+// On terminal pagehide the dying document owns GPU reclamation; do not dispatch
+// stale native disposal listeners into a restored WebGL context.
+function disposeSource(gltf,abandonGpu=false){const geometries=new Set(),materials=new Set(),textures=new Set();gltf?.scene?.traverse?.(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of Array.isArray(o.material)?o.material:[o.material])if(m){materials.add(m);for(const v of Object.values(m))if(v?.isTexture)textures.add(v);}});if(!abandonGpu){for(const x of geometries)x.dispose();for(const x of materials)x.dispose();}for(const x of textures){if(!abandonGpu)x.dispose();x.image?.close?.();}}
 function stockBox(o,s){const a=o.geometry?.parameters;return o.isMesh===true&&a&&close(a.width,s[0])&&close(a.height,s[1])&&close(a.depth,s[2])&&same(o.scale,[1,1,1]);}
 export function applyCraneLattice({pose,mast,jib,source}){
   if(!source||!exactPose(pose))return false;
@@ -39,7 +41,7 @@ export function applyCraneLattice({pose,mast,jib,source}){
   for(const v of [before.mg,before.jg,before.material])try{v.dispose();}catch{}
   return true;
 }
-export function createCraneController(env=globalThis,{timeoutMs=10000}={}){
+export function createCraneController(env=globalThis,{timeoutMs=10000,isTerminal=()=>false}={}){
   let state='idle',source=null,decoded=null,installed=false,disposed=false,preparation=null,controller=null;const records=new Map();
   const hook=asyncOrPlacement=>asyncOrPlacement?.phase==='prepare'?prepare(asyncOrPlacement.loader):place(asyncOrPlacement);
   function prepare(loader){
@@ -51,13 +53,13 @@ export function createCraneController(env=globalThis,{timeoutMs=10000}={}){
     return preparation;
   }
   function place(args){if(disposed||state!=='ready'||!args||args.phase!=='placement'||!exactPose(args.pose))return false;const applied=applyCraneLattice({...args,source});if(applied)records.set(args.pose.join(','),{pose:[...args.pose],applied,mastTriangles:3256,jibTriangles:3692,sourceShared:args.mast.geometry===source.mast.geometry&&args.jib.geometry===source.jib.geometry&&args.mast.material===source.material&&args.jib.material===source.material});return applied;}
-  function pagehide(e){if(!e.persisted)dispose();}
+  function pagehide(e){if(!e.persisted)dispose(isTerminal());}
   function install(){if(disposed||env[CRANE_HOOK])return false;env[CRANE_HOOK]=hook;installed=true;env.addEventListener?.('pagehide',pagehide);return true;}
-  function dispose(){if(disposed)return;disposed=true;controller?.abort();if(installed&&env[CRANE_HOOK]===hook)delete env[CRANE_HOOK];env.removeEventListener?.('pagehide',pagehide);if(decoded)disposeSource(decoded);decoded=source=null;state='disposed';records.clear();}
+  function dispose(abandonGpu=false){if(disposed)return;disposed=true;controller?.abort();if(installed&&env[CRANE_HOOK]===hook)delete env[CRANE_HOOK];env.removeEventListener?.('pagehide',pagehide);if(decoded)disposeSource(decoded,abandonGpu);decoded=source=null;state='disposed';records.clear();}
   function getState(){return {status:state,appliedCount:records.size,records:[...records.values()].map(r=>({...r,pose:[...r.pose]}))};}
   return {install,dispose,getState};
 }
 let controller;
-export function installCraneLattice(){controller??=createCraneController(globalThis);return controller.install();}
+export function installCraneLattice(isTerminal){controller??=createCraneController(globalThis,{isTerminal});return controller.install();}
 export function disposeCraneLattice(){controller?.dispose();}
 export function getCraneLatticeState(){return controller?.getState()??{status:'idle',appliedCount:0,records:[]};}

@@ -207,6 +207,7 @@ function initializeSession() {
   }
   function frame(now) {
     if (!auto || disposed) return;
+    if (window.__READY !== true) { disableAuto(false, 'Graphics interrupted'); return; }
     if (!syncDisplayCompatibility()) return;
     // The P hotkey changes the real checkbox programmatically. Respect it
     // as explicit manual control even when it doesn't dispatch an event.

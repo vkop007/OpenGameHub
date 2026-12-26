@@ -110,7 +110,9 @@ function surfaceMaterial(source,resources){
 }
 export function decorateNativeSkyline({group,concrete,glass,roofMaterial,metalMaterial,Mesh},images){
  const plan=buildCityPlan(concrete,glass),resources={geometries:[],materials:[],textures:[],meshes:[]};let released=false;
- function dispose(){if(released)return;released=true;for(const mesh of resources.meshes)group.remove(mesh);for(const geo of resources.geometries)geo.dispose();for(const mat of resources.materials)mat.dispose();for(const tex of resources.textures)tex.dispose();}
+ // A terminal pagehide abandons GPU handles with the dying document. A restored
+ // context cannot delete the previous generation's native GPU objects.
+ function dispose(abandonGpu=false){if(released)return;released=true;for(const mesh of resources.meshes)group.remove(mesh);if(abandonGpu)return;for(const geo of resources.geometries)geo.dispose();for(const mat of resources.materials)mat.dispose();for(const tex of resources.textures)tex.dispose();}
  try{
   for(const [key,b] of Object.entries(plan.buckets))if(b.index.length){
    const mats=key==='roof'?surfaceMaterial(roofMaterial,resources):key==='roofMetal'?surfaceMaterial(metalMaterial,resources):facadeMaterial(key==='masonry'?concrete.material:glass.material,images[key],CITY_STYLES[key],resources);
@@ -124,11 +126,11 @@ export function decorateNativeSkyline({group,concrete,glass,roofMaterial,metalMa
 
 // Only fixed local assets; validated before native engine import. No fetch
 // interception, no alternative external URLs, original fallback on any miss.
-export function createCityArtController(env,{timeoutMs=12000}={}){
+export function createCityArtController(env,{timeoutMs=12000,isTerminal=()=>false}={}){
  let state=Object.freeze({status:'pending',reason:null}),promise=null,previous=null,hook=null,abort=null,closed=false;
- const onPageHide=event=>{if(!event.persisted)dispose()};
+ const onPageHide=event=>{if(!event.persisted)dispose(isTerminal())};
  const set=o=>state=Object.freeze({...state,...o});const getState=()=>state;
- function dispose(){closed=true;try{abort?.abort()}catch{}if(hook&&env[CITY_HOOK]===hook)delete env[CITY_HOOK];env.removeEventListener?.('pagehide',onPageHide);previous?.dispose();previous=null;hook=null;}
+ function dispose(abandonGpu=false){closed=true;try{abort?.abort()}catch{}if(hook&&env[CITY_HOOK]===hook)delete env[CITY_HOOK];env.removeEventListener?.('pagehide',onPageHide);previous?.dispose(abandonGpu);previous=null;hook=null;}
  async function decode(buffer,signal){
   const url=env.URL.createObjectURL(new env.Blob([buffer],{type:'image/png'})),image=new env.Image();let cancel;
   try{await new Promise((resolve,reject)=>{cancel=()=>{image.onload=null;image.onerror=null;image.src='';reject(Error('city art cancelled'))};if(signal.aborted){cancel();return;}signal.addEventListener('abort',cancel,{once:true});image.onload=resolve;image.onerror=()=>reject(Error('facade image decode failed'));image.src=url});if(image.naturalWidth!==512||image.naturalHeight!==512)throw Error('facade image dimensions');return image;}
@@ -156,7 +158,8 @@ export function createCityArtController(env,{timeoutMs=12000}={}){
  function prepare(){if(!promise)promise=prepareImpl();return promise;}
  return {prepare,getState,dispose};
 }
-const controller=typeof window==='undefined'?null:createCityArtController(window);
-export function prepareCityArt(){return controller?.prepare()??Promise.resolve({status:'fallback'});}
+let terminalCheck=()=>false;
+const controller=typeof window==='undefined'?null:createCityArtController(window,{isTerminal:()=>terminalCheck()});
+export function prepareCityArt(isTerminal){if(typeof isTerminal==='function')terminalCheck=isTerminal;return controller?.prepare()??Promise.resolve({status:'fallback'});}
 export function getCityArtState(){return controller?.getState()??{status:'fallback',reason:'no browser'};}
 export function disposeCityArt(){controller?.dispose();}
