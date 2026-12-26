@@ -5,7 +5,7 @@
  * intake leak and faint non-emissive ripples, no extra music/audio track.
  */
 import * as THREE from 'three';
-import {ENTRANCE_KEY} from './maze.js?v=28';
+import {ENTRANCE_KEY} from './maze.js?v=29';
 
 export function drainagePlan(plan,room){
   if(!room||!plan||![ENTRANCE_KEY,'6,2'].includes(plan.roomKey))return null;

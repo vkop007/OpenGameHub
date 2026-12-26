@@ -5,8 +5,8 @@
  * dungeon aesthetic without obstructing one of the four functional doors.
  */
 import * as THREE from 'three';
-import {getDoorWorldFrame,ENTRANCE_KEY,EXIT_KEY,WALL_THICKNESS} from './maze.js?v=28';
-import {createFacilityDrain} from './facility-drain.js?v=1';
+import {getDoorWorldFrame,ENTRANCE_KEY,EXIT_KEY,WALL_THICKNESS} from './maze.js?v=29';
+import {createFacilityDrain} from './facility-drain.js?v=2';
 
 const STATIONS=Object.freeze([
   {roomKey:ENTRANCE_KEY, face:3, signT:1.45, utilityT:.66, lampT:2.14, title:'INTAKE', code:'P-11  /  ACCESS CONTROL', sub:'OBSERVE WATER WARNING', tint:0xa4c6b1},
