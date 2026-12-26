@@ -4,6 +4,7 @@
 import {CITY_STYLES} from './city-art-assets.mjs';
 import {verifySkylineBytes} from './scene-profile.mjs';
 import {decorateRouteWalls} from './route-walls.mjs';
+import {FAR_DISTRICT} from './far-district-plan.mjs';
 export const CITY_HOOK='__OGH_CITY_ART_1_9';
 export const FLOOR_METRES=3.2;
 const bucket=()=>({position:[],normal:[],uv:[],color:[],index:[]});
@@ -89,6 +90,41 @@ export function buildCityPlan(concrete,glass){
  if(s.baseTowers!==concrete.count+glass.count||s.totalTriangles!==s.baseTriangles+12*(s.decorativeSetbacks+s.mechanicalPenthouses+s.rooftopUnits))throw Error('original skyline base count mismatch');
  return plan;
 }
+// Far-only architecture uses the exact original city cube and existing five
+// material buckets. Build into detached arrays, then commit only on full validation.
+// Preserve original base records, decoration arrays and their published summary.
+function cityFingerprint(records){
+ let hash=0x811c9dc5;const s=JSON.stringify(records.map(r=>[r.kind,r.index,r.matrix,r.color]));
+ for(let i=0;i<s.length;i++)hash=Math.imul(hash^s.charCodeAt(i),0x01000193);return hash>>>0;
+}
+function addFarDistrict(plan,concrete){
+ const fallback={status:'fallback',buildings:0,addedTriangles:0,addedGeometryBytes:0};
+ try{
+  if(plan.summary.baseTowers!==159||plan.summary.totalTriangles!==3264||plan.summary.drawBatches!==5||cityFingerprint(plan.baseRecords)!==0x16499c20)throw Error('unrecognized original city layout');
+  const geo=geometryInfo(concrete.geometry),extra={buckets:Object.fromEntries(Object.keys(plan.buckets).map(k=>[k,bucket()]))};
+  const rects=plan.baseRecords.map(r=>[r.bounds.min[0],r.bounds.min[2],r.bounds.max[0],r.bounds.max[2]]),placed=[],ids=new Set();let setbacks=0;
+  const gap=(a,b)=>Math.hypot(Math.max(a[0]-b[2],b[0]-a[2],0),Math.max(a[1]-b[3],b[1]-a[3],0));
+  for(const [id,x,z,w,h,d,style,r,g,b,cap] of FAR_DISTRICT){
+   const rect=[x-w/2,z-d/2,x+w/2,z+d/2],color=[r,g,b];
+   if(ids.has(id)||![x,z,w,h,d,...color].every(Number.isFinite)||w<=0||h<=0||d<=0||color.some(v=>v<0||v>1)||!CITY_STYLES[style]||typeof cap!=='boolean')throw Error('invalid far district record');
+   if(rect[0]<-700||rect[2]>700||rect[1]<-820||rect[3]>580||!(rect[2]<=-215||rect[3]<=-470)||rects.some(v=>gap(rect,v)<8)||placed.some(v=>gap(rect,v)<12))throw Error('far district footprint unsafe');
+   const m=[w,0,0,0,0,h,0,0,0,0,d,0,x,h/2,z,1],seed=hash(x,z,h);
+   appendBox(extra,geo,m,color,style,seed);if(cap){appendBox(extra,geo,inset(m,w*.67,FLOOR_METRES,d*.72),color,style,hash(seed,7));setbacks++;}
+   placed.push(rect);ids.add(id);
+  }
+  const totals={triangles:0,bytes:0,vertices:0};
+  const combined={};
+  for(const [key,old] of Object.entries(plan.buckets)){
+   const b=extra.buckets[key],offset=old.position.length/3,vertices=b.position.length/3;
+   if(!old.index.length||offset+vertices>65535||b.index.some(i=>!Number.isInteger(i)||i<0||i>=vertices))throw Error('unexpected far geometry budget');
+   totals.triangles+=b.index.length/3;totals.vertices+=vertices;totals.bytes+=4*(b.position.length+b.normal.length+b.uv.length+b.color.length)+2*b.index.length;
+   combined[key]={position:old.position.concat(b.position),normal:old.normal.concat(b.normal),uv:old.uv.concat(b.uv),color:old.color.concat(b.color),index:old.index.concat(b.index.map(i=>i+offset))};
+  }
+  if(placed.length!==24||setbacks!==9||totals.triangles!==396||totals.vertices!==792||totals.bytes!==37224)throw Error('unexpected far district budget');
+  plan.buckets=combined;
+  return {status:'applied',buildings:placed.length,setbacks,addedTriangles:totals.triangles,addedVertices:totals.vertices,addedGeometryBytes:totals.bytes,combinedTriangles:plan.summary.totalTriangles+totals.triangles,combinedGeometryBytes:plan.summary.geometryBytes+totals.bytes,addedMeshBuckets:0,addedMaterials:0,addedTextures:0};
+ }catch(error){return {...fallback,reason:String(error?.message||'far district unavailable')};}
+}
 function nativeGeometry(source,b){
  const g=source.clone(),attr=source.getAttribute('position').constructor,idx=source.getIndex().constructor;
  g.setAttribute('position',new attr(new Float32Array(b.position),3));g.setAttribute('normal',new attr(new Float32Array(b.normal),3));g.setAttribute('uv',new attr(new Float32Array(b.uv),2));g.setAttribute('color',new attr(new Float32Array(b.color),3));
@@ -110,7 +146,7 @@ function surfaceMaterial(source,resources){
  m.needsUpdate=true;return m;
 }
 export function decorateNativeSkyline({group,concrete,glass,roofMaterial,metalMaterial,Mesh},images){
- const plan=buildCityPlan(concrete,glass),resources={geometries:[],materials:[],textures:[],meshes:[]};let released=false;
+ const plan=buildCityPlan(concrete,glass),farDistrict=addFarDistrict(plan,concrete),resources={geometries:[],materials:[],textures:[],meshes:[]};let released=false;
  // A terminal pagehide abandons GPU handles with the dying document. A restored
  // context cannot delete the previous generation's native GPU objects.
  function dispose(abandonGpu=false){if(released)return;released=true;for(const mesh of resources.meshes)group.remove(mesh);if(abandonGpu)return;for(const geo of resources.geometries)geo.dispose();for(const mat of resources.materials)mat.dispose();for(const tex of resources.textures)tex.dispose();}
@@ -127,7 +163,7 @@ export function decorateNativeSkyline({group,concrete,glass,roofMaterial,metalMa
   try{const liveFacades=new Map(resources.meshes.map(mesh=>[mesh.name.split(' / ')[1],mesh.material]));
    routeWalls=decorateRouteWalls({group,concrete,glass},liveFacades);
   }catch(error){routeWalls={status:'fallback',reason:String(error?.message||'native route facade unavailable'),bodies:0};}
-  return {summary:plan.summary,dispose,baseRecords:plan.baseRecords,routeWalls};
+  return {summary:plan.summary,dispose,baseRecords:plan.baseRecords,routeWalls,farDistrict};
  }catch(error){dispose();if(!group.children.includes(concrete))group.add(concrete);if(!group.children.includes(glass))group.add(glass);throw error;}
 }
 
@@ -153,7 +189,7 @@ export function createCityArtController(env,{timeoutMs=12000,isTerminal=()=>fals
    const images=await Promise.race([preload(),deadline]);if(closed)return set({status:'fallback',reason:'city art closed'});
    hook=args=>{
     if(closed)return;previous?.dispose();previous=null;
-    try{const result=decorateNativeSkyline(args,images);previous={dispose:result.dispose};set({status:'applied',reason:null,summary:result.summary,routeWalls:result.routeWalls});}
+    try{const result=decorateNativeSkyline(args,images);previous={dispose:result.dispose};set({status:'applied',reason:null,summary:result.summary,routeWalls:result.routeWalls,farDistrict:result.farDistrict});}
     catch{set({status:'fallback',reason:'native city art unavailable'});}
    };
    if(env[CITY_HOOK]){hook=null;return set({status:'fallback',reason:'city art hook already occupied'});}
