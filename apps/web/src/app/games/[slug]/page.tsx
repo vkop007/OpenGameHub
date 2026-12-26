@@ -79,7 +79,7 @@ export default async function GameDetailsPage({
     { label: "Engine", value: engineDisplay },
     { label: "Framework", value: frameworkDisplay },
     { label: "Build", value: <span className="capitalize">{game.buildAdapter}</span> },
-    { label: "Download size", value: formatBundleSize(game.bundleSizeBytes) },
+    { label: "Published bundle", value: <span title="Total published game files, including optional assets. Initial download may be smaller.">{formatBundleSize(game.bundleSizeBytes)}</span> },
     { label: "Aspect ratio", value: game.aspectRatio },
     { label: "Version", value: `v${game.version}` }
   ];
@@ -210,6 +210,7 @@ export default async function GameDetailsPage({
                 </div>
               ))}
             </dl>
+            <p className="mt-3 text-xs leading-relaxed text-subtle">Bundle size includes optional game assets. Actual initial transfer depends on compression, caching and selected modes.</p>
           </section>
 
           <div className="flex items-start gap-3 px-1 py-2 text-sm leading-relaxed text-subtle">
