@@ -9,6 +9,8 @@
 import * as THREE from 'three';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeKnownRigidDoor } from './rigid-door.js?v=1';
 import { GroundedSkybox } from 'three/addons/objects/GroundedSkybox.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -55,6 +57,7 @@ const facilityDetailEnabled=params.get('facilityDetail')!=='0';
 const firstAidEnabled=params.get('firstAid')!=='0';
 const placardsEnabled=params.get('placards')!=='0';
 const pbrPackEnabled=params.get('pbrPack')!=='0';
+const rigidDoorEnabled=params.get('doorMerge')!=='0';
 const wetSurfacesEnabled = params.get('wet') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
@@ -434,6 +437,11 @@ async function init() {
   scene.add(hemiLight);
 
   // Build 41-room honeycomb maze (4 functional wooden horror doors per room preserved)
+  // Merge only the known rigid leaves once, before each real portal clones
+  // its exact unchanged animation hierarchy. Unsupported assets use the
+  // original loaded model (never an optimization-driven proxy downgrade).
+  const rigidDoor=rigidDoorEnabled&&woodenDoorGltf?mergeKnownRigidDoor(woodenDoorGltf,THREE,mergeGeometries):{gltf:woodenDoorGltf,merged:false,reason:rigidDoorEnabled?'Original model unavailable':'Diagnostic opt-out'};
+  if(benchmarkMode)window.__BENCH_RIGID_DOORS=()=>({merged:rigidDoor.merged,reason:rigidDoor.reason||null,sourceMeshes:rigidDoor.report?.sourceMeshes??null,mergedMeshes:rigidDoor.report?.mergedMeshes??null,sourceTriangles:rigidDoor.report?.sourceTriangles??null,mergedTriangles:rigidDoor.report?.mergedTriangles??null});
   const mazeGraph = buildMazeGraph();
   const { group: mazeGroup, doors, colliders } = buildMaze3D(mazeGraph, {
     wall: wallMat,
@@ -441,7 +449,7 @@ async function init() {
     ceiling: ceilingMat,
     doorLeaf: doorLeafMat,
     doorFrame: doorFrameMat
-  }, woodenDoorGltf,{facilityMarkers:roomDressingEnabled});
+  }, rigidDoor.gltf,{facilityMarkers:roomDressingEnabled});
   scene.add(mazeGroup);
   const queryDoorVisibility = createDoorVisibility(mazeGraph, doors, (x,z)=>findRoomAt(x,z,mazeGraph), HEX_RADIUS);
 
