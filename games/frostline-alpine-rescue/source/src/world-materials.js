@@ -207,6 +207,7 @@ export function terrainMaterial(maps, contactField=null, geology=null) {
 }
 
 export function roadMaterial(maps,weather=null) {
+  const shoulderStrength={value:1};
   const asphalt=maps.asphalt_snow, churn=maps.snow_05;
   const mat=new THREE.MeshStandardMaterial({
     ...asphalt,color:'#c4c6c4',roughness:1,metalness:.025,
@@ -215,6 +216,7 @@ export function roadMaterial(maps,weather=null) {
   mat.onBeforeCompile=(sh)=>{
     Object.assign(sh.uniforms,{
       frostSnowRoad:{value:churn.map},
+      frostShoulderStrength:shoulderStrength,
       frostCleanShoulder:{value:maps.snow_02.map},
       frostSnowRoadNormal:{value:churn.normalMap},
       frostSnowRoadRough:{value:churn.roughnessMap},
@@ -223,6 +225,7 @@ export function roadMaterial(maps,weather=null) {
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`
       #include <common>
       uniform sampler2D frostSnowRoad;
+      uniform float frostShoulderStrength;
       uniform sampler2D frostCleanShoulder;
       uniform sampler2D frostSnowRoadNormal;
       uniform sampler2D frostSnowRoadRough;
@@ -257,7 +260,15 @@ export function roadMaterial(maps,weather=null) {
       vec3 asphaltD=texture2D(map,asphaltUV).rgb;
       asphaltD*=.78*mix(1.,.62,tracks*.70);
       vec3 packedD=texture2D(frostSnowRoad,packedUV).rgb;
-      packedD=mix(packedD,texture2D(frostCleanShoulder,packedUV).rgb,smoothstep(.72,.98,edge));
+      // The adjacent berm is authored from 7.2 to 11.5m and v=distance/10,
+      // with a 1x2 repeat. Extrapolate that exact material phase into the
+      // existing snow shoulder; use the same existing clean-snow lookup.
+      float frostOffset=roadUV.x*14.6-7.3;
+      float frostBankU=(frostOffset+mix(11.5,-7.2,step(.5,roadUV.x)))/4.3;
+      vec2 frostBankUV=vec2(frostBankU,roadUV.y*2.6);
+      float frostEdgeJoin=smoothstep(6.35,7.2,abs(frostOffset))*frostShoulderStrength;
+      vec3 frostCleanD=texture2D(frostCleanShoulder,mix(packedUV,frostBankUV,frostShoulderStrength)).rgb;
+      packedD=mix(packedD,frostCleanD,smoothstep(.72,.98,edge));
       vec3 roadD=mix(asphaltD,packedD,snowMask);
       // Darker, cooler water/ice film only where the road is actually wet.
       roadD*=mix(vec3(1.),vec3(.62,.66,.71),roadWet);
@@ -265,21 +276,30 @@ export function roadMaterial(maps,weather=null) {
       float stripe=(1.-smoothstep(.006,.012,abs(roadUV.x-.5)))*
         (1.-smoothstep(.33,.39,fract(roadUV.y)))*smoothstep(.19,.40,roadFine);
       roadD=mix(roadD,vec3(.51,.39,.13),stripe*.72);
-      diffuseColor.rgb*=roadD;
+      // Road base tint and compact/wet response are retained in the travelled
+      // lanes. White undriven snow at the physical join matches the actual bank.
+      diffuseColor.rgb=mix(diffuseColor.rgb*roadD,frostCleanD,frostEdgeJoin);
     `).replace('#include <roughnessmap_fragment>',`
       float roughnessFactor=mix(texture2D(roughnessMap,asphaltUV).g,
         texture2D(frostSnowRoadRough,packedUV).g,snowMask);
       roughnessFactor=clamp(roughnessFactor-tracks*.13,.36,.94);
       roughnessFactor=mix(roughnessFactor,max(.14,roughnessFactor*.34),roadWet);
+      // Verified low-variance Snow02 mean from the already bundled map.
+      // No added roughness lookup or texture binding.
+      roughnessFactor=mix(roughnessFactor,.80236,frostEdgeJoin);
+    `).replace('#include <metalnessmap_fragment>',`
+      #include <metalnessmap_fragment>
+      metalnessFactor=mix(metalnessFactor,0.,frostEdgeJoin);
     `).replace('#include <normal_fragment_maps>',`
       vec3 asphaltN=texture2D(normalMap,asphaltUV).xyz*2.-1.;
       vec3 packedN=texture2D(frostSnowRoadNormal,packedUV).xyz*2.-1.;
       vec3 roadN=normalize(mix(asphaltN,packedN,snowMask));
-      roadN.xy*=normalScale*(1.-roadWet*.48);
+      roadN.xy*=mix(normalScale*(1.-roadWet*.48),vec2(.48),frostEdgeJoin);
       normal=normalize(tbn*roadN);
     `);
   };
-  mat.customProgramCacheKey=()=>'frostline-road-v2-3'+(weather?'-weather-film-v1':'');
+  mat.userData.shoulderStrength=shoulderStrength;
+  mat.customProgramCacheKey=()=>'frostline-road-v2-4-shoulder'+(weather?'-weather-film-v1':'');
   return mat;
 }
 
