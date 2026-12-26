@@ -173,6 +173,8 @@ export interface Checkpoint {
   z: number;
   yaw: number;
   label: string;
+  /** Optional authored support elevation at the unchanged respawn X/Z. Gate y remains independent. */
+  respawnGroundY?: number;
 }
 
 export interface Section {
@@ -786,8 +788,10 @@ export function buildCourse(level: LevelDef): Course {
   }
 
   const addCheckpoint = (x: number, y: number, zCanon: number, label: string, flagX: number) => {
-    checkpoints.push({ index: 0, x, y, z: Z(zCanon), yaw: Math.PI, label });
+    const cp:Checkpoint={ index: 0, x, y, z: Z(zCanon), yaw: Math.PI, label };
+    checkpoints.push(cp);
     addFlag(flagX, Z(zCanon), y, checkpoints.length % 2 ? PALETTE.yellow : PALETTE.turquoise);
+    return cp;
   };
 
   const paddedMat = (color: number) => toyMat(color, { rough: 0.62, clearcoat: 0.12, bump: "quilt", bumpScale: 1.1, sheen: 0.7 });
@@ -1618,7 +1622,7 @@ export function buildCourse(level: LevelDef): Course {
       };
       // uphill entry ramp, then the big descent
       buildSlope(0.5, 0, -7.5, 4, 11, true);
-      addSurf({ id: "snow-up", kind: "ramp", x: 0, z: Z(-3.5), w: 11, d: 8, y: 4, y0: 0, y1: 4, z0: Z(0.5), z1: Z(-7.5), active: true, tag: "snow-up" });
+      const snowUp=addSurf({ id: "snow-up", kind: "ramp", x: 0, z: Z(-3.5), w: 11, d: 8, y: 4, y0: 0, y1: 4, z0: Z(0.5), z1: Z(-7.5), active: true, tag: "snow-up" });
       addSurf(makePlatform({ x: 0, z: -10, w: 11, d: 5, top: 4, color: SNOW_TOP, side: SNOW_SIDE, stilts: true, chevrons: false, tag: "snow-top" }));
       buildSlope(-12.5, 4, -42.5, 0, 11, true);
       addSurf({ id: "snow-down", kind: "ramp", x: 0, z: Z(-27.5), w: 11, d: 30, y: 4, y0: 4, y1: 0, z0: Z(-12.5), z1: Z(-42.5), active: true, tag: "snow-down" });
@@ -1644,7 +1648,12 @@ export function buildCourse(level: LevelDef): Course {
         group.add(b);
       }
       addSurf(makePlatform({ x: 0, z: -45, w: 13, d: 5, top: 0, color: SNOW_TOP, side: SNOW_SIDE, stilts: true, chevrons: true, tag: "snow-out" }));
-      addCheckpoint(0, 0, -0.5, "Avalanche", 7);
+      const snowEntry=addCheckpoint(0, 0, -0.5, "Avalanche", 7);
+      // This gate overlaps the ascending ramp. The unchanged post-gate
+      // spawn Z sits on its upper physical surface (0.8m), not the buried
+      // flat entry deck. Keep the gate Y/flag and X/Z/yaw unchanged.
+      if(surfaceContains(snowUp,snowEntry.x,snowEntry.z-.6))
+        snowEntry.respawnGroundY=surfaceTop(snowUp,snowEntry.z-.6);
       addCheckpoint(0, 0, -46, "Avalanche", -7);
       snow = { oz, zTop: Z(-12.5), zBottom: Z(-42.5), yTop: 4, yBottom: 0, w: 11, killZ: Z(-50.5) };
     },
