@@ -1,0 +1,195 @@
+import * as THREE from 'three';
+
+const DIRECTORY = './world-assets/';
+const MAP_NAMES = ['snow_02','snow_05','asphalt_snow','rock_face_04','pine_bark','wood_planks','corrugated_metal','facade_concrete'];
+export async function loadWorldAssets() {
+  const loader = new THREE.TextureLoader();
+  // Desktop keeps authored 2K material detail. Small/coarse-pointer devices
+  // resize the decoded texture before upload, reducing GPU mip residency.
+  const mobile=matchMedia('(pointer: coarse)').matches || Math.min(screen.width,screen.height)<460;
+  async function load(name, color = false, repeat = true) {
+    const map = await loader.loadAsync(DIRECTORY + name + '.webp');
+    if(mobile && map.image?.width>1024){
+      const resized=document.createElement('canvas');
+      const ratio=Math.min(1,1024/Math.max(map.image.width,map.image.height));
+      resized.width=Math.round(map.image.width*ratio);resized.height=Math.round(map.image.height*ratio);
+      const context=resized.getContext('2d',{alpha:!repeat});
+      context.imageSmoothingQuality='high';
+      context.drawImage(map.image,0,0,resized.width,resized.height);
+      map.image=resized;map.needsUpdate=true;
+    }
+    map.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+    map.wrapS = map.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+    map.anisotropy = 8;
+    map.minFilter = THREE.LinearMipmapLinearFilter;
+    map.magFilter = THREE.LinearFilter;
+    return map;
+  }
+  const maps = {};
+  await Promise.all(MAP_NAMES.map(async (name) => {
+    const [map, normalMap, roughnessMap] = await Promise.all([
+      load(name+'-diff',true),load(name+'-normal'),load(name+'-rough')
+    ]);
+    maps[name] = {map,normalMap,roughnessMap};
+  }));
+  maps.fir = await load('fir-branch-atlas', true, false);
+  return maps;
+}
+
+const noiseGLSL = `
+float frostHash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7))) * 43758.5453123); }
+float frostNoise(vec2 p){
+ vec2 i=floor(p), f=fract(p), a=f*f*(3.-2.*f);
+ return mix(mix(frostHash(i),frostHash(i+vec2(1.,0.)),a.x),mix(frostHash(i+vec2(0.,1.)),frostHash(i+vec2(1.)),a.x),a.y);
+}
+`;
+
+export function terrainMaterial(maps) {
+  const snow=maps.snow_02, rock=maps.rock_face_04;
+  const mat = new THREE.MeshStandardMaterial({
+    ...snow, color:'#f3f4f0', roughness:1, metalness:0,
+    normalScale:new THREE.Vector2(.82,.82)
+  });
+  mat.onBeforeCompile=(sh)=>{
+    Object.assign(sh.uniforms,{
+      frostRockColor:{value:rock.map}, frostRockNormal:{value:rock.normalMap},
+      frostRockRough:{value:rock.roughnessMap},
+    });
+    sh.vertexShader=sh.vertexShader.replace('#include <common>',`
+      #include <common>
+      varying vec3 frostPos;
+      varying vec3 frostNormal;
+    `).replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      frostPos=transformed;
+      frostNormal=normal;
+    `);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`
+      #include <common>
+      uniform sampler2D frostRockColor;
+      uniform sampler2D frostRockNormal;
+      uniform sampler2D frostRockRough;
+      varying vec3 frostPos;
+      varying vec3 frostNormal;
+      ${noiseGLSL}
+      vec3 frostWeights(vec3 N) {
+        vec3 w=pow(abs(normalize(N)),vec3(4.0));
+        return w/(w.x+w.y+w.z+.0001);
+      }
+      vec4 frostTriplanar(sampler2D sampleMap, vec3 pos, vec3 w, float scale) {
+        return texture2D(sampleMap,pos.zy*scale)*w.x
+          + texture2D(sampleMap,pos.xz*scale)*w.y
+          + texture2D(sampleMap,pos.xy*scale)*w.z;
+      }
+    `).replace('#include <map_fragment>',`
+      vec3 frostN=normalize(frostNormal);
+      vec3 frostW=frostWeights(frostN);
+      float frostSlope=1.-abs(frostN.y);
+      float frostMacro=frostNoise(frostPos.xz*.031 + frostPos.y*.017);
+      float frostDetail=frostNoise(frostPos.xz*.103 + frostPos.y*.038);
+      float frostCliff=smoothstep(.25,.60,frostSlope+(frostMacro-.49)*.38+(frostDetail-.49)*.10);
+      frostCliff*=1.-smoothstep(.60,.82,frostMacro)*.45;
+      float frostLow=smoothstep(80.,260.,frostPos.y)*smoothstep(.63,.88,frostMacro)*.22;
+      float frostMix=clamp(max(frostCliff,frostLow),0.,.96);
+      vec2 frostSnowUV=frostPos.xz*.17;
+      vec3 snowD=texture2D(map,frostSnowUV).rgb;
+      vec3 rockD=frostTriplanar(frostRockColor,frostPos,frostW,.115).rgb;
+      // Broad albedo variation breaks the repeating physical-scale texture.
+      snowD*=.87+.13*frostNoise(frostPos.xz*.009);
+      rockD=mix(rockD,vec3(dot(rockD,vec3(.2126,.7152,.0722))),.67);
+      rockD*=vec3(.73,.79,.85)*(.77+.28*frostMacro);
+      diffuseColor.rgb*=mix(snowD,rockD,frostMix);
+    `).replace('#include <roughnessmap_fragment>',`
+      float roughnessFactor=roughness*mix(
+        texture2D(roughnessMap,frostSnowUV).g,
+        frostTriplanar(frostRockRough,frostPos,frostW,.115).g,
+        frostMix
+      );
+      roughnessFactor=clamp(roughnessFactor,.62,1.);
+    `).replace('#include <normal_fragment_maps>',`
+      vec3 frostSnowN=texture2D(normalMap,frostSnowUV).xyz*2.-1.;
+      frostSnowN.xy*=normalScale*.86;
+      vec3 frostSnowView=normalize(tbn*frostSnowN);
+      // Project rock detail onto the dominant face rather than stretching it
+      // up a height-field's vertical walls. Triplanar albedo blends seams.
+      vec2 frostRockUV=abs(frostN.x)>abs(frostN.z)
+        ? frostPos.zy*.115 : frostPos.xy*.115;
+      if(abs(frostN.y)>max(abs(frostN.x),abs(frostN.z))) frostRockUV=frostPos.xz*.115;
+      vec3 frostRockN=texture2D(frostRockNormal,frostRockUV).xyz*2.-1.;
+      frostRockN.xy*=.82;
+      mat3 frostRockTBN=getTangentFrame(-vViewPosition,normal,frostRockUV);
+      vec3 frostRockView=normalize(frostRockTBN*frostRockN);
+      normal=normalize(mix(frostSnowView,frostRockView,frostMix*.76));
+    `);
+  };
+  mat.customProgramCacheKey = ()=>'frostline-terrain-v2-3';
+  return mat;
+}
+
+export function roadMaterial(maps) {
+  const asphalt=maps.asphalt_snow, churn=maps.snow_05;
+  const mat=new THREE.MeshStandardMaterial({
+    ...asphalt,color:'#c4c6c4',roughness:1,metalness:.025,
+    normalScale:new THREE.Vector2(.73,.73),side:THREE.DoubleSide
+  });
+  mat.onBeforeCompile=(sh)=>{
+    Object.assign(sh.uniforms,{
+      frostSnowRoad:{value:churn.map},
+      frostCleanShoulder:{value:maps.snow_02.map},
+      frostSnowRoadNormal:{value:churn.normalMap},
+      frostSnowRoadRough:{value:churn.roughnessMap},
+    });
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`
+      #include <common>
+      uniform sampler2D frostSnowRoad;
+      uniform sampler2D frostCleanShoulder;
+      uniform sampler2D frostSnowRoadNormal;
+      uniform sampler2D frostSnowRoadRough;
+      ${noiseGLSL}
+    `).replace('#include <map_fragment>',`
+      vec2 roadUV=vMapUv;
+      vec2 asphaltUV=roadUV*vec2(3.6,3.1);
+      vec2 packedUV=roadUV*vec2(2.2,2.65);
+      float edge=abs(roadUV.x*2.-1.);
+      float roadNoise=frostNoise(roadUV*vec2(18.,2.0));
+      float roadFine=frostNoise(roadUV*vec2(122.,18.));
+      float tracks=max(max(exp(-pow(abs(roadUV.x-.20)/.050,2.)),exp(-pow(abs(roadUV.x-.37)/.050,2.))),
+        max(exp(-pow(abs(roadUV.x-.63)/.050,2.)),exp(-pow(abs(roadUV.x-.80)/.050,2.))));
+      float snowMask=clamp(max(smoothstep(.68,.99,edge+(roadNoise-.5)*.20),
+        .13+roadNoise*.21-tracks*.31+roadFine*.10),.0,.96);
+      vec3 asphaltD=texture2D(map,asphaltUV).rgb;
+      asphaltD*=.78*mix(1.,.62,tracks*.70);
+      vec3 packedD=texture2D(frostSnowRoad,packedUV).rgb;
+      packedD=mix(packedD,texture2D(frostCleanShoulder,packedUV).rgb,smoothstep(.72,.98,edge));
+      vec3 roadD=mix(asphaltD,packedD,snowMask);
+      // Worn centre dashes are part of the road surface, not floating decal.
+      float stripe=(1.-smoothstep(.006,.012,abs(roadUV.x-.5)))*
+        (1.-smoothstep(.33,.39,fract(roadUV.y)))*smoothstep(.19,.40,roadFine);
+      roadD=mix(roadD,vec3(.51,.39,.13),stripe*.72);
+      diffuseColor.rgb*=roadD;
+    `).replace('#include <roughnessmap_fragment>',`
+      float roughnessFactor=mix(texture2D(roughnessMap,asphaltUV).g,
+        texture2D(frostSnowRoadRough,packedUV).g,snowMask);
+      roughnessFactor=clamp(roughnessFactor-tracks*.13,.36,.94);
+    `).replace('#include <normal_fragment_maps>',`
+      vec3 asphaltN=texture2D(normalMap,asphaltUV).xyz*2.-1.;
+      vec3 packedN=texture2D(frostSnowRoadNormal,packedUV).xyz*2.-1.;
+      vec3 roadN=normalize(mix(asphaltN,packedN,snowMask));
+      roadN.xy*=normalScale;
+      normal=normalize(tbn*roadN);
+    `);
+  };
+  mat.customProgramCacheKey=()=>'frostline-road-v2-3';
+  return mat;
+}
+
+export function pbr(maps, asset, color='#ffffff', repeatX=1,repeatY=1,options={}) {
+  const src=maps[asset];
+  const textures={};
+  for(const k of ['map','normalMap','roughnessMap']){
+    const t=src[k].clone();t.repeat.set(repeatX,repeatY);t.needsUpdate=true;textures[k]=t;
+  }
+  return new THREE.MeshStandardMaterial({
+    ...textures,color,roughness:1,normalScale:new THREE.Vector2(.72,.72),...options
+  });
+}

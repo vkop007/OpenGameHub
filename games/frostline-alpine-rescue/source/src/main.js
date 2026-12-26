@@ -4,13 +4,11 @@ import { createVehicle } from './vehicle.js';
 import { createCinematic } from './cinematic.js';
 import './base.css';
 import { createUI } from './ui.js';
+import { RescueMission, PROFILES, getProfile, blankRecords, recordResult, DRIVE_RADIUS } from './mission.js';
 
-const LIMIT = 210;
 const STEP = 1 / 60;
 const START_PROGRESS = 18; // Park completely on the plowed road, not its leading edge.
 const MAX_SPEED = 29;
-const RECOVERY_COST = 7;
-const CHECKPOINT_RADIUS = 14;
 const NS = 'opengamehub:bridge:v1';
 const $game = document.querySelector('#game');
 const canvas = document.querySelector('#game-canvas');
@@ -26,11 +24,14 @@ const held = (...codes) => codes.some(code => keys.has(code));
 const clearInput = () => { keys.clear(); for (const key of touchActions) touch[key] = false; };
 let port, world, vehicle, cinema, ui, renderer, scene, camera, audio, contactShadow;
 let needsRender = true;
+let selectedProfile = 'standard', mission;
+const records = blankRecords();
+let collisionCooldown = 0, grip = 1, hazardActive = false, acceleration = 0;
 let phase = 'menu', elapsed = 0, checkpoints = 0, score = 0, notice = '', noticeLeft = 0;
 let quality = 'auto', appliedQuality = 'medium', sound = true, cameraMode = 'CHASE';
 let fpsMean = 0, performanceClock = 0, lastQualityTime = 0, accumulator = 0, lastFrame = 0;
 let speed = 0, steer = 0, yaw = 0, pitch = 0, roll = 0, throttle = 0, brake = 0, sideVelocity = 0;
-let bestTime = null, snapCamera = true, distance = 0, direction = 0, offRoad = false;
+let snapCamera = true, distance = 0, direction = 0, offRoad = false;
 let cameraYaw = 0, roadCache, cpProgress = [], routeLengths = [], routeLength = 1;
 const position = new THREE.Vector3();
 const velocity = new THREE.Vector2();
@@ -54,7 +55,7 @@ window.addEventListener('message', event => {
     port = event.ports[0];
     port.onmessage = e => receivePlatform(e.data);
     port.start();
-    if (world) bridge('GAME_READY');
+    if ($game.dataset.ready === 'true') bridge('GAME_READY');
     reportStatus();
   } else receivePlatform(event.data);
 });
@@ -113,21 +114,45 @@ function setPosition(point) {
 
 function notify(message, seconds = 3.5) { notice = message; noticeLeft = seconds; }
 
-function begin() {
+function syncMission() {
+  if (!mission) return;
+  elapsed = mission.elapsed;
+  checkpoints = mission.completed;
+  score = mission.score;
+}
+
+function resetMission(id = selectedProfile) {
+  selectedProfile = getProfile(id).id;
+  mission = new RescueMission(selectedProfile, cpProgress);
+  syncMission();
+  collisionCooldown = 0;
+  grip = mission.profile.grip;
+  hazardActive = false;
+  acceleration = 0;
+  world.setMissionProfile?.(selectedProfile);
+  cinema?.setMissionProfile?.(selectedProfile);
+  if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
+}
+
+function selectProfile(id) {
+  if (phase !== 'menu' || !PROFILES.some(profile => profile.id === id)) return;
+  resetMission(id);
+  needsRender = true;
+  if (ui) updateInterface();
+}
+
+function begin(id) {
   clearInput();
+  resetMission(typeof id === 'string' ? id : selectedProfile);
   setPosition(routePoint(START_PROGRESS));
-  elapsed = 0;
-  score = 0;
-  checkpoints = 0;
   accumulator = 0;
   offRoad = false;
   noticeLeft = 0;
   qualityTimerReset();
-  if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
   phase = 'playing';
   $game.dataset.state = phase;
   ui.showPlaying();
-  notify('REACH THE FIRST BEACON', 3.8);
+  notify('MISSION ACTIVE · ESTABLISH RADIO CONTACT', 3.8);
   initializeSound();
   canvas.focus({ preventScroll: true });
   reportStatus();
@@ -137,10 +162,10 @@ function begin() {
 function returnToMenu() {
   clearInput();
   phase = 'menu'; $game.dataset.state = phase;
-  elapsed = 0; checkpoints = 0; score = 0; accumulator = 0; noticeLeft = 0; offRoad = false;
+  resetMission(selectedProfile);
+  accumulator = 0; noticeLeft = 0; offRoad = false;
   cameraMode = 'CHASE';
   setPosition(routePoint(START_PROGRESS));
-  if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
   ui.showMenu();
   updateInterface(); updateSound(); reportStatus();
 }
@@ -172,34 +197,53 @@ function recover(automatic = false) {
   const next = cpProgress[checkpoints] ?? routeLength;
   const progress = nearest.distance > 95
     ? Math.max(START_PROGRESS, before + 4)
-    : clamp(nearest.progress, Math.max(0, before), Math.max(before, next - 28));
+    : clamp(nearest.progress, Math.max(START_PROGRESS, before), Math.max(before, next - 28));
   setPosition(routePoint(progress));
-  elapsed = Math.min(LIMIT, elapsed + RECOVERY_COST);
-  notify((automatic ? 'OFF COURSE' : 'ROUTE RECOVERED') + ' · +' + RECOVERY_COST + 's', 3);
-  if (elapsed >= LIMIT) finish(false);
+  offRoad = false;
+  const event = mission.recover();
+  syncMission();
+  notify((automatic ? 'OFF COURSE · ' : '') + event.message, 3.5);
+  if (mission.done) finish();
 }
 
-function finish(success) {
+function finish() {
+  if (!mission?.done || phase === 'result') return;
   phase = 'result'; $game.dataset.state = phase; needsRender = true;
-  const oldBest = bestTime;
-  score = checkpoints * 1000 + (success ? Math.round(Math.max(0, LIMIT - elapsed) * 20) : 0);
-  if (success && (bestTime == null || elapsed < bestTime)) {
-    bestTime = elapsed;
-    try { localStorage.setItem('frostline-best-seconds-v1', String(elapsed)); } catch {}
-  }
+  const result = mission.result();
+  const personal = recordResult(records, result);
+  syncMission();
   clearInput(); accumulator = 0;
-  ui.showResult({
-    success, elapsed, checkpoint: checkpoints, checkpointCount: world.checkpoints.length,
-    reason: success ? 'Supplies delivered. All rescue beacons reached.' : 'The storm closed the mountain pass.',
-    bestTime, score, isNewBest: success && (oldBest == null || elapsed < oldBest)
-  });
-  reportStatus(); updateSound();
+  ui.showResult({ ...result, bestTime: personal.bestTime, bestScore: personal.bestScore, isNewBest: personal.isNewBest, records });
+  reportStatus(); updateSound(); updateInterface();
 }
 
 function crossed(a, b, cp) {
   const dx = b.x - a.x, dz = b.z - a.z;
   const t = clamp(((cp.x - a.x) * dx + (cp.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
-  return Math.hypot(cp.x - (a.x + dx * t), cp.z - (a.z + dz * t)) <= CHECKPOINT_RADIUS;
+  return Math.hypot(cp.x - (a.x + dx * t), cp.z - (a.z + dz * t)) <= DRIVE_RADIUS;
+}
+
+function collisionDamage(dt, impactSpeed) {
+  collisionCooldown = Math.max(0, collisionCooldown - dt);
+  if (!Array.isArray(world.colliders)) return 0;
+  for (const obstacle of world.colliders) {
+    if (obstacle.active === false || !Number.isFinite(obstacle.x) || !Number.isFinite(obstacle.z) || !Number.isFinite(obstacle.radius)) continue;
+    const contact = Math.max(.1,obstacle.radius) + 1.08;
+    const dx=position.x-obstacle.x, dz=position.z-obstacle.z;
+    const d=Math.hypot(dx,dz);
+    if (d >= contact) continue;
+    const nx = d>.001 ? dx/d : -Math.sin(yaw), nz=d>.001 ? dz/d : -Math.cos(yaw);
+    // Resolve the contact at the outside of the actual obstacle footprint.
+    position.x=obstacle.x+nx*(contact+.1);position.z=obstacle.z+nz*(contact+.1);
+    position.y=world.heightAt(position.x,position.z);
+    const normalVelocity=velocity.x*nx+velocity.y*nz;
+    if(normalVelocity<0){velocity.x-=normalVelocity*nx*1.12;velocity.y-=normalVelocity*nz*1.12;}
+    speed*=.16;
+    if(collisionCooldown>0 || impactSpeed<2) return 0;
+    collisionCooldown=1.2;
+    return clamp(impactSpeed*.85,2,24)*mission.profile.damageFactor;
+  }
+  return 0;
 }
 
 function drive(dt) {
@@ -208,39 +252,46 @@ function drive(dt) {
   // +Z is model-forward in a right-handed world, so +X appears left from chase.
   const targetSteer = Number(touch.left || held('KeyA', 'ArrowLeft')) - Number(touch.right || held('KeyD', 'ArrowRight'));
   const footbrake = touch.brake || held('Space');
+  const profile = mission.profile;
   roadCache = findNearest(position.x, position.z);
   const roadDist = world.roadDistance ? Math.min(roadCache.distance, world.roadDistance(position.x, position.z)) : roadCache.distance;
   offRoad = roadDist > 8.7;
   const snow = THREE.MathUtils.smoothstep(roadDist, 6.6, 14.5);
+  hazardActive = mission.isHazard(roadCache.progress);
+  const roadGrip = hazardActive ? profile.iceGrip : profile.grip;
+  grip = lerp(roadGrip, Math.min(roadGrip*.72,.60), snow);
   const throttleInput = forward && !reverse && !footbrake ? 1 : 0;
   const reverseInput = reverse && !forward && !footbrake ? 1 : 0;
-  const braking = footbrake || (reverseInput && speed > 1.2) || (throttleInput && speed < -1.2);
-  throttle = damp(throttle, throttleInput || reverseInput, 8, dt);
+  const braking = footbrake || (reverseInput && speed > .8) || (throttleInput && speed < -.8);
+  throttle = damp(throttle, throttleInput || reverseInput, 7, dt);
   brake = damp(brake, braking ? 1 : 0, 12, dt);
-  steer = damp(steer, targetSteer, targetSteer ? 6.4 : 8.0, dt);
+  steer = damp(steer, targetSteer, targetSteer ? 5.8 : 8.0, dt);
 
   const sin = Math.sin(yaw), cos = Math.cos(yaw);
   const h0 = world.heightAt(position.x, position.z);
   const grade = (world.heightAt(position.x + sin * 2, position.z + cos * 2) - h0) / 2;
-  const vMax = lerp(MAX_SPEED, 11.7, snow);
-  // Acceleration is measured in m/s². Tire resistance and an uphill grade consume torque.
-  let accel = -grade * 4.2;
-  if (throttleInput && speed >= -1.2) accel += 8.5 * (1 - clamp(speed / (vMax * 1.10), 0, .96));
-  if (reverseInput && speed <= 1.2) accel -= 4.1 * (1 - clamp(-speed / 7.5, 0, .90));
-  if (braking) accel += speed > 0.08 ? -13.5 : speed < -0.08 ? 13.5 : 0;
-  const drag = (throttleInput || reverseInput ? .095 : .37) + snow * .48;
-  accel -= speed * drag * .34 + speed * Math.abs(speed) * .002;
+  const powerCondition = .72 + mission.integrity*.0028;
+  const vMax = lerp(profile.maxSpeed*powerCondition, 11.2, snow);
+  // Longitudinal acceleration and resistance are in m/s². The rescue rover
+  // has slower initial acceleration and longer braking distances on ice.
+  let accel = -grade * 4.5;
+  if (throttleInput && speed >= -.8) accel += 6.6 * powerCondition * (.78+.22*grip) * (1 - clamp(speed / (vMax * 1.13), 0, .97));
+  if (reverseInput && speed <= .8) accel -= 3.5 * grip * (1 - clamp(-speed / 6.8, 0, .93));
+  const brakingPower = 9.4 * grip;
+  if (braking) accel += speed > .06 ? -brakingPower : speed < -.06 ? brakingPower : 0;
+  const drag = (throttleInput || reverseInput ? .09 : .36) + snow * .62;
+  accel -= speed * drag * .34 + speed * Math.abs(speed) * .0018;
   const oldSpeed = speed;
-  speed = clamp(speed + accel * dt, -7.4, Math.max(vMax, Math.abs(oldSpeed) - 4 * dt));
+  speed = clamp(speed + accel * dt, -6.8, Math.max(vMax, Math.abs(oldSpeed) - 4 * dt));
   if ((braking || !throttleInput && !reverseInput) && Math.sign(oldSpeed) !== Math.sign(speed)) speed = 0;
   if (!throttleInput && !reverseInput && Math.abs(speed) < .08) speed = 0;
+  acceleration = (speed-oldSpeed)/dt;
 
-  // Bicycle-type steering with speed-sensitive grip; allow controlled slips under braking.
-  const grip = lerp(1.0, .63, snow);
-  const desiredYawChange = Math.tan(steer * .58) * speed / (3.15 + Math.abs(speed) * .40) * grip;
+  // Speed-sensitive bicycle steering, with true lateral slip on packed ice.
+  const desiredYawChange = Math.tan(steer * .58) * speed / (3.25 + Math.abs(speed) * .45) * grip;
   yaw = wrap(yaw + desiredYawChange * dt);
   const vX = Math.sin(yaw) * speed, vZ = Math.cos(yaw) * speed;
-  const traction = (braking && footbrake ? 1.9 : 5.3) * grip;
+  const traction = (braking && footbrake ? 2.4 : 5.6) * grip;
   velocity.x = damp(velocity.x, vX, traction, dt);
   velocity.y = damp(velocity.y, vZ, traction, dt);
   sideVelocity = velocity.x * Math.cos(yaw) - velocity.y * Math.sin(yaw);
@@ -248,26 +299,32 @@ function drive(dt) {
   position.x += velocity.x * dt;
   position.z += velocity.y * dt;
   position.y = world.heightAt(position.x, position.z);
-  if (!Number.isFinite(position.y) || roadDist > 80) { recover(true); return; }
+  if (!Number.isFinite(position.y) || roadDist > 75) { recover(true); return; }
+  const hit = collisionDamage(dt,Math.abs(oldSpeed));
+  roadCache = findNearest(position.x,position.z);
   const groundAhead = world.heightAt(position.x + Math.sin(yaw) * 2.25, position.z + Math.cos(yaw) * 2.25);
   const groundBehind = world.heightAt(position.x - Math.sin(yaw) * 2.25, position.z - Math.cos(yaw) * 2.25);
   const groundRight = world.heightAt(position.x + Math.cos(yaw), position.z - Math.sin(yaw));
   const groundLeft = world.heightAt(position.x - Math.cos(yaw), position.z + Math.sin(yaw));
-  pitch = damp(pitch, -Math.atan2(groundAhead - groundBehind, 4.5) + (braking ? .037 : throttleInput ? -.022 : 0), 6, dt);
+  pitch = damp(pitch, -Math.atan2(groundAhead - groundBehind, 4.5) + clamp(-acceleration*.004,-.035,.045), 6, dt);
   roll = damp(roll, Math.atan2(groundRight - groundLeft, 2) + steer * clamp(Math.abs(speed) / MAX_SPEED, 0, 1) * .075, 5, dt);
-  elapsed += dt;
   if (noticeLeft > 0) noticeLeft -= dt;
-  if (elapsed >= LIMIT) { elapsed = LIMIT; finish(false); return; }
 
   const cp = world.checkpoints[checkpoints];
-  if (cp && crossed(previousPosition, position, cp)) {
-    checkpoints++;
-    score = checkpoints * 1000;
+  if (!cp) return;
+  const objectiveDistance = Math.hypot(cp.x-position.x,cp.z-position.z);
+  const event = mission.step({
+    dt, progress:roadCache.progress, distance:objectiveDistance,
+    crossed:crossed(previousPosition, position, cp), speed:Math.max(Math.abs(speed),velocity.length()),
+    offRoadDistance:roadCache.distance, collisionDamage:hit
+  });
+  syncMission();
+  if (event.message) notify(event.message,3.6);
+  if (event.objectiveCompleted !== undefined) {
     if (world.setActiveCheckpoint) world.setActiveCheckpoint(checkpoints); else world.setCheckpoint?.(checkpoints);
-    if (checkpoints === world.checkpoints.length) { finish(true); return; }
-    notify('BEACON ' + String(checkpoints).padStart(2, '0') + ' SECURED', 3.2);
     reportStatus();
   }
+  if (mission.done) finish();
 }
 
 function createContactShadow() {
@@ -299,7 +356,7 @@ function updateVehicle(dt, time) {
   contactShadow.position.set(position.x, position.y + roadOffset + .035, position.z);
   contactShadow.rotation.set(pitch, yaw, roll, 'YXZ');
   vehicle.root.rotation.copy(cameraEuler.set(clamp(pitch, -.42, .42), yaw, clamp(roll, -.25, .25), 'YXZ'));
-  vehicle.update({ speed, steer, dt, throttle, brake, time });
+  vehicle.update({ speed, steer, dt, throttle, brake, time, offRoad, hazardActive, slip:Math.abs(sideVelocity), acceleration, grip });
 }
 
 function updateCamera(dt, menu = false, time = 0) {
@@ -307,16 +364,16 @@ function updateCamera(dt, menu = false, time = 0) {
   const angle = menu ? yaw + Math.sin(time * .12) * .22 : yaw;
   cameraYaw += wrap(angle - cameraYaw) * (1 - Math.exp(-dt * (isHood ? 11 : 4)));
   const f = Math.sin(cameraYaw), g = Math.cos(cameraYaw);
-  const distance = isHood ? -1.75 : menu ? 11.75 : 9.25 + clamp(Math.abs(speed) / 18, 0, 1.5);
-  desiredEye.set(position.x - f * distance, position.y + (isHood ? 2.35 : menu ? 5.4 : 4.25), position.z - g * distance);
-  if (menu) { desiredEye.x += Math.cos(cameraYaw) * 2.2; desiredEye.z -= Math.sin(cameraYaw) * 2.2; }
+  const distance = isHood ? -1.95 : menu ? 10.6 : 8.8 + clamp(Math.abs(speed) / 18, 0, 1.5);
+  desiredEye.set(position.x - f * distance, position.y + (isHood ? 2.35 : menu ? 4.6 : 3.65), position.z - g * distance);
+  if (menu) { desiredEye.x += Math.cos(cameraYaw) * 3.5; desiredEye.z -= Math.sin(cameraYaw) * 3.5; }
   else if (!isHood) {
     const sway = clamp(-sideVelocity * .16, -.8, .8);
     desiredEye.x += Math.cos(cameraYaw) * sway;
     desiredEye.z -= Math.sin(cameraYaw) * sway;
   }
   desiredEye.y = Math.max(desiredEye.y, world.heightAt(desiredEye.x, desiredEye.z) + 1.2);
-  const lookAhead = isHood ? 20 : menu ? 8.3 : 7 + clamp(speed, 0, 29) * .28;
+  const lookAhead = isHood ? 20 : menu ? 7.2 : 7 + clamp(speed, 0, 29) * .28;
   const aheadHeight = world.heightAt(position.x + f * 9, position.z + g * 9);
   desiredLook.set(position.x + f * lookAhead, lerp(position.y, aheadHeight, .28) + (isHood ? 1.9 : 2.3), position.z + g * lookAhead);
   if (snapCamera) { camera.position.copy(desiredEye); lookAt.copy(desiredLook); snapCamera = false; }
@@ -326,29 +383,42 @@ function updateCamera(dt, menu = false, time = 0) {
   }
   camera.position.y = Math.max(camera.position.y, world.heightAt(camera.position.x, camera.position.z) + 1);
   camera.lookAt(lookAt);
-  const targetFov = isHood ? 76 : 62 + clamp(Math.abs(speed) / MAX_SPEED, 0, 1) * 7;
+  const targetFov = isHood ? 74 : 60 + clamp(Math.abs(speed) / MAX_SPEED, 0, 1) * 7;
   const nextFov = damp(camera.fov, targetFov, 3, dt);
   if (Math.abs(nextFov - camera.fov) > .05) { camera.fov = nextFov; camera.updateProjectionMatrix(); }
 }
 
 function updateInterface() {
+  if (!ui || !mission) return;
   const target = world.checkpoints[Math.min(checkpoints, world.checkpoints.length - 1)];
   targetDirection.subVectors(target, position);
   distance = Math.hypot(targetDirection.x, targetDirection.z);
   direction = -wrap(Math.atan2(targetDirection.x, targetDirection.z) - yaw);
+  const progress = roadCache?.progress || 0;
+  const currentObjective = mission.getObjective({ progress, distance, speed:Math.max(Math.abs(speed),velocity.length()) });
+  const currentRecord = records[selectedProfile];
   ui.update({
-    speed: Math.round(speed * 3.6), elapsed, remaining: Math.max(0, LIMIT - elapsed),
+    speed: Math.round(speed * 3.6), elapsed, remaining: mission.remaining,
     checkpoint: checkpoints, checkpointCount: world.checkpoints.length, distance: Math.round(distance),
     route: world.route, checkpoints: world.checkpoints, position, heading: yaw, offRoad, quality,
     appliedQuality, paused: phase === 'paused', message: noticeLeft > 0 ? notice : '',
-    direction, bestTime, camera: cameraMode, sound, score,
-    progress: clamp((roadCache?.progress || 0) / routeLength, 0, 1)
+    direction, bestTime:currentRecord.bestTime, camera: cameraMode, sound, score,
+    progress: clamp(progress / routeLength, 0, 1),
+    profiles:PROFILES, profileId:selectedProfile, profile:mission.profile, records,
+    objective:currentObjective, integrity:Math.round(mission.integrity), crewOnboard:mission.crewOnboard,
+    cargoOnboard:mission.cargoOnboard, hazardActive:currentObjective.hazardActive, speedLimit:mission.profile.speedLimit
   });
   $game.dataset.speed = String(Math.round(speed * 3.6));
   $game.dataset.checkpoint = String(checkpoints);
   $game.dataset.elapsed = elapsed.toFixed(2);
-  $game.dataset.routeProgress = ((roadCache?.progress || 0) / routeLength).toFixed(4);
+  $game.dataset.routeProgress = (progress / routeLength).toFixed(4);
   $game.dataset.quality = appliedQuality;
+  $game.dataset.profile = selectedProfile;
+  $game.dataset.objective = mission.stage.kind;
+  $game.dataset.hold = currentObjective.holdProgress.toFixed(2);
+  $game.dataset.integrity = String(Math.round(mission.integrity));
+  $game.dataset.crewOnboard = String(mission.crewOnboard);
+  $game.dataset.cargoOnboard = String(mission.cargoOnboard);
 }
 
 function qualityTimerReset() {
@@ -506,17 +576,24 @@ function resize() {
   needsRender = true;
 }
 
-function init() {
+async function init() {
   try {
     boot.textContent = 'PREPARING THE MOUNTAIN PASS…';
     bridge('LOADING_PROGRESS', { progress: 12 });
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     renderer.setClearColor(0x9fb6c9);
     scene = new THREE.Scene();
     camera = new THREE.PerspectiveCamera(64, 1, .42, 6000);
-    world = createWorld(scene);
-    if (!world?.route?.length || !world?.checkpoints?.length) throw new Error('The mountain route is unavailable.');
-    bridge('LOADING_PROGRESS', { progress: 55 });
+    const worldPromise = Promise.resolve(createWorld(scene));
+    const cinematicPromise = Promise.resolve(createCinematic({ THREE, scene, renderer, quality:'medium' }));
+    vehicle = createVehicle({renderer});scene.add(vehicle.root);
+    const vehiclePromise=Promise.resolve(vehicle.ready);
+    boot.textContent='LOADING ALPINE LANDSCAPE AND RESCUE ROVER…';
+    bridge('LOADING_PROGRESS',{ progress:30 });
+    [world,cinema]=await Promise.all([worldPromise,cinematicPromise,vehiclePromise]);
+    cinema.applySurfaceSampling?.();
+    if (!world?.route?.length || world?.checkpoints?.length!==6) throw new Error('The mountain route is unavailable.');
+    bridge('LOADING_PROGRESS', { progress:75 });
     routeLengths = [0];
     for (let i = 1; i < world.route.length; i++) {
       const a = world.route[i - 1], b = world.route[i];
@@ -524,18 +601,14 @@ function init() {
     }
     routeLength = routeLengths.at(-1);
     cpProgress = world.checkpoints.map(cp => findNearest(cp.x, cp.z).progress);
-    vehicle = createVehicle(); scene.add(vehicle.root);
     contactShadow = createContactShadow();
-    cinema = createCinematic({ THREE, scene, renderer, quality: 'medium' });
+    resetMission(selectedProfile);
     ui = createUI({
+      profiles:PROFILES, onProfile:selectProfile,
       onStart: begin, onRestart: begin, onPause: pause, onResume: resume, onMenu: returnToMenu,
       onQuality: changeQuality, onRecover: recover, onCamera: toggleCamera, onSound: toggleSound,
       onInput: input => { for (const key of touchActions) touch[key] = !!input[key]; }
     });
-    try {
-      const value = Number(localStorage.getItem('frostline-best-seconds-v1'));
-      if (value > 0 && value <= LIMIT) bestTime = value;
-    } catch {}
     setPosition(routePoint(START_PROGRESS));
     if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
     ui.showMenu();
@@ -569,8 +642,8 @@ function init() {
   } catch (error) {
     console.error(error);
     $game.dataset.state = 'error';
-    boot.textContent = 'FROSTLINE COULD NOT START — A WEBGL 2 GRAPHICS CONTEXT IS REQUIRED. TRY RELOADING THE GAME.';
-    bridge('GAME_ERROR', { message: 'Frostline could not start. Enable hardware acceleration or try a WebGL 2 compatible browser.' });
+    boot.textContent = 'FROSTLINE COULD NOT START. RELOAD THE GAME OR TRY A WEBGL 2 COMPATIBLE BROWSER.';
+    bridge('GAME_ERROR', { message: 'Frostline could not initialize its graphics or local assets. Restart the game, enable hardware acceleration, or try a WebGL 2 compatible browser.' });
   }
 }
 

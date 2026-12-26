@@ -1,277 +1,351 @@
-/**
- * Frostline's lightweight cinematic lighting and rendering rig.
- *
- * Deliberately uses a single render pass and one shadow-casting light. The
- * game can retain its PBR material response and atmosphere at every quality
- * level, including on integrated GPUs, by scaling pixels and shadow cost.
- */
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 
-const PROFILES = Object.freeze({
+/**
+ * Frostline v2 lighting: real photographic sky surveys, HDR image-based
+ * lighting, AgX color response, one texel-stabilized shadowing sun, and
+ * horizon-matched aerial perspective. The entire rig works offline with
+ * WebGL2 in the sandboxed OpenGameHub player.
+ */
+const QUALITY = Object.freeze({
   high: Object.freeze({
-    pixelRatioCap: 1.5,
-    pixelBudget: 2_450_000,
-    shadowSize: 2048,
-    shadowHalfWidth: 58,
-    shadowInterval: 0,
-    shadowRadius: 1.8,
-    shadowNormalBias: 0.035,
-    transmissionScale: 0.75
+    pixelRatioCap: 1.5, pixelBudget: 2_750_000, shadowSize: 2048,
+    shadowHalfWidth: 54, shadowInterval: 0, shadowRadius: 1.75,
+    shadowNormalBias: .027, transmissionScale: .75
   }),
   medium: Object.freeze({
-    pixelRatioCap: 1.05,
-    pixelBudget: 1_500_000,
-    shadowSize: 1024,
-    shadowHalfWidth: 44,
-    shadowInterval: 1 / 30,
-    shadowRadius: 1.4,
-    shadowNormalBias: 0.05,
-    transmissionScale: 0.55
+    pixelRatioCap: 1.1, pixelBudget: 1_600_000, shadowSize: 1024,
+    shadowHalfWidth: 40, shadowInterval: 1 / 30, shadowRadius: 1.35,
+    shadowNormalBias: .045, transmissionScale: .55
   }),
   low: Object.freeze({
-    pixelRatioCap: 0.8,
-    pixelBudget: 800_000,
-    shadowSize: 0,
-    shadowHalfWidth: 0,
-    shadowInterval: Infinity,
-    shadowRadius: 1,
-    shadowNormalBias: 0.05,
-    transmissionScale: 0.4
+    pixelRatioCap: .8, pixelBudget: 800_000, shadowSize: 0,
+    shadowHalfWidth: 0, shadowInterval: Infinity, shadowRadius: 1,
+    shadowNormalBias: .045, transmissionScale: .4
   })
 });
 
-function clamp(value, lower, upper) {
-  return Math.min(upper, Math.max(lower, value));
+// Sun vectors extracted from the brightest pixel of each original
+// equirectangular HDRI, then yaw-rotated with the photographic sky itself.
+// Standard: Aristea Wreck (Pure Sky), Greg Zaal + Jarod Guest, Poly Haven CC0.
+// Whiteout: Snow Field 2 (Pure Sky), Sergej Majboroda + Jarod Guest, CC0.
+const WEATHER = Object.freeze({
+  standard: Object.freeze({
+    yaw: -2.70526, sourceSunUv: [.62622, .23779],
+    density: .00076, sunColor: 0xffead1, sunIntensity: 3.1,
+    skyColor: 0xd1e2ff, snowColor: 0x9eaaa9,
+    hemiWithIbl: .32, hemiWithoutIbl: 1.48, iblIntensity: .66,
+    shadowIntensity: 1, shadowSoftness: 1,
+    exposure: .96, fallbackColor: 0xa9b8c8,
+    // Median sky JPEG colors just above the horizon, by 22.5° azimuth.
+    haze: [[164,169,181],[149,163,181],[135,158,182],[140,156,178],
+      [142,160,179],[157,170,185],[171,181,194],[188,195,202],
+      [205,206,208],[204,204,206],[203,203,203],[197,197,198],
+      [191,191,193],[180,180,185],[177,176,181],[172,173,179]]
+  }),
+  whiteout: Object.freeze({
+    yaw: -2.70526, sourceSunUv: [.61646, .45850],
+    density: .0046, sunColor: 0xffeedb, sunIntensity: .52,
+    skyColor: 0xdce5ec, snowColor: 0xadb4b7,
+    hemiWithIbl: .52, hemiWithoutIbl: 1.86, iblIntensity: 1.00,
+    shadowIntensity: .52, shadowSoftness: 1.8,
+    exposure: 1.02, fallbackColor: 0xb5bbbf,
+    haze: [[178,178,178],[177,177,177],[180,180,180],[184,184,184],
+      [188,188,187],[182,190,193],[177,190,195],[185,195,200],
+      [192,201,205],[211,210,209],[206,202,198],[180,179,179],
+      [174,174,175],[175,175,176],[177,177,177],[179,179,179]]
+  })
+});
+
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const assetURL = name => new URL(
+  (import.meta.env?.BASE_URL ?? './') + 'cinematic/' + name, document.baseURI
+).href;
+
+function getSoftwareRenderer(renderer) {
+  // This is only a performance hint, never a capability gate. The extension
+  // may be unavailable (for privacy reasons or browser implementation).
+  try {
+    const gl = renderer.getContext();
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    return debug && /swiftshader|llvmpipe|software raster/i.test(
+      String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+    );
+  } catch { return false; }
 }
 
-function smooth(low, high, x) {
-  const t = clamp((x - low) / (high - low), 0, 1);
-  return t * t * (3 - 2 * t);
-}
-
-/**
- * Tiny original HDR reflection environment. The gradient models blue sky,
- * pale alpine ground and a broad warm sun lobe. This is intentionally not a
- * photographic sky or a runtime network asset: it exists to give metallic
- * bodywork, glass and ice believable indirect/specular lighting.
- *
- * Three's WebGL renderer automatically creates the filtered PMREM from the
- * equirectangular map the first time a physical material needs it.
- */
-function createReflectionEnvironment(THREE, sunDirection) {
-  const width = 128;
-  const height = 64;
-  const colors = new Uint16Array(width * height * 4);
-  const horizon = new THREE.Color(0xb2c4d4);
-  const zenith = new THREE.Color(0x6d94ce);
-  const snow = new THREE.Color(0x9fadc2);
-  const warm = new THREE.Color(0xffc88e);
-  const result = new THREE.Color();
-  const temp = new THREE.Color();
-
-  for (let j = 0; j < height; j++) {
-    const lat = ((j + 0.5) / height - 0.5) * Math.PI;
-    const y = Math.sin(lat);
-    const horizontal = Math.cos(lat);
-
-    for (let i = 0; i < width; i++) {
-      const lon = ((i + 0.5) / width - 0.5) * Math.PI * 2;
-      const x = horizontal * Math.cos(lon);
-      const z = horizontal * Math.sin(lon);
-      const sunDot = Math.max(0, x * sunDirection.x + y * sunDirection.y + z * sunDirection.z);
-      const skyMix = smooth(0.0, 0.9, y);
-      const groundMix = smooth(0.0, -0.9, y);
-      const sunHalo = Math.pow(sunDot, 9) * smooth(-0.05, 0.20, y);
-      const sunSpecular = Math.pow(sunDot, 100);
-      result.copy(horizon).lerp(zenith, skyMix);
-      result.lerp(snow, groundMix);
-      result.multiplyScalar(0.76 + 0.15 * skyMix);
-      result.add(temp.copy(warm).multiplyScalar(sunHalo * 0.66 + sunSpecular * 2.6));
-
-      const offset = (j * width + i) * 4;
-      colors[offset] = THREE.DataUtils.toHalfFloat(result.r);
-      colors[offset + 1] = THREE.DataUtils.toHalfFloat(result.g);
-      colors[offset + 2] = THREE.DataUtils.toHalfFloat(result.b);
-      colors[offset + 3] = THREE.DataUtils.toHalfFloat(1);
+function reduceHalfFloat(THREE, texture) {
+  const { data, width, height } = texture.image;
+  if (!data || texture.type !== THREE.HalfFloatType || width <= 512) return texture;
+  const w = width >> 1, h = height >> 1;
+  const result = new Uint16Array(w * h * 4);
+  // Average linear radiance rather than the packed half-float bits.
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const a = (y * 2 * width + x * 2) * 4;
+      const b = a + width * 4;
+      const dest = (y * w + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        const radiance = (THREE.DataUtils.fromHalfFloat(data[a + c])
+          + THREE.DataUtils.fromHalfFloat(data[a + 4 + c])
+          + THREE.DataUtils.fromHalfFloat(data[b + c])
+          + THREE.DataUtils.fromHalfFloat(data[b + 4 + c])) * .25;
+        result[dest + c] = THREE.DataUtils.toHalfFloat(radiance);
+      }
+      result[dest + 3] = THREE.DataUtils.toHalfFloat(1);
     }
   }
-
-  const texture = new THREE.DataTexture(
-    colors, width, height, THREE.RGBAFormat, THREE.HalfFloatType
-  );
-  texture.name = "Frostline procedural alpine reflection";
-  texture.mapping = THREE.EquirectangularReflectionMapping;
-  texture.colorSpace = THREE.LinearSRGBColorSpace;
-  texture.minFilter = THREE.LinearFilter;
-  texture.magFilter = THREE.LinearFilter;
-  texture.generateMipmaps = false;
-  texture.needsUpdate = true;
-  return texture;
+  const smaller = new THREE.DataTexture(result, w, h, THREE.RGBAFormat, THREE.HalfFloatType);
+  smaller.colorSpace = THREE.LinearSRGBColorSpace;
+  smaller.flipY = texture.flipY;
+  smaller.minFilter = smaller.magFilter = THREE.LinearFilter;
+  smaller.generateMipmaps = false;
+  smaller.needsUpdate = true;
+  texture.dispose();
+  return smaller;
 }
 
-export function createCinematic({
-  THREE,
-  scene,
-  renderer,
-  quality = "high"
-}) {
+async function loadSurvey(THREE, renderer, name, allowHdr, software) {
+  const skyTask = new THREE.TextureLoader().loadAsync(assetURL(name + '-sky.jpg'));
+  const hdrTask = allowHdr
+    ? new HDRLoader().setDataType(THREE.HalfFloatType).loadAsync(assetURL(name + '-environment.hdr'))
+    : Promise.resolve(null);
+  const [skyResult, hdrResult] = await Promise.allSettled([skyTask, hdrTask]);
+  let sky = skyResult.status === 'fulfilled' ? skyResult.value : null;
+  let environment = hdrResult.status === 'fulfilled' ? hdrResult.value : null;
+  if (sky) {
+    sky.name = 'Frostline photo sky · ' + name;
+    sky.mapping = THREE.EquirectangularReflectionMapping;
+    sky.colorSpace = THREE.SRGBColorSpace;
+  }
+  if (environment) {
+    if (software) environment = reduceHalfFloat(THREE, environment);
+    environment.name = 'Frostline HDR environment · ' + name;
+    environment.mapping = THREE.EquirectangularReflectionMapping;
+    environment.colorSpace = THREE.LinearSRGBColorSpace;
+  }
+  if (!sky && environment) sky = environment;
+  return { sky, environment };
+}
+
+function sunVector(THREE, up, profile) {
+  const [u, v] = profile.sourceSunUv;
+  const azimuth = (u - .5) * Math.PI * 2;
+  const elevation = (.5 - v) * Math.PI;
+  return new THREE.Vector3(
+    Math.cos(elevation) * Math.cos(azimuth),
+    Math.sin(elevation),
+    Math.cos(elevation) * Math.sin(azimuth)
+  ).applyAxisAngle(up, profile.yaw).normalize();
+}
+
+function setSurfaceSampling(scene, renderer) {
+  // Anisotropic sampling retains real packed-snow/asphalt detail on the
+  // long, shallow-angle road. Apply once, not every quality transition.
+  const caps = renderer.capabilities.getMaxAnisotropy();
+  if (caps < 2) return;
+  const touched = new Set();
+  scene.traverse(object => {
+    const materials = Array.isArray(object.material) ? object.material : [object.material];
+    for (const material of materials) {
+      if (!material) continue;
+      for (const key of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) {
+        const map = material[key];
+        if (!map || touched.has(map) || map.isRenderTargetTexture || map.isVideoTexture) continue;
+        touched.add(map);
+        if (!map.generateMipmaps && !(map.mipmaps?.length > 1)) continue;
+        const anisotropy = Math.min(caps, 8);
+        if (map.anisotropy < anisotropy) {
+          map.anisotropy = anisotropy;
+          map.needsUpdate = true;
+        }
+      }
+    }
+  });
+}
+
+export async function createCinematic({ THREE, scene, renderer, quality = 'high' }) {
   const original = {
-    fog: scene.fog,
-    background: scene.background,
-    environment: scene.environment,
+    fog: scene.fog, background: scene.background, environment: scene.environment,
+    backgroundIntensity: scene.backgroundIntensity,
+    backgroundBlurriness: scene.backgroundBlurriness,
     environmentIntensity: scene.environmentIntensity,
-    toneMapping: renderer.toneMapping,
-    toneMappingExposure: renderer.toneMappingExposure,
-    outputColorSpace: renderer.outputColorSpace,
-    shadowEnabled: renderer.shadowMap.enabled,
-    shadowType: renderer.shadowMap.type,
-    pixelRatio: renderer.getPixelRatio(),
+    backgroundRotation: scene.backgroundRotation.clone(),
+    environmentRotation: scene.environmentRotation.clone(),
+    toneMapping: renderer.toneMapping, toneMappingExposure: renderer.toneMappingExposure,
+    outputColorSpace: renderer.outputColorSpace, shadowEnabled: renderer.shadowMap.enabled,
+    shadowType: renderer.shadowMap.type, pixelRatio: renderer.getPixelRatio(),
     transmissionScale: renderer.transmissionResolutionScale
   };
 
-  const sunDirection = new THREE.Vector3(-0.55, 0.20, 0.82).normalize();
-  const fogColor = new THREE.Color(0x8aa2b4);
-  const installedFog = scene.fog ?? new THREE.FogExp2(fogColor, 0.0010);
-  const installedBackground = scene.background ?? fogColor.clone();
-  scene.fog = installedFog;
-  scene.background = installedBackground;
-
+  const allowHdr = !!renderer.extensions?.has('EXT_color_buffer_float');
+  const software = getSoftwareRenderer(renderer);
+  const [standard, whiteout] = await Promise.all([
+    loadSurvey(THREE, renderer, 'standard', allowHdr, software),
+    loadSurvey(THREE, renderer, 'whiteout', allowHdr, software)
+  ]);
+  const surveys = { standard, whiteout };
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
-  // r187 silently maps the obsolete PCFSoftShadowMap to PCFShadowMap.
+  // A neutral photographic filmic rolloff; definition in white snow and
+  // strongly saturated rescue-orange paint without v1's chalky pastel bloom.
+  renderer.toneMapping = THREE.AgXToneMapping;
   renderer.shadowMap.type = THREE.PCFShadowMap;
+  setSurfaceSampling(scene, renderer);
 
-  let environment = null;
-  // A half-float HDR environment is inexpensive at this resolution. On the
-  // rare context without floating-point render targets, hemisphere lighting
-  // remains a dependable fallback. Never stop the game to build a sky probe.
-  if (!scene.environment && renderer.extensions?.has("EXT_color_buffer_float")) {
-    environment = createReflectionEnvironment(THREE, sunDirection);
-    scene.environment = environment;
-    scene.environmentIntensity = 0.62;
-  }
-
-  const hemisphere = new THREE.HemisphereLight(
-    0xc3dcff, 0x778da9, environment ? 1.16 : 1.74
-  );
-  hemisphere.name = "Frostline atmospheric sky fill";
-
-  const sun = new THREE.DirectionalLight(0xffd6ac, 2.85);
-  sun.name = "Frostline low alpine sun";
+  const fog = new THREE.FogExp2(WEATHER.standard.fallbackColor, WEATHER.standard.density);
+  scene.fog = fog;
+  const hemisphere = new THREE.HemisphereLight(0xd1e2ff, 0x9eaaa9, .32);
+  hemisphere.name = 'Frostline snow/sky irradiance fill';
+  const sun = new THREE.DirectionalLight(0xffead1, 3.1);
+  sun.name = 'Frostline survey-matched daylight';
   sun.shadow.autoUpdate = false;
-  sun.shadow.bias = -0.00015;
-  sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 340;
-
+  sun.shadow.bias = -.00013;
+  sun.shadow.camera.near = .8;
+  sun.shadow.camera.far = 320;
   const rig = new THREE.Group();
-  rig.name = "Frostline cinematic lighting";
+  rig.name = 'Frostline photographic lighting';
   rig.add(hemisphere, sun, sun.target);
   scene.add(rig);
 
   const up = new THREE.Vector3(0, 1, 0);
-  const shadowRight = new THREE.Vector3().crossVectors(up, sunDirection).normalize();
-  const shadowUp = new THREE.Vector3().crossVectors(sunDirection, shadowRight).normalize();
+  const sunDirection = new THREE.Vector3();
+  const shadowRight = new THREE.Vector3();
+  const shadowUp = new THREE.Vector3();
+  const view = new THREE.Vector3(0, 0, 1);
   const focus = new THREE.Vector3();
   const snapped = new THREE.Vector3();
   const rendererSize = new THREE.Vector2();
-  const sunDistance = 170;
-  let activeQuality = "medium";
-  let profile = PROFILES.medium;
-  let sinceShadow = Infinity;
-  let sincePixelCheck = Infinity;
+  const hazeA = new THREE.Color(), hazeB = new THREE.Color(), haze = new THREE.Color();
+
+  let weather = WEATHER.standard, mission = 'standard';
+  let selected = surveys.standard;
+  let activeQuality = 'medium', profile = QUALITY.medium;
+  let sinceShadow = Infinity, sincePixelCheck = Infinity;
   let disposed = false;
 
   function updateResolution() {
     const size = renderer.getSize(rendererSize);
-    const canvas = renderer.domElement;
-    const width = Math.max(1, canvas.clientWidth || size.x || 1);
-    const height = Math.max(1, canvas.clientHeight || size.y || 1);
-    const deviceDpr = typeof window === "undefined" ? 1 : window.devicePixelRatio || 1;
+    const width = Math.max(1, renderer.domElement.clientWidth || size.x);
+    const height = Math.max(1, renderer.domElement.clientHeight || size.y);
+    const dpr = typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1;
     const budgetDpr = Math.sqrt(profile.pixelBudget / (width * height));
-    // High can oversample slightly on a 1x display to soften hard edges
-    // without an extra antialias post-pass. Lower tiers are capped at native DPR.
-    const wantedDpr = activeQuality === "high" ? Math.max(1.25, deviceDpr) : deviceDpr;
-    const ratio = Math.round(clamp(
-      Math.min(wantedDpr, profile.pixelRatioCap, budgetDpr), 0.50, profile.pixelRatioCap
-    ) * 100) / 100;
-    if (Math.abs(renderer.getPixelRatio() - ratio) >= 0.01) {
-      renderer.setPixelRatio(ratio);
-    }
+    // Mild spatial supersampling is cheaper than additional screen-space
+    // composite passes at high quality. Hardware MSAA is independent.
+    const wanted = activeQuality === 'high' && !software ? Math.max(1.25, dpr) : dpr;
+    const ratio = Math.round(clamp(Math.min(wanted, profile.pixelRatioCap, budgetDpr), .5, profile.pixelRatioCap) * 100) / 100;
+    if (Math.abs(renderer.getPixelRatio() - ratio) >= .01) renderer.setPixelRatio(ratio);
   }
 
   function placeSun(position) {
     if (position && Number.isFinite(position.x) && Number.isFinite(position.z)) {
       focus.set(position.x, Number.isFinite(position.y) ? position.y : 0, position.z);
     }
-    // Shadow camera centered on current driving area. Snap its projected
-    // XY center to a shadow-texel grid so that terrain shadows don't crawl as
-    // the rover moves; retain continuous depth for the directional light.
     snapped.copy(focus);
     if (profile.shadowSize) {
-      const texel = profile.shadowHalfWidth * 2 / profile.shadowSize;
-      const x = focus.dot(shadowRight);
-      const y = focus.dot(shadowUp);
+      const texel = profile.shadowHalfWidth * 2 / sun.shadow.mapSize.x;
+      const x = focus.dot(shadowRight), y = focus.dot(shadowUp);
       snapped.addScaledVector(shadowRight, Math.round(x / texel) * texel - x);
       snapped.addScaledVector(shadowUp, Math.round(y / texel) * texel - y);
     }
     sun.target.position.copy(snapped);
-    sun.position.copy(snapped).addScaledVector(sunDirection, sunDistance);
-    sun.target.updateMatrixWorld();
-    sun.updateMatrixWorld();
+    sun.position.copy(snapped).addScaledVector(sunDirection, 150);
+    sun.target.updateMatrixWorld(true);
+    sun.updateMatrixWorld(true);
   }
 
-  function setQuality(nextQuality) {
+  function updateHaze(camera, dt, instant = false) {
+    if (camera) camera.getWorldDirection(view);
+    else view.set(0, 0, 1);
+    view.applyAxisAngle(up, -weather.yaw);
+    const t = (Math.atan2(view.z, view.x) / (Math.PI * 2) + .5) * 16 - .5;
+    const i = Math.floor(t), fraction = t - i;
+    const a = weather.haze[(i + 16) % 16], b = weather.haze[(i + 17) % 16];
+    // Three applies fog AFTER tone mapping & output-space conversion. The
+    // measured colors here are the display sky's sRGB, converted to the Color
+    // working space so its uniform converts back correctly. No tone-map mismatch.
+    hazeA.setRGB(a[0] / 255, a[1] / 255, a[2] / 255, THREE.SRGBColorSpace);
+    hazeB.setRGB(b[0] / 255, b[1] / 255, b[2] / 255, THREE.SRGBColorSpace);
+    haze.copy(hazeA).lerp(hazeB, fraction);
+    if (!selected.sky) haze.setHex(weather.fallbackColor);
+    fog.color.lerp(haze, instant ? 1 : 1 - Math.exp(-dt * 3.5));
+  }
+
+  function configureLights() {
+    hemisphere.color.setHex(weather.skyColor);
+    hemisphere.groundColor.setHex(weather.snowColor);
+    hemisphere.intensity = selected.environment ? weather.hemiWithIbl : weather.hemiWithoutIbl;
+    // Without real-time shadows keep perceptually readable forms; IBL remains.
+    if (activeQuality === 'low') hemisphere.intensity += .12;
+    sun.color.setHex(weather.sunColor);
+    sun.intensity = weather.sunIntensity;
+    sun.shadow.intensity = weather.shadowIntensity;
+    sun.shadow.radius = profile.shadowRadius * weather.shadowSoftness;
+    sun.shadow.normalBias = profile.shadowNormalBias;
+  }
+
+  function setMissionProfile(next) {
     if (disposed) return;
-    activeQuality = Object.hasOwn(PROFILES, nextQuality) ? nextQuality : "medium";
-    profile = PROFILES[activeQuality];
+    mission = Object.hasOwn(WEATHER, next) ? next : 'standard';
+    weather = WEATHER[mission];
+    selected = surveys[mission];
+    scene.background = selected.sky ?? new THREE.Color(weather.fallbackColor);
+    scene.backgroundRotation.set(0, weather.yaw, 0);
+    scene.backgroundIntensity = 1;
+    scene.backgroundBlurriness = 0;
+    scene.environment = selected.environment || null;
+    scene.environmentRotation.set(0, weather.yaw, 0);
+    scene.environmentIntensity = weather.iblIntensity;
+    renderer.toneMappingExposure = weather.exposure;
+    fog.density = weather.density;
+    sunDirection.copy(sunVector(THREE, up, weather));
+    shadowRight.crossVectors(up, sunDirection).normalize();
+    shadowUp.crossVectors(sunDirection, shadowRight).normalize();
+    configureLights();
+    updateHaze(null, 0, true);
+    placeSun();
+    sinceShadow = Infinity;
+    sun.shadow.needsUpdate = true;
+    renderer.shadowMap.needsUpdate = true;
+  }
+
+  function setQuality(next) {
+    if (disposed) return;
+    activeQuality = Object.hasOwn(QUALITY, next) ? next : 'medium';
+    profile = QUALITY[activeQuality];
     renderer.shadowMap.enabled = profile.shadowSize > 0;
     sun.castShadow = profile.shadowSize > 0;
     renderer.transmissionResolutionScale = profile.transmissionScale;
-
     if (profile.shadowSize) {
-      const maxTexture = renderer.capabilities.maxTextureSize;
-      const shadowSize = Math.min(profile.shadowSize, maxTexture);
-      const halfWidth = profile.shadowHalfWidth;
-      sun.shadow.mapSize.set(shadowSize, shadowSize);
-      sun.shadow.camera.left = -halfWidth;
-      sun.shadow.camera.right = halfWidth;
-      sun.shadow.camera.top = halfWidth;
-      sun.shadow.camera.bottom = -halfWidth;
+      const size = Math.min(profile.shadowSize, renderer.capabilities.maxTextureSize);
+      const width = profile.shadowHalfWidth;
+      sun.shadow.mapSize.set(size, size);
+      sun.shadow.camera.left = sun.shadow.camera.bottom = -width;
+      sun.shadow.camera.right = sun.shadow.camera.top = width;
       sun.shadow.camera.updateProjectionMatrix();
-      sun.shadow.radius = profile.shadowRadius;
-      sun.shadow.normalBias = profile.shadowNormalBias;
       sun.shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
     }
-
-    hemisphere.intensity = environment
-      ? (activeQuality === "low" ? 1.38 : 1.16)
-      : (activeQuality === "low" ? 1.94 : 1.74);
-    sinceShadow = Infinity;
-    sincePixelCheck = Infinity;
+    configureLights();
+    sinceShadow = sincePixelCheck = Infinity;
     updateResolution();
     placeSun();
   }
 
   function update(camera, vehiclePosition, dt = 1 / 60) {
     if (disposed) return;
-    const safeDt = Number.isFinite(dt) ? clamp(dt, 0, 0.25) : 1 / 60;
+    const safeDt = Number.isFinite(dt) ? clamp(dt, 0, .25) : 1 / 60;
     sinceShadow += safeDt;
     sincePixelCheck += safeDt;
-    if (sincePixelCheck >= 0.5) {
+    if (sincePixelCheck >= .5) {
       updateResolution();
       sincePixelCheck = 0;
     }
-
-    const position = vehiclePosition ?? camera?.position;
+    updateHaze(camera, safeDt);
     if (profile.shadowSize && sinceShadow >= profile.shadowInterval) {
-      placeSun(position);
+      placeSun(vehiclePosition ?? camera?.position);
       sun.shadow.needsUpdate = true;
       renderer.shadowMap.needsUpdate = true;
       sinceShadow = 0;
     }
-    // In Low, the directional light doesn't need to follow: its direction is
-    // independent from its distance/position as long as its target is offset.
   }
 
   function dispose() {
@@ -279,13 +353,15 @@ export function createCinematic({
     disposed = true;
     rig.removeFromParent();
     sun.shadow.dispose();
-    if (scene.fog === installedFog) scene.fog = original.fog;
-    if (scene.background === installedBackground) scene.background = original.background;
-    if (environment && scene.environment === environment) {
-      scene.environment = original.environment;
-      scene.environmentIntensity = original.environmentIntensity;
-    }
-    environment?.dispose();
+    if (scene.fog === fog) scene.fog = original.fog;
+    scene.background = original.background;
+    scene.environment = original.environment;
+    scene.backgroundIntensity = original.backgroundIntensity;
+    scene.backgroundBlurriness = original.backgroundBlurriness;
+    scene.environmentIntensity = original.environmentIntensity;
+    scene.backgroundRotation.copy(original.backgroundRotation);
+    scene.environmentRotation.copy(original.environmentRotation);
+    for (const texture of new Set(Object.values(surveys).flatMap(x => [x.sky, x.environment]))) texture?.dispose();
     renderer.toneMapping = original.toneMapping;
     renderer.toneMappingExposure = original.toneMappingExposure;
     renderer.outputColorSpace = original.outputColorSpace;
@@ -295,15 +371,17 @@ export function createCinematic({
     renderer.setPixelRatio(original.pixelRatio);
   }
 
+  setMissionProfile('standard');
   setQuality(quality);
 
   return {
     get quality() { return activeQuality; },
     get profile() { return profile; },
-    sun,
-    hemisphere,
-    setQuality,
-    update,
-    dispose
+    get missionProfile() { return mission; },
+    get photographicSky() { return !!selected.sky; },
+    get realHdrEnvironment() { return !!selected.environment; },
+    sun, hemisphere, setMissionProfile, setQuality, update, dispose,
+    // Call after asynchronous world and vehicle assets have entered the scene.
+    applySurfaceSampling: () => setSurfaceSampling(scene, renderer)
   };
 }

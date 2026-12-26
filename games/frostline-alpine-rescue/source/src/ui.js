@@ -38,47 +38,56 @@ const clock = (seconds, round = Math.floor) => {
 const distanceLabel = (distance) => !Number.isFinite(distance) ? "—" : distance >= 1000 ? `${(distance / 1000).toFixed(1)} km` : `${Math.max(0, Math.round(distance))} m`;
 
 export function createUI({
-  onStart, onRestart, onPause, onResume, onQuality, onInput, onRecover, onCamera, onSound, onMenu
+  onStart, onRestart, onPause, onResume, onQuality, onInput, onRecover, onCamera, onSound, onMenu, onProfile
 } = {}) {
   const root = document.getElementById("ui");
   if (!root) throw new Error("Frostline UI host #ui is missing");
   root.innerHTML = `
     <section class="fr-menu fr-screen" aria-label="Frostline title screen" data-screen="menu">
+      <div class="fr-mission-mark">
+        <div class="fr-logo">${svg("mountain")}</div>
+        <div><div class="fr-kicker">Search & rescue division</div><span class="fr-menu-meta">Alpine field operations</span></div>
+      </div>
+      <div class="fr-menu-rail" aria-hidden="true"><i></i> Mountain command</div>
       <div class="fr-menu-inner">
-        <div class="fr-mission-mark">
-          <div class="fr-logo">${svg("mountain")}</div>
-          <div><div class="fr-kicker">Alpine operations</div><span class="fr-menu-meta">Emergency supply run · Mission 01</span></div>
-        </div>
         <h1 class="fr-menu-title">FROSTLINE<span>ALPINE RESCUE</span></h1>
-        <p class="fr-lead">Take the wheel of a rescue rover. Drive the mountain pass, reach each rally beacon and deliver supplies before the storm closes in.</p>
+        <p class="fr-lead">A crew is stranded beyond the snowline. Get the rover, recover the crew and supplies, and bring them home.</p>
+        <div class="fr-mission-picker" data-mission-picker hidden>
+          <div class="fr-section-heading"><span class="fr-kicker">Select operation</span><span class="fr-mission-index" data-mission-index>01 / 02</span></div>
+          <div class="fr-mission-list" data-mission-list aria-label="Choose operation"></div>
+          <div class="fr-profile-select-row"><label class="fr-kicker" for="fr-profile-select">Operation</label><select id="fr-profile-select" class="fr-select" data-profile-select aria-label="Choose operation"></select></div>
+        </div>
         <div class="fr-brief">
-          <div class="fr-brief-top"><span class="fr-kicker">Mission briefing</span><span class="fr-condition">${svg("snow")} Winter conditions</span></div>
-          <p>Follow the marked route and clear all checkpoints within <strong>3:30</strong>. Keep your speed under control on the snow and use recovery if you leave the course.</p>
+          <div class="fr-brief-top"><span class="fr-kicker">Operations brief</span><span class="fr-condition">${svg("snow")} <span data-profile-condition>Winter conditions</span></span></div>
+          <p data-profile-description>Drive the marked route and reach the rescue base before the deadline.</p>
+          <div class="fr-brief-metrics" data-profile-metrics hidden><span data-profile-duration></span><span data-profile-mode></span></div>
+          <p class="fr-records" data-profile-record hidden></p>
         </div>
         <div class="fr-actions">
-          <button class="fr-btn fr-btn-primary" type="button" data-action="start">${svg("play", 'class="fr-launch"')} Deploy rescue rover</button>
+          <button class="fr-btn fr-btn-primary" type="button" data-action="start"><span class="fr-btn-label">${svg("play", 'class="fr-launch"')} Deploy rescue rover</span><span class="fr-button-key" aria-hidden="true">GO →</span></button>
           <div class="fr-select-row">${qualityControl("fr-menu-quality")}</div>
         </div>
-        <div class="fr-controls-summary" aria-label="Keyboard controls">
-          ${hint("WASD", "Drive")}
-          ${hint("SPACE", "Brake")}
-          ${hint("R", "Recover")}
-          ${hint("C", "Camera")}
-          ${hint("ESC", "Pause")}
-          ${hint("M", "Sound")}
-        </div>
-        <p class="fr-touch-hint">Use the on-screen steering and pedal controls to drive.</p>
       </div>
-      <div class="fr-menu-footer" aria-hidden="true">OpenGameHub Originals<strong>Mountain rescue</strong></div>
+      <div class="fr-controls-summary" aria-label="Keyboard controls">
+        ${hint("WASD", "Drive")}
+        ${hint("SPACE", "Brake")}
+        ${hint("R", "Recover")}
+        ${hint("C", "Camera")}
+        ${hint("ESC", "Pause")}
+        ${hint("M", "Sound")}
+      </div>
+      <p class="fr-touch-hint">Use the on-screen steering and pedal controls.</p>
+      <div class="fr-menu-footer" aria-hidden="true">OpenGameHub Originals<strong>FROSTLINE / SAR</strong></div>
     </section>
     <section class="fr-hud fr-screen" data-screen="playing" aria-label="Driving heads-up display" hidden>
       <div class="fr-mission fr-hud-panel">
-        <div class="fr-hud-label">Emergency supply run</div>
+        <div class="fr-hud-label" data-hud-profile>Rescue operation</div>
         <strong class="fr-objective" data-objective>Reach next beacon</strong>
-        <div class="fr-objective-data"><span>Checkpoints <b data-checkpoints>0 / 6</b></span><strong data-distance>—</strong></div>
+        <p class="fr-objective-description" data-objective-description hidden></p>
+        <div class="fr-objective-data"><span>CLEARED <b data-checkpoints>0 / 6</b></span><strong data-distance>—</strong></div>
         <div class="fr-progress" data-progress aria-hidden="true"></div>
       </div>
-      <div class="fr-timer fr-hud-panel" data-timer><span class="fr-hud-label">Time remaining</span><span class="fr-clock" data-time>03:30</span></div>
+      <div class="fr-timer fr-hud-panel" data-timer><span class="fr-hud-label">Deadline</span><span class="fr-clock" data-time>—</span></div>
       <div class="fr-hud-actions" aria-label="Driving options">
         ${action("recover", "Recover to route", "recover", "R")}
         ${action("camera", "Change camera", "camera", "C")}
@@ -86,25 +95,32 @@ export function createUI({
         ${action("pause", "Pause mission", "pause", "Esc")}
       </div>
       <div class="fr-hud-notice" data-notice role="status" aria-live="polite" hidden>${svg("alert")} <span></span></div>
+      <div class="fr-delivery" data-delivery hidden>
+        <div class="fr-delivery-heading"><span class="fr-delivery-title" data-delivery-title></span><strong class="fr-delivery-amount" data-delivery-amount></strong></div>
+        <div class="fr-delivery-bar" data-delivery-bar><i data-hold-progress></i></div>
+        <span class="fr-delivery-help" data-delivery-help></span>
+      </div>
       <div class="fr-nav" data-navigation aria-label="Next checkpoint direction" hidden>
-        ${svg("arrow", 'class="fr-nav-icon"')}<span class="fr-nav-text">Next beacon</span>
+        ${svg("arrow", 'class="fr-nav-icon"')}<span class="fr-nav-text" data-nav-label>Next beacon</span>
       </div>
       <div class="fr-map fr-hud-panel">
-        <div class="fr-map-title"><span class="fr-hud-label">Route map</span>${svg("map")}</div>
+        <div class="fr-map-title"><span class="fr-hud-label">Route / GPS</span>${svg("map")}</div>
         <canvas data-map width="200" height="168" aria-label="Route and your vehicle position"></canvas>
-        <div class="fr-map-footer">Your vehicle</div>
+        <div class="fr-map-footer">Your position</div>
       </div>
       <div class="fr-dash fr-hud-panel">
-        <div class="fr-dash-heading"><span class="fr-hud-label">Rover</span><span class="fr-status-led" data-surface>On route</span></div>
+        <div class="fr-dash-heading"><span class="fr-hud-label">Vehicle</span><span class="fr-status-led" data-surface>On route</span></div>
         <div class="fr-speed-area">
           <svg viewBox="0 0 160 100" class="fr-speed-gauge" aria-hidden="true">
             <path class="fr-gauge-track" d="M20 81a61 61 0 1 1 120 0" pathLength="100"/>
             <path class="fr-gauge-progress" d="M20 81a61 61 0 1 1 120 0" pathLength="100" data-gauge/>
-            <path d="M20 83h9m10-43 7 5M80 11v9m41 20-7 5m26 38h-9" fill="none" stroke="rgba(197,223,239,.34)" stroke-width="1.3"/>
+            <path d="M20 83h9m10-43 7 5M80 11v9m41 20-7 5m26 38h-9" fill="none" stroke="rgba(197,223,239,.48)" stroke-width="1"/>
+            <path d="M23 60l5 2m25-39 3 5m48-5-3 5m30 32-5 2" fill="none" stroke="rgba(197,223,239,.27)" stroke-width=".8"/>
           </svg>
           <div class="fr-speed-center"><span class="fr-speed" data-speed>0</span><span class="fr-speed-unit">KM/H</span></div>
         </div>
-        <div class="fr-dash-footer"><span data-gear>FWD</span><span data-camera>CHASE</span></div>
+        <div class="fr-dash-footer"><span class="fr-gear" data-gear>FWD</span><span data-camera>CHASE</span></div>
+        <div class="fr-dash-extra" data-vehicle-details hidden><span>CONDITION <b data-integrity>—</b></span><span data-vehicle-load>—</span></div>
       </div>
       <div class="fr-touch" data-touch aria-label="Touch driving controls">
         <div class="fr-touch-group steer">${touch("left","Left","left")}${touch("right","Right","right")}</div>
@@ -113,7 +129,7 @@ export function createUI({
     </section>
     <section class="fr-dialog fr-screen" data-screen="paused" role="dialog" aria-modal="true" aria-labelledby="fr-pause-title" hidden>
       <div class="fr-dialog-box">
-        <div class="fr-kicker">Alpine operations</div>
+        <div class="fr-kicker" data-pause-profile>Alpine operations</div>
         <h2 id="fr-pause-title">Mission paused</h2>
         <p>The rescue mission is on hold. Resume when you're ready to drive.</p>
         <div class="fr-dialog-actions">
@@ -132,6 +148,7 @@ export function createUI({
         <p data-result-reason>Your rescue run is complete.</p>
         <dl class="fr-results" data-result-stats><div><dt>Elapsed time</dt><dd data-result-time>—</dd></div><div><dt>Checkpoints</dt><dd data-result-checkpoints>—</dd></div><div data-result-score-panel hidden><dt>Score</dt><dd data-result-score>—</dd></div></dl>
         <p class="fr-result-best" data-result-best hidden></p>
+        <p class="fr-result-details" data-result-details hidden></p>
         <div class="fr-dialog-actions">
           <button class="fr-btn fr-btn-primary" type="button" data-action="restart">${svg("recover")} Drive again</button>
           <button class="fr-btn" type="button" data-action="menu">Return to title</button>
@@ -163,6 +180,9 @@ export function createUI({
   let lastSound = null;
   let lastCamera = "";
   let lastState = {};
+  let currentProfiles = [];
+  let selectedProfileId = "";
+  let renderedProfilesKey = "";
   const cleanup = [];
   let destroyed = false;
 
@@ -225,6 +245,78 @@ export function createUI({
     onQuality?.(quality);
   });
 
+  // The simulation owns all mission metadata and score records. The interface only presents it.
+  function renderSelectedProfile() {
+    const profile = currentProfiles.find(item => item.id === selectedProfileId) || lastState.profile;
+    const index = currentProfiles.findIndex(item => item.id === selectedProfileId);
+    for (const button of el("mission-list").querySelectorAll("[data-profile-id]"))
+      button.setAttribute("aria-pressed",String(button.dataset.profileId === selectedProfileId));
+    if (el("profile-select").value !== selectedProfileId) el("profile-select").value = selectedProfileId;
+    if (!profile) return;
+    if (index >= 0) text(el("mission-index"),`${String(index+1).padStart(2,"0")} / ${String(currentProfiles.length).padStart(2,"0")}`);
+    text(el("profile-condition"),profile.conditions || "Winter conditions");
+    text(el("profile-description"),profile.description || "");
+    text(el("hud-profile"),profile.name || "Rescue operation");
+    text(el("pause-profile"),profile.name || "Alpine operations");
+    const metrics = el("profile-metrics");
+    metrics.hidden = !Number.isFinite(profile.limit) && !profile.difficulty;
+    text(el("profile-duration"),Number.isFinite(profile.limit) ? `DEADLINE ${clock(profile.limit)}` : "");
+    el("profile-duration").hidden = !Number.isFinite(profile.limit);
+    text(el("profile-mode"),profile.difficulty ? String(profile.difficulty).toUpperCase() : "");
+    el("profile-mode").hidden = !profile.difficulty;
+    const record = lastState.records?.[profile.id];
+    const recordEl = el("profile-record");
+    const hasTime = Number.isFinite(record?.bestTime);
+    const hasScore = Number.isFinite(record?.bestScore) && record.bestScore > 0;
+    const recordBits = [];
+    if (record?.medal && record.medal !== "Incomplete") recordBits.push(String(record.medal).toUpperCase());
+    if (hasTime) recordBits.push(`BEST ${clock(record.bestTime)}`);
+    if (hasScore) recordBits.push(`${Math.round(record.bestScore).toLocaleString("en-US")} PTS`);
+    if (Number.isFinite(record?.completed) && record.completed > 0) recordBits.push(`${record.completed} CLEAR${record.completed === 1 ? "" : "S"}`);
+    recordEl.hidden = recordBits.length === 0;
+    if (recordBits.length) text(recordEl,recordBits.join("  /  "));
+  }
+  function renderProfiles(state) {
+    const profiles = Array.isArray(state.profiles) ? state.profiles.filter(p => p && typeof p.id === "string" && p.id && typeof p.name === "string") : [];
+    if (profiles.length) {
+      currentProfiles = profiles;
+      const profileKey = profiles.map(p => `${p.id}|${p.name}|${p.difficulty||""}`).join(";");
+      if (profileKey !== renderedProfilesKey) {
+        const list = el("mission-list");
+        const select = el("profile-select");
+        list.replaceChildren();
+        select.replaceChildren();
+        profiles.forEach((profile,index) => {
+          const button = document.createElement("button");
+          button.type = "button"; button.className = "fr-profile"; button.dataset.profileId = profile.id;
+          const main = document.createElement("span"); main.className = "fr-profile-main";
+          const number = document.createElement("span"); number.className = "fr-profile-num"; number.textContent = String(index+1).padStart(2,"0");
+          const name = document.createElement("span"); name.className = "fr-profile-name"; name.textContent = profile.name;
+          const detail = document.createElement("span"); detail.className = "fr-profile-detail"; detail.textContent = profile.difficulty || "";
+          main.append(number,name); button.append(main,detail); list.append(button);
+          const option = document.createElement("option"); option.value = profile.id; option.textContent = profile.name + (profile.difficulty ? ` · ${profile.difficulty}` : "");
+          select.append(option);
+        });
+        renderedProfilesKey = profileKey;
+      }
+      el("mission-picker").hidden = false;
+    }
+    const preferred = state.profileId || state.profile?.id || selectedProfileId || currentProfiles[0]?.id;
+    if (preferred) selectedProfileId = preferred;
+    renderSelectedProfile();
+  }
+  function chooseProfile(id) {
+    if (!currentProfiles.some(p => p.id === id)) return;
+    selectedProfileId = id;
+    renderSelectedProfile();
+    onProfile?.(id);
+  }
+  listen(el("mission-list"),"click",event => {
+    const button = event.target.closest("[data-profile-id]");
+    if (button && el("mission-list").contains(button)) chooseProfile(button.dataset.profileId);
+  });
+  listen(el("profile-select"),"change",event => chooseProfile(event.target.value));
+
   function show(screen) {
     if (destroyed) return;
     activeScreen = screen;
@@ -252,8 +344,10 @@ export function createUI({
     const mark = el("result-mark");
     mark.classList.toggle("is-fail", !complete);
     mark.innerHTML = svg(complete ? "check" : "fail");
-    text(el("result-kicker"), complete ? "Mission complete" : "Mission report");
-    text(el("result-title"), complete ? "Supplies delivered" : "Mission incomplete");
+    const medal = result.medal && result.medal !== "Incomplete" ? String(result.medal) : "";
+    const profileName = result.profileName || lastState.profile?.name || "Rescue operation";
+    text(el("result-kicker"),`${profileName} / ${complete ? (medal ? medal + " award" : "Mission complete") : "Mission report"}`);
+    text(el("result-title"), complete ? "Operation complete" : "Mission incomplete");
     text(el("result-reason"), result.reason || (complete
       ? "You reached the rescue point with the supplies intact."
       : "The rescue run was not completed. Try the route again."));
@@ -270,11 +364,20 @@ export function createUI({
     const newBest = complete && result.isNewBest === true;
     bestEl.classList.toggle("is-new-best",newBest);
     if (!bestEl.hidden) text(bestEl,`${newBest ? "New personal best" : "Best run"} · ${clock(best)}`);
+    const details = [];
+    if (Number.isFinite(result.integrity)) details.push(`Condition ${Math.round(clamp(result.integrity,0,100))}%`);
+    if (result.crewRescued === true) details.push("Crew rescued");
+    if (result.cargoDelivered === true) details.push("Supplies delivered");
+    if (Number.isFinite(result.bestScore) && result.bestScore > 0) details.push(`Best score ${Math.round(result.bestScore).toLocaleString("en-US")}`);
+    const detailsEl = el("result-details");
+    detailsEl.hidden = details.length === 0;
+    if (details.length) text(detailsEl,details.join(" · "));
+    if (result.records) { lastState.records = result.records; renderSelectedProfile(); }
     show("result");
   }
 
   const actionHandlers = {
-    start: () => onStart?.(),
+    start: () => onStart?.(selectedProfileId || undefined),
     restart: () => onRestart?.(),
     pause: () => onPause?.(),
     resume: () => onResume?.(),
@@ -359,7 +462,9 @@ export function createUI({
         if (!Number.isFinite(checkpoint?.x) || !Number.isFinite(checkpoint?.z)) return;
         const [x,y]=point(checkpoint);
         ctx.beginPath(); ctx.arc(x,y,2.5*dpr,0,Math.PI*2);
-        ctx.fillStyle = i < finite(state.checkpoint) ? "#ffad57" : "#b1e2fa"; ctx.fill();
+        const reached = finite(state.checkpoint);
+        ctx.fillStyle = i < reached ? "#e6cbac" : i === reached ? "#ffad57" : "#7d9eac"; ctx.fill();
+        if (i === reached) { ctx.beginPath(); ctx.arc(x,y,4.8*dpr,0,Math.PI*2); ctx.strokeStyle = "#ffbd74"; ctx.lineWidth = .8*dpr; ctx.stroke(); }
       });
     }
     if (Number.isFinite(state.position?.x) && Number.isFinite(state.position?.z)) {
@@ -375,10 +480,16 @@ export function createUI({
     if (destroyed) return;
     lastState = {...lastState,...state};
     state = lastState;
-    const count = clamp(Math.floor(finite(state.checkpointCount,6)),0,50);
+    if (activeScreen !== "playing" || !renderedProfilesKey) renderProfiles(state);
+    const objective = state.objective || {};
+    const count = clamp(Math.floor(finite(state.checkpointCount,finite(objective.total,6))),0,50);
     const completed = clamp(Math.floor(finite(state.checkpoint)),0,count);
+    const done = count > 0 && completed >= count;
     text(el("checkpoints"),`${completed} / ${count}`);
-    text(el("objective"), completed >= count && count > 0 ? "Route cleared" : "Reach next beacon");
+    text(el("objective"),done ? "Route cleared" : objective.title || "Reach next beacon");
+    const description = el("objective-description");
+    description.hidden = !objective.description || done;
+    if (!description.hidden) text(description,objective.description);
     text(el("distance"), distanceLabel(state.distance));
     if (lastTotal !== count) {
       progress.replaceChildren(...Array.from({length:count},() => document.createElement("span")));
@@ -390,16 +501,27 @@ export function createUI({
       });
       lastCheckpoint = completed;
     }
-    const remain = finite(state.remaining,210);
-    text(el("time"),clock(remain,Math.ceil));
-    el("timer").classList.toggle("is-urgent",remain <= 30);
+    const remain = state.remaining;
+    text(el("time"),Number.isFinite(remain) ? clock(remain,Math.ceil) : "—");
+    el("timer").classList.toggle("is-urgent",Number.isFinite(remain) && remain <= 30);
     const kmh = finite(state.speed);
     text(el("speed"),Math.round(Math.abs(kmh)));
     gauge.style.strokeDasharray = `${(100 * clamp(Math.abs(kmh)/120,0,1)).toFixed(1)} 100`;
-    text(el("gear"),kmh < -.5 ? "REV" : "FWD");
+    text(el("gear"),kmh < -.5 ? "R" : kmh > .5 ? "D" : "N");
     const surf = el("surface");
-    text(surf,state.offRoad ? "Off route" : "On route");
-    surf.classList.toggle("is-offroad",!!state.offRoad);
+    const hazard = !!(state.hazardActive || objective.hazardActive);
+    text(surf,state.offRoad ? "Off route" : hazard ? "Ice" : "On route");
+    surf.classList.toggle("is-offroad",!!state.offRoad || hazard);
+    const vehicleDetails = el("vehicle-details");
+    const hasIntegrity = Number.isFinite(state.integrity);
+    const hasLoad = typeof state.crewOnboard === "boolean" || typeof state.cargoOnboard === "boolean";
+    vehicleDetails.hidden = !hasIntegrity && !hasLoad;
+    text(el("integrity"),hasIntegrity ? `${Math.round(clamp(state.integrity,0,100))}%` : "—");
+    el("integrity").classList.toggle("fr-integrity-warn",hasIntegrity && state.integrity < 40);
+    const loads = [];
+    if (state.crewOnboard) loads.push("CREW ✓");
+    if (state.cargoOnboard) loads.push("CARGO ✓");
+    text(el("vehicle-load"),loads.length ? loads.join(" / ") : "");
     const camera = String(state.camera || "CHASE").toUpperCase();
     if (lastCamera !== camera) {
       text(el("camera"),camera);
@@ -418,8 +540,38 @@ export function createUI({
     notice.hidden = !message;
     if (message) text(noticeText,message);
     const direction = state.direction;
-    nav.hidden = !Number.isFinite(direction) || completed >= count;
-    if (!nav.hidden) routeArrow.style.transform = `rotate(${direction}rad)`;
+    nav.hidden = !Number.isFinite(direction) || done;
+    if (!nav.hidden) {
+      routeArrow.style.transform = `rotate(${direction}rad)`;
+      text(el("nav-label"),distanceLabel(state.distance));
+    }
+    const delivery = el("delivery");
+    const bar = el("delivery-bar");
+    const holdObjective = objective.kind === "stop" || objective.kind === "deliver";
+    const hold = clamp(finite(objective.holdProgress),0,1);
+    const nearby = Number.isFinite(state.distance) && state.distance <= 28;
+    const close = typeof objective.close === "boolean" ? objective.close : nearby;
+    const showHold = holdObjective && (nearby || close || hold > 0);
+    const speedLimit = objective.speedLimit ?? state.speedLimit;
+    const showHazard = (hazard || objective.kind === "hazard") && Number.isFinite(speedLimit) && speedLimit > 0;
+    delivery.hidden = done || (!showHold && !showHazard);
+    if (!delivery.hidden) {
+      if (showHold) {
+        const stopped = Math.abs(kmh) < 4;
+        const seconds = Number.isFinite(objective.holdSeconds) ? objective.holdSeconds : state.profile?.stopSeconds;
+        text(el("delivery-title"), hold > 0 || (stopped && close) ? "Hold position" : close ? "Brake to stop" : "Approach marked zone");
+        text(el("delivery-amount"),hold > 0 ? `${Math.round(hold*100)}%` : Number.isFinite(seconds) ? `${seconds} SEC` : "STOP");
+        bar.hidden = false;
+        el("hold-progress").style.width = `${(hold*100).toFixed(1)}%`;
+        text(el("delivery-help"), objective.status && typeof objective.status === "string" ? objective.status : "Stop inside the marked zone");
+      } else {
+        const speeding = Math.abs(kmh) > speedLimit;
+        text(el("delivery-title"),speeding ? "Reduce speed" : "Avalanche zone");
+        text(el("delivery-amount"),`${Math.round(speedLimit)} KM/H MAX`);
+        bar.hidden = true;
+        text(el("delivery-help"),hazard ? "Reduced grip · drive carefully" : "Prepare for ice");
+      }
+    }
     if (activeScreen === "playing") {
       const now = performance.now();
       if (now - lastMapDraw >= 64 || lastMapDraw === 0) {
@@ -434,6 +586,6 @@ export function createUI({
     cleanup.splice(0).forEach(fn=>fn());
     root.replaceChildren();
   }
-  update({remaining:210,checkpoint:0,checkpointCount:6,speed:0});
+  update({checkpoint:0,checkpointCount:6,speed:0});
   return {showMenu,showPlaying,showPaused,showResult,update,destroy};
 }

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {loadWorldAssets,terrainMaterial,roadMaterial,pbr} from "./world-materials.js";
 
 /**
  * FROSTLINE: Alpine Rescue
@@ -70,11 +71,14 @@ function naturalHeight(x, z) {
   // Ridged microrelief is stronger on high mountain faces.
   const n = fbm(x * 0.017, z * 0.017);
   const ridge = 1 - Math.abs(2 * n - 1);
-  const relief = (ridge - 0.56) * Math.min(105, m * 0.18) + (noise(x * 0.052, z * 0.052) - 0.5) * Math.min(18, m * 0.05);
+  const carve = Math.abs(2*noise(x*.013 + z*.006,z*.011 - x*.004)-1);
+  const erosion=(carve-.46)*Math.min(65,m*.16);
+  const relief = (ridge - 0.56) * Math.min(94, m * 0.17) + erosion
+    + (noise(x * 0.026, z * 0.026) - 0.5) * Math.min(20, m * 0.045);
   return base + rolling + m + second * 0.14 + relief;
 }
 
-function buildRoad() {
+export function buildRoad() {
   const points = [
     [0, 0], [0, 75], [8, 140], [68, 235], [126, 335], [94, 425],
     [-18, 515], [-125, 610], [-149, 738], [-54, 835], [79, 931],
@@ -151,7 +155,7 @@ function makeTexture(w, h, fn, color = true) {
   return t;
 }
 
-function buildTerrain(scene, road) {
+function buildTerrain(scene, road, maps) {
   // Dense meshes inside the broad playing valley, coarse vertices further
   // away. Non-uniform spacing avoids cracks and separate LOD patches.
   function axis(start, low, high, end, inner, outer) {
@@ -161,8 +165,8 @@ function buildTerrain(scene, road) {
     while (values.at(-1) < end) values.push(Math.min(end, values.at(-1) + outer));
     return values;
   }
-  const xs = axis(-1900, -320, 320, 1900, 5.5, 31);
-  const zs = axis(-1300, -160, 1860, 3680, 6.5, 31);
+  const xs = axis(-1900,-320,320,1900,5.0,22);
+  const zs = axis(-1300,-160,1860,3680,6.0,22);
   const cols = xs.length, rows = zs.length;
   const count = cols * rows;
   const pos = new Float32Array(count * 3), colors = new Float32Array(count * 3), uv = new Float32Array(count * 2);
@@ -206,18 +210,7 @@ function buildTerrain(scene, road) {
   geo.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.setIndex(new THREE.BufferAttribute(indices, 1)); geo.computeVertexNormals();
-  const snowTex = makeTexture(256, 256, (x, y) => {
-    const wind = fbm(x / 15, y / 4.5), granule = hash(x * 7, y * 7);
-    const broad = noise(x / 28, y / 25);
-    const icy = smooth(.60,.87,broad) * 13;
-    const v = 210 + wind * 23 + granule * 15 - icy;
-    return [v-icy*.23, v+icy*.18, v+icy*.55];
-  });
-  const snowBump = makeTexture(128, 128, (x,y) => {
-    const v = 118 + noise(x/7,y/2.8)*55 + hash(x,y)*38;
-    return [v,v,v];
-  },false);
-  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: snowTex, bumpMap:snowBump, bumpScale:.32, roughness: 0.91 });
+  const mat = terrainMaterial(maps);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.name = "Alpine valley and mountain range"; mesh.receiveShadow = true;
   scene.add(mesh);
@@ -251,31 +244,12 @@ function ribbon(road, offsets, yLift, colors, mat, uvScale = 1) {
   return mesh;
 }
 
-function buildTrack(scene, road) {
-  const asphalt = makeTexture(256, 256, (x, y, w, h) => {
-    const u = x / (w - 1), v = y / h;
-    const coarse = fbm(x * 0.10, y * 0.13), fine = hash(x, y), edge = Math.abs(u - 0.5) * 2;
-    const snowEdge = smooth(0.66, 0.99, edge);
-    // Four packed tyre tracks, with lightly textured ice and shoulders.
-    const track = Math.max(...[0.20, 0.37, 0.63, 0.80].map(c => Math.exp(-(((u - c) / 0.035) ** 2))));
-    const ice = smooth(0.52, 0.82, coarse) * 27;
-    const gravel = hash(x * 83, y * 91) * 8;
-    const base = 90 + fine * 17 + coarse * 24 + ice + gravel - track * 25;
-    const brightness = lerp(base, 199 + coarse * 16 + fine * 11, snowEdge * 0.94);
-    // Worn, broken amber center stripe; quiet enough under snowfall.
-    if (Math.abs(u - 0.5) < 0.008 && v < 0.38 && fine > 0.12)
-      return [183 + fine * 20, 170 + fine * 12, 113 + fine * 8];
-    return [brightness * 0.91, brightness * 0.98, brightness * 1.05];
-  });
-  const asphaltBump = makeTexture(128, 128, (x,y) => {
-    const v = 88 + hash(x*19,y*19)*68 + noise(x/2.2,y/2.2)*24;
-    return [v,v,v];
-  },false);
-  const roadMat = new THREE.MeshStandardMaterial({ map: asphalt, bumpMap: asphaltBump, bumpScale:.10, roughness: 0.86, metalness: 0.035, side: THREE.DoubleSide });
+function buildTrack(scene, road,maps) {
+  const roadMat = roadMaterial(maps);
   const track = ribbon(road, [-ROAD_HALF, -5.2, -2, 0, 2, 5.2, ROAD_HALF], 0.12, null, roadMat, 13);
   track.name = "Winter highway";
   scene.add(track);
-  const bankMat = new THREE.MeshStandardMaterial({ roughness: 0.95, vertexColors: true, bumpMap: asphaltBump, bumpScale: .19, side: THREE.DoubleSide });
+  const bankMat = pbr(maps,"snow_02","#ffffff",1,2,{side:THREE.DoubleSide,normalScale:new THREE.Vector2(.48,.48)});
   const bankColors = ["#bbcbd6", "#ecf3f8", "#d8e6ed", "#cadce7"].map(c => new THREE.Color(c));
   for (const side of [-1, 1]) {
     const offsets = [7.2, 8.05, 9.35, 11.5].map(x => x * side);
@@ -311,114 +285,104 @@ function instanced(scene, geometry, material, objects, shadow = true) {
 
 // Tree branch geometry consists of tapered, scalloped radial tiers rather than
 // identical traffic-cone solids. Snow rests on the top surface of each tier.
-function evergreenGeometry(snow = false, distant = false) {
-  const pos = [], idx = [], colors = [];
-  // A fir is assembled out of radial sprays. Each layer has separate
-  // sagging branch tips instead of a conical skirt. A different subset of
-  // branches catches snow at every tier; green needle clusters remain visible.
-  const layers = distant ? 4 : 6;
-  const branchCount = distant ? 5 : 7;
-  const rim = distant ? [[.08,0],[.56,.22],[1,0],[.58,-.23]] :
-    [[.06,0],[.35,.22],[.75,.17],[1,0],[.70,-.21],[.35,-.18]];
-  function spray(layer, branch) {
-    const key = layer * 31 + branch * 13;
-    const t = layer / layers;
-    const a = branch / branchCount * TAU + layer * 1.43 + (hash(key, 77) - .5) * .42;
-    const y = .15 + t * .76 + (hash(key, 71) - .5) * .060;
-    const len = (.25 * Math.pow(1 - t, .91) + .012) * (.73 + hash(key, 78) * .42);
-    const spread = 1.0 + (hash(key, 79) - .5) * .4;
-    const drop = len * (.15 + hash(key, 12) * .19);
-    // Snow is a soft irregular pad on an individual branch, not a ring.
-    if (snow && hash(key, 91) > .63) return;
-    const snowLength = snow ? .72 + hash(key, 93) * .18 : 1;
-    const snowWidth = snow ? .74 + hash(key, 94) * .16 : 1;
-    const dx = Math.sin(a), dz = Math.cos(a), nx = Math.cos(a), nz = -Math.sin(a);
-    const first = pos.length / 3;
-    function vertex(rad, side, h, brightness) {
-      const r = len * rad, v = len * side * spread;
-      pos.push(dx*r+nx*v, h, dz*r+nz*v);
-      colors.push(brightness,brightness,brightness);
-    }
-    for (let j = 0; j < rim.length; ++j) {
-      const [rad, side] = rim[j], variation = .85 + hash(key, j+35) * .28;
-      const r = rad * snowLength, lateral = side * snowWidth * variation;
-      const level = y - drop * r + (hash(key + j, 104) - .5) * len * .07 + (snow ? len*.085 : 0);
-      vertex(r, lateral, level, snow ? .83 + hash(key,j)*.16 : .65 + hash(key,j)*.25);
-    }
-    const top = pos.length / 3;
-    vertex(.40, .025, y+len*(snow ? .23 : .19) - drop*.4, snow ? 1 : .92);
-    const bottom = pos.length / 3;
-    vertex(.42, 0, y-drop*.4-len*(snow ? -.03 : .13), snow ? .87 : .60);
-    for (let j=0;j<rim.length;j++) {
-      const k=first+j, next=first+(j+1)%rim.length;
-      idx.push(k,next,top,next,k,bottom);
+function evergreenGeometry(distant = false, variant=0) {
+  // Real scanned fir-twig textures are alpha cutout foliage: layers of
+  // individual radial branch fans with irregular tips, sag and snow masks.
+  // Far trees reduce card density while retaining the actual needle outline.
+  const pos=[], uv=[],idx=[];
+  const layers=distant?6:10, branches=distant?6:9;
+  const seed=variant*213;
+  function card(a, y, len, tilt, snow, type, root=0.012, width=1.04) {
+    const dx=Math.sin(a),dz=Math.cos(a),nx=Math.cos(a),nz=-Math.sin(a);
+    const sideX=nx*Math.cos(tilt), sideY=Math.sin(tilt), sideZ=nz*Math.cos(tilt);
+    const half=len*width*.5, tip=root+len, start=pos.length/3;
+    const yTip=y-len*(.15+hash(seed+Math.round(a*120),Math.round(y*1000))*.20);
+    pos.push(dx*root-sideX*half,y-sideY*half,dz*root-sideZ*half);
+    pos.push(dx*root+sideX*half,y+sideY*half,dz*root+sideZ*half);
+    pos.push(dx*tip-sideX*half,yTip-sideY*half,dz*tip-sideZ*half);
+    pos.push(dx*tip+sideX*half,yTip+sideY*half,dz*tip+sideZ*half);
+    const u0=(snow?.5:0)+.008,u1=(snow?1:.5)-.008;
+    const v0=(type?0:.5)+.008,v1=(type?.5:1)-.008;
+    uv.push(u0,v0,u1,v0,u0,v1,u1,v1);
+    idx.push(start,start+1,start+2,start+1,start+3,start+2);
+  }
+  for(let layer=0;layer<layers;layer++) {
+    const t=layer/layers, y=.12+.82*t;
+    for(let b=0;b<branches;b++){
+      const k=layer*61+b*13+seed, a=b/branches*TAU+layer*1.47+(hash(k,74)-.5)*.72;
+      const yy=y+(hash(k,12)-.5)*.055;
+      const length=(.245*Math.pow(1-t,.79)+.012)*(.87+hash(k,65)*.40);
+      const snow=hash(k,98)>.37;
+      card(a,yy,length,(hash(k,18)-.5)*.58,snow,b%2===0);
+      if(!distant || b%2===0) card(a+.08,yy+.007,length*.91,(b%2===0?1:-1)*(.77+hash(k,22)*.45),snow && hash(k,45)>.24,b%2!==0,.03,1.0);
+      if(!distant && b%3===0)card(a-.22,yy-.022,length*.78,-.65,snow,b%2===0,.028,.78);
     }
   }
-  for(let layer=0;layer<layers;layer++) for(let branch=0;branch<branchCount;branch++) spray(layer,branch);
-  // Needle-like leader makes the top taper naturally.
-  if(!snow) {
-    const start = pos.length/3;
-    for(let i=0;i<6;i++) {
-      const a=TAU*i/6;
-      pos.push(Math.sin(a)*.018,.86,Math.cos(a)*.018);
-      colors.push(.71,.71,.71);
-    }
-    pos.push(.008,1.02,-.009);colors.push(.88,.88,.88);
-    for(let i=0;i<6;i++) idx.push(start+i,start+(i+1)%6,start+6);
+  // Slender upright leader and tapering upper needle cluster.
+  for(let a=0;a<TAU;a+=Math.PI/2){
+    const start=pos.length/3,bx=Math.sin(a)*.039,bz=Math.cos(a)*.039;
+    pos.push(-bx,.82,-bz,bx,.82,bz,-bx*.48,1.048,-bz*.48,bx*.48,1.048,bz*.48);
+    uv.push(.008,.508,.492,.508,.008,.992,.492,.992);
+    idx.push(start,start+1,start+2,start+1,start+3,start+2);
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geo.setIndex(idx); geo.computeVertexNormals();
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   return geo;
 }
-function buildNature(scene, road) {
+function buildNature(scene, road,maps) {
   const random = rng(46871), pine = [], trunks = [], rock = [];
-  const treePalette = ["#304b45", "#3b5650", "#344c49", "#405a58", "#475e5c"];
-  const snowPalette = ["#b3c9d9", "#d4e0e8", "#bfcfda", "#e0ebf1"];
+  const treePalette = ["#d5dfd5", "#e7ece3", "#c2d0c5", "#ebeee5", "#ccd8cd"];
+
   // Scatter in groves, with a falloff up the exposed mountain faces.
   let placed = 0;
-  for (let j = 0; j < 12000 && placed < 1250; j++) {
+  for (let j = 0; j < 18000 && placed < 1800; j++) {
     const x = (random() - 0.5) * 1040, z = -130 + random() * 1990;
     const d = road.nearest(x, z).distance;
-    if (d < 16 || d > 315 || (z < 95 && d < 45) || (z > 1600 && d < 45)) continue;
+    if (d < 16 || d > 340 || (z < 95 && d < 42) || (z > 1600 && d < 46)) continue;
     const y = road.heightAt(x, z);
     const h = road.heightAt(x + 2, z + 2), slope = Math.abs(h - y) / 2.82;
     if (slope > 0.65 || y > 210) continue;
     const grove = fbm(x * 0.016 + 100, z * 0.016 + 100);
-    if (random() > 0.38 + smooth(0.39, 0.65, grove) * 0.60) continue;
-    const size = 6.5 + Math.pow(random(), 0.64) * 11.2;
+    if (random() > 0.12 + smooth(0.31, 0.64, grove) * .86) continue;
+    const size = 7 + Math.pow(random(), .9) * 14.7;
     pine.push({ x, y, z, angle: random() * TAU, sx: size * (0.85 + random() * 0.3), sy: size, sz: size, distance: d, color: treePalette[Math.floor(random() * treePalette.length)] });
-    trunks.push({ x, y: y + size * 0.28, z, sx: size * 0.023, sy: size * 0.56, sz: size * 0.023, angle: 0 });
+    trunks.push({x,y:y+size*.44,z,sx:size*.014,sy:size*.88,sz:size*.014,angle:random()*TAU});
     placed++;
   }
-  const trunkMat = new THREE.MeshStandardMaterial({ color: "#4a4342", roughness: 0.99 });
-  // Spatial batches allow camera/shadow frustum culling while keeping draw
-  // calls low. Detailed roadside evergreens give depth without burdening
-  // the distant skyline geometry or dynamic shadow pass.
+  // A handful of curated tall trees near the departure create a natural
+  // close forest edge and provide scale against the patrol buildings.
+  for(let i=9;i<65;i+=5){
+    const p=road.route[i],f=road.frame(i);
+    for(const side of [-1,1]){
+      const d=side*(18+random()*17),x=p.x+f.nx*d,z=p.z+f.nz*d,y=road.heightAt(x,z);
+      const size=9+random()*9;
+      pine.push({x,y,z,angle:random()*TAU,sx:size*(.86+random()*.27),sy:size,sz:size,distance:Math.abs(d),color:treePalette[Math.floor(random()*treePalette.length)]});
+      trunks.push({x,y:y+size*.44,z,sx:size*.015,sy:size*.88,sz:size*.015,angle:random()*TAU});
+    }
+  }
+  const trunkMat=pbr(maps,"pine_bark","#c0b4a2",1,4,{normalScale:new THREE.Vector2(.62,.62)});
+  // Spatial batches allow camera and shadow frustum culling while keeping
+  // geometry instanced, including alpha-tested foliage.
   function chunks(objects, geo, mat, shadow) {
     const bins = new Map();
     for (const o of objects) {
-      const key = Math.floor(o.z / 230);
+      const key = Math.floor(o.z / 210);
       if (!bins.has(key)) bins.set(key, []);
       bins.get(key).push(o);
     }
     for (const group of bins.values()) instanced(scene, geo, mat, group, shadow);
   }
-  chunks(trunks, new THREE.CylinderGeometry(0.58, 1, 1, 6), trunkMat, false);
-  const snowMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94, side: THREE.DoubleSide });
-  const pineMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
-  const roadside = pine.filter(p => p.distance < 72);
-  const shaded = roadside.filter(p => p.distance < 29);
-  const middle = roadside.filter(p => p.distance >= 29);
-  const far = pine.filter(p => p.distance >= 72);
-  const snowTree = p => ({ ...p, color: snowPalette[Math.floor(random() * snowPalette.length)] });
-  const fullPine = evergreenGeometry(), fullSnow = evergreenGeometry(true);
-  chunks(shaded, fullPine, pineMat, true);
-  chunks(middle, fullPine, pineMat, false);
-  chunks(roadside.map(snowTree), fullSnow, snowMat, false);
-  chunks(far, evergreenGeometry(false, true), pineMat, false);
-  chunks(far.map(snowTree), evergreenGeometry(true, true), snowMat, false);
+  const treeMat=new THREE.MeshStandardMaterial({map:maps.fir,color:"#ffffff",roughness:.93,metalness:0,side:THREE.DoubleSide,alphaTest:.28,alphaToCoverage:true});
+  treeMat.shadowSide=THREE.DoubleSide;
+  chunks(trunks,new THREE.CylinderGeometry(.43,1,1,8),trunkMat,false);
+  const detail=pine.filter(p=>p.distance<82);
+  const shaded=detail.filter(p=>p.distance<42), middle=detail.filter(p=>p.distance>=42);
+  const far=pine.filter(p=>p.distance>=82);
+  const nearGeometry=evergreenGeometry(false,0);
+  chunks(shaded,nearGeometry,treeMat,true);
+  chunks(middle,nearGeometry,treeMat,false);
+  chunks(far,evergreenGeometry(true,1),treeMat,false);
   // Smaller snow-coated granite landmarks near the road and lower slopes.
   for (let k = 0; k < 850; k++) {
     const x = (random() - 0.5) * 900, z = random() * 1900 - 100;
@@ -456,7 +420,15 @@ function buildNature(scene, road) {
     c.push(temp.r, temp.g, temp.b);
   }
   rockGeo.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); rockGeo.computeVertexNormals();
-  instanced(scene, rockGeo, new THREE.MeshStandardMaterial({ roughness: 0.96, vertexColors: true }), rock, false);
+  const stoneMat=pbr(maps,"rock_face_04","#ffffff",1,1,{vertexColors:true,normalScale:new THREE.Vector2(.8,.8)});
+  stoneMat.onBeforeCompile=sh=>{
+    sh.uniforms.rockSnow={value:maps.snow_02.map};
+    sh.fragmentShader=sh.fragmentShader.replace("#include <common>","#include <common>\nuniform sampler2D rockSnow;")
+      .replace("#include <map_fragment>",`float cap=smoothstep(.25,.72,vColor.r); diffuseColor.rgb*=mix(texture2D(map,vMapUv).rgb,texture2D(rockSnow,vMapUv).rgb,cap);`)
+      .replace("#include <color_fragment>","");
+  };
+  stoneMat.customProgramCacheKey=()=>"frostline-rock-v2";
+  instanced(scene, rockGeo, stoneMat, rock, false);
 }
 
 function material(color, roughness = 0.8, metalness = 0) {
@@ -551,8 +523,9 @@ function buildFurniture(scene, road) {
     }
     putBox(g, gateFrame, 0, h - 0.20, 0, 17.4, 0.47, 0.46);
     putBox(g, black, 0, h - 0.73, 0, 8.2, 1.42, 0.25);
-    const title = i === road.checkpoints.length - 1 ? "RESCUE BASE" : `CHECKPOINT ${String(i + 1).padStart(2, "0")}`;
-    const subtitle = i === road.checkpoints.length - 1 ? "ARRIVAL • HOLD POSITION" : "FROSTLINE RESCUE ROUTE";
+    const titles=["RELAY CONTACT","STRANDED CREW","SUPPLY CACHE","AVALANCHE PASS","RIDGE RELAY","RESCUE BASE"];
+    const subtitles=["01 / RADIO CHECK","02 / STOP AND HOLD","03 / STOP AND LOAD","04 / REDUCED SPEED","05 / RADIO CHECK","06 / STOP AND DELIVER"];
+    const title=titles[i],subtitle=subtitles[i];
     putSign(g, title, subtitle, 0, h - 0.73, -0.14, 8, 1.36, Math.PI);
     const lamp = emissive(i === 0 ? "#ffb248" : "#a3b5c2", i === 0 ? 1.8 : 0.25);
     for (const side of [-1, 1]) {
@@ -574,9 +547,9 @@ function buildFurniture(scene, road) {
 
 // Hand-built alpine service cabins. Their warm windows and radio mast provide
 // a recognizable destination in the landscape.
-function buildStations(scene, road) {
-  const foundation = material("#536068"), timber = material("#4d4945", 0.94), siding = material("#74736e", 0.88),
-    roof = material("#33414b", 0.62, 0.12), snowRoof = material("#dbe7ee", 0.93), trim = material("#262f35", 0.75),
+function buildStations(scene, road,maps) {
+  const foundation=pbr(maps,"facade_concrete","#a1a6a3",2,1), timber=pbr(maps,"wood_planks","#61574b",3,2), siding=pbr(maps,"wood_planks","#c4b8a0",3,2),
+    roof=pbr(maps,"corrugated_metal","#6e767a",4,2,{metalness:.22,roughness:.85}), snowRoof=pbr(maps,"snow_02","#ffffff",2,2),trim=material("#262f35",.75),
     glass = emissive("#ffc57b", 0.8), signGlow = emissive("#f3b259", 0.8), red = material("#9c513d", 0.63, 0.12);
   function station(idx, side, large) {
     const p = road.route[idx], f = road.frame(idx);
@@ -643,7 +616,7 @@ function buildStations(scene, road) {
   station(4, 1, false);
   station(road.route.length - 4, -1, true);
   // A perimeter snowfield and alpine crossing shelter between stations.
-  for (const idx of [Math.round(road.route.length * 0.45), Math.round(road.route.length * 0.72)]) {
+  for (const idx of [road.checkpointIndices[1],road.checkpointIndices[2]]) {
     const p = road.route[idx], f = road.frame(idx);
     const side = idx % 2 === 0 ? 1 : -1, x = p.x + f.nx * side * 18.5, z = p.z + f.nz * side * 18.5;
     const g = new THREE.Group(); g.position.set(x, road.heightAt(x, z), z); g.rotation.y = f.angle;
@@ -657,50 +630,176 @@ function buildStations(scene, road) {
   }
 }
 
-function buildSky(scene) {
-  const geo = new THREE.SphereGeometry(4100, 32, 20);
-  const mat = new THREE.ShaderMaterial({
-    side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { sunDirection: { value: new THREE.Vector3(-0.54, 0.19, 0.82).normalize() } },
-    vertexShader: `
-      varying vec3 vDir;
-      void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
-    `,
-    fragmentShader: `
-      varying vec3 vDir;
-      uniform vec3 sunDirection;
-      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1,311.7))) * 43758.5453); }
-      float n2(vec2 p) {
-        vec2 i=floor(p), f=fract(p); vec2 u=f*f*(3.0-2.0*f);
-        return mix(mix(hash(i),hash(i+vec2(1.,0.)),u.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),u.x),u.y);
+function buildMissionProps(scene, road, maps) {
+  const colliders = [];
+  const dark=material("#22272b",.66,.3), steel=material("#77838a",.44,.65),
+    orange=material("#d2672c",.47,.08), gray=material("#c4c2b6",.55,.09),
+    glass=material("#26343e",.23,.32), rubber=material("#242529",.94),
+    yellow=material("#e3ab43",.53), blue=material("#325567",.82),
+    redLamp=emissive("#ff593b",.8), amberLamp=emissive("#ffb34b",1.65),
+    headLamp=emissive("#f5f0d5",.9),
+    crates=pbr(maps,"wood_planks","#d0b18a",1,1),
+    rockMat=pbr(maps,"rock_face_04","#b5b4b0",1,1),
+    freshSnow=pbr(maps,"snow_02","#f2f3f1",1,1),
+    concrete=pbr(maps,"facade_concrete","#9fa8a7",2,1);
+  function groupAt(idx, side, distance, along=0, additionalAngle=0){
+    const p=road.route[idx],f=road.frame(idx);
+    const g=new THREE.Group();
+    const x=p.x+f.nx*side*distance+f.tx*along,z=p.z+f.nz*side*distance+f.tz*along;
+    g.position.set(x,road.heightAt(x,z),z);g.rotation.y=f.angle+additionalAngle;
+    scene.add(g);return g;
+  }
+  function collider(g,radius=1.5, label="roadside hazard"){
+    if(road.nearest(g.position.x,g.position.z).distance>radius+8.3){const c={x:g.position.x,z:g.position.z,radius,label};colliders.push(c);return c;}
+  }
+  function cyl(g,mat,x,y,z,r1,r2,height,seg=12){
+    const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,height,seg),mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;
+  }
+  function van(g,paint,stranded=false){
+    // Background service van with separate tyres, wheel hubs, bumpers, glazing,
+    // equipment rack and contrasting livery. Much smaller than the active rover.
+    putBox(g,dark,0,.78,0,2.06,.37,4.9);
+    putBox(g,paint,0,1.35,-.30,2.05,1.05,4.65);
+    putBox(g,gray,0,2.04,-.70,1.98,1.22,3.60);
+    // Cabin glazing strips: front windscreen, sides and rear dark glazing.
+    putBox(g,glass,0,2.08,1.17,1.75,.79,.07);
+    for(const side of [-1,1]){
+      putBox(g,glass,side*1.008,2.08,.58,.04,.72,1.02);
+      putBox(g,glass,side*1.008,2.08,-1.0,.04,.72,1.42);
+      putBox(g,paint,side*1.06,1.40,-.30,.08,.35,4.4);
+      putBox(g,dark,side*1.18,1.79,1.34,.32,.21,.18);
+      for(const z of [-1.52,1.42]){
+        const tire=cyl(g,rubber,side*1.03,.6,z,.53,.53,.32,16);tire.rotation.z=Math.PI/2;
+        const hub=cyl(g,steel,side*1.215,.6,z,.29,.29,.035,12);hub.rotation.z=Math.PI/2;
       }
-      void main() {
-        vec3 d=normalize(vDir); float y=max(d.y,0.);
-        vec3 zenith=vec3(0.085,0.165,0.25), horizon=vec3(0.50,0.56,0.60);
-        vec3 col=mix(horizon,zenith,pow(y,0.65));
-        float sun=max(0.,dot(d,sunDirection));
-        float glow=pow(sun,12.)*exp(-y*0.85);
-        col=mix(col,vec3(0.96,0.57,0.32),glow*0.56);
-        col += vec3(0.72,0.45,0.17)*pow(sun,180.);
-        float sunDisk=smoothstep(0.99945,0.99973,sun);
-        col=mix(col,vec3(1.0,0.89,0.66),sunDisk*0.99);
-        vec2 p=vec2(atan(d.z,d.x)*2.3,d.y*19.);
-        float cloud = n2(p)*0.57 + n2(p*2.1+5.)*0.27+n2(p*5.0+12.)*0.16;
-        float streak=smoothstep(0.54,0.75,cloud)*smoothstep(0.05,0.12,y)*(1.-smoothstep(0.39,0.73,y));
-        col = mix(col,mix(vec3(0.43,0.48,0.54),vec3(0.82,0.54,0.40),glow),streak*0.44);
-        col=mix(col,vec3(0.42,0.49,0.55),(1.-smoothstep(-0.23,-0.06,d.y)));
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
+      putBox(g,headLamp,side*.65,1.16,2.05,.42,.29,.12);
+      putBox(g,redLamp,side*.72,1.28,-2.70,.27,.48,.11);
+      putBox(g,dark,side*.52,2.72,-.2,.12,.13,2.8);
+    }
+    putBox(g,dark,0,.86,2.19,2.16,.24,.38);
+    putBox(g,dark,0,.87,-2.77,2.18,.25,.35);
+    putBox(g,steel,0,1.18,2.12,1.22,.32,.05);
+    putBox(g,gray,0,1.58,1.63,1.92,.40,.96);
+    putBox(g,glass,0,2.10,-2.51,1.65,.72,.07);
+    putBox(g,amberLamp,0,2.79,.38,1.29,.14,.22);
+    if(stranded){
+      putBox(g,gray,0,1.90,1.77,1.85,.08,.96).rotation.x=-.55;
+      putBox(g,orange,0,1.46,-.49,2.08,.20,3.5);
+    }
+  }
+  function person(g,x,z,jacket){
+    const human=new THREE.Group();human.position.set(x,0,z);g.add(human);
+    const headMat=material("#c3a28c",.94);
+    const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.42,4,9),jacket);
+    torso.position.y=1.23;torso.castShadow=true;human.add(torso);
+    for(const side of [-1,1]){
+      const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.095,.65,3,7),dark);
+      leg.position.set(.112*side,.52,0);leg.castShadow=true;human.add(leg);
+      putBox(human,rubber,.112*side,.12,.055,.24,.20,.38);
+      const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.085,.43,3,7),jacket);
+      arm.position.set(.32*side,1.20,.02);arm.rotation.z=side*.19;human.add(arm);
+    }
+    const head=new THREE.Mesh(new THREE.SphereGeometry(.136,10,8),headMat);head.position.y=1.75;human.add(head);
+    const cap=new THREE.Mesh(new THREE.SphereGeometry(.146,10,7,0,TAU,0,Math.PI*.63),yellow);cap.position.y=1.80;human.add(cap);
+    putBox(human,gray,0,1.18,-.26,.32,.12,.04);
+    return human;
+  }
+  function supply(g,x,z,count){
+    for(let i=0;i<count;i++){
+      const a=(i%3)-1,b=Math.floor(i/3)%2;
+      const stack=Math.floor(i/6);
+      const px=x+a*1.08,pz=z+b*1.06,py=.54+stack*1.04;
+      putBox(g,crates,px,py,pz,1.01,1.02,1.0);
+      for(const side of [-1,1]){
+        putBox(g,dark,px+side*.4,py,pz,.074,1.04,1.05);
+        putBox(g,dark,px,py,pz+side*.42,1.05,.072,1.04);
       }
-    `
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, 0, 770); mesh.renderOrder = -100; mesh.frustumCulled = false;
-  mesh.name = "Golden dusk atmosphere"; scene.add(mesh);
+    }
+  }
+  function workLight(g,x,z){
+    cyl(g,steel,x,1.5,z,.035,.045,3);
+    putBox(g,headLamp,x,3,z,.64,.32,.27);
+    for(const a of [0,TAU/3,TAU*2/3]) {
+      const m=putBox(g,dark,x+Math.cos(a)*.35,.15,z+Math.sin(a)*.35,.82,.07,.09);
+      m.rotation.y=-a;m.rotation.z=-.1;
+    }
+  }
+  function mast(g,height){
+    cyl(g,concrete,0,.3,0,1,1.25,.6);
+    cyl(g,steel,0,height/2,0,.12,.26,height,8);
+    for(let y=3;y<height;y+=3.3){
+      putBox(g,steel,0,y,0,2.55,.10,.13);
+      putBox(g,steel,0,y,0,.13,.10,2.55);
+      putBox(g,dark,.92,y+.6,0,.2,1.05,.43);
+    }
+    putBox(g,redLamp,0,height+.1,0,.31,.25,.28);
+    putSign(g,"RELAY","ALPINE RADIO",0,2.5,-.25,2.3,.68,Math.PI);
+  }
+  // Checkpoint 1: a roadside radio check.
+  const c1=groupAt(road.checkpointIndices[0],-1,18);mast(c1,17);collider(c1,1.25,"relay mast");
+  const c1box=groupAt(road.checkpointIndices[0],-1,14,-4);
+  putBox(c1box,dark,0,.68,0,1.2,1.36,.85);putBox(c1box,amberLamp,0,1.47,0,.35,.17,.28);
+  // Checkpoint 2: roadside stranded crew and vehicle at a pull-out.
+  const idx2=road.checkpointIndices[1];
+  const c2=groupAt(idx2,1,15.5,-1,.15);van(c2,orange,true);collider(c2,2.4,"stranded service vehicle");
+  const strandedPeople=[person(c2,-2.1,-.8,blue),person(c2,-2.8,.9,orange)];
+  workLight(c2,3.2,-.7);
+  putSign(c2,"STRANDED","CREW PICKUP",0,3.65,-2.8,3.2,.8,Math.PI);
+  // Checkpoint 3: protected roadside supply point.
+  const idx3=road.checkpointIndices[2];
+  const c3=groupAt(idx3,-1,15.5,-1);
+  const cacheCargo=new THREE.Group();c3.add(cacheCargo);supply(cacheCargo,0,0,9);
+  person(c3,2.45,-2,orange);workLight(c3,-2.25,.5);
+  putSign(c3,"SUPPLIES","MEDICAL + RELAY",0,3.45,-1.3,3.6,.95,Math.PI);
+  const cacheCollider=collider(c3,2.15,"supply crates");
+  // Avalanche corridor: signs and visual snow/rock debris beyond clear road.
+  const idx4=road.checkpointIndices[3];
+  const random=rng(725816);
+  for(let i=idx3+8;i<idx4-3;i+=7){
+    const side=i%2?1:-1, distance=12.2+random()*6.2;
+    const g=groupAt(i,side,distance);
+    for(let j=0;j<3;j++){
+      const size=.7+random()*1.8;
+      const b=new THREE.Mesh(new THREE.DodecahedronGeometry(size,1),j===1?freshSnow:rockMat);
+      b.position.set((random()-.5)*2.4,size*.37,(random()-.5)*2.7);
+      b.scale.set(1.1,.57+random()*.35,.8+random()*.45);
+      b.rotation.set(random()*.35,random()*TAU,random()*.25);
+      b.castShadow=true;b.receiveShadow=true;g.add(b);
+    }
+    collider(g,1.65,"avalanche debris");
+  }
+  for(const i of [idx3+7,idx4-10]){
+    const g=groupAt(i,1,11.9);
+    putBox(g,steel,0,1.7,0,.12,3.4,.12);
+    putBox(g,yellow,0,2.5,0,2.5,1.30,.11);
+    putSign(g,"AVALANCHE","ICE • REDUCE SPEED",0,2.5,-.071,2.38,1.18,Math.PI,"#ffd86f","#573e24");
+  }
+  // Checkpoint 5: high ridge radio tower and service shelter.
+  const c5=groupAt(road.checkpointIndices[4],1,18);mast(c5,26);collider(c5,1.25,"ridge relay");
+  const c5g=groupAt(road.checkpointIndices[4],1,15.5,-5);
+  putBox(c5g,concrete,0,.22,0,2.4,.44,2.7);putBox(c5g,dark,0,1.21,0,1.8,1.64,2.1);
+  putBox(c5g,steel,0,2.12,0,2,.19,2.25);
+  // Final rescue base has utility vehicles, personnel, destination signage.
+  const end=road.checkpointIndices[5];
+  const c6=groupAt(end,-1,15.9,-4,.14);van(c6,orange);collider(c6,2.35,"rescue support vehicle");
+  person(c6,2.5,-1.6,orange);person(c6,2.5,.95,blue);
+  const c6s=groupAt(end,1,17.0,-3);supply(c6s,0,0,6);workLight(c6s,2.6,-.8);
+  putSign(c6s,"BASE ARRIVAL","DELIVER MEDICAL RELAY",0,3.25,-1.5,4.2,1.05,Math.PI);
+  collider(c6s,2.1,"rescue supply stack");
+  function setStage(completed){
+    strandedPeople.forEach(p=>p.visible=completed<2);
+    cacheCargo.visible=completed<3;
+    if(cacheCollider){
+      const index=colliders.indexOf(cacheCollider);
+      if(completed>=3&&index>=0)colliders.splice(index,1);
+      if(completed<3&&index<0)colliders.push(cacheCollider);
+    }
+  }
+  return {colliders,setStage};
 }
 
 function buildSnow(scene) {
-  const random = rng(99881), count = 650, pos = new Float32Array(count * 3), speeds = new Float32Array(count);
+  const random = rng(99881), count = 1500, pos = new Float32Array(count * 3), speeds = new Float32Array(count);
   for (let i = 0; i < count; i++) {
     pos[i * 3] = (random() - 0.5) * 105;
     pos[i * 3 + 1] = random() * 42;
@@ -713,10 +812,17 @@ function buildSnow(scene) {
   });
   const geo = new THREE.BufferGeometry();
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const mat = new THREE.PointsMaterial({ map: sprite, transparent: true, depthWrite: false, color: "#dbe8ef", opacity: 0.70, size: 0.38, sizeAttenuation: true, alphaTest: 0.035 });
+  const mat = new THREE.PointsMaterial({ map: sprite, transparent: true, depthWrite: false, color: "#dbe8ef", opacity: 0.54, size: 0.27, sizeAttenuation: true, alphaTest: 0.035 });
   const points = new THREE.Points(geo, mat); points.frustumCulled = false; points.renderOrder = 4; scene.add(points);
-  let initialized = false;
-  return (dt, vehiclePos) => {
+  let initialized = false,activeCount=480,wind=3.8;
+  geo.setDrawRange(0,activeCount);
+  function setProfile(profileId){
+    const whiteout=profileId==="whiteout";
+    activeCount=whiteout?1500:480;wind=whiteout?12:3.8;
+    geo.setDrawRange(0,activeCount);
+    mat.opacity=whiteout?.74:.54; mat.size=whiteout?.40:.27;
+  }
+  const update=(dt, vehiclePos) => {
     if (!vehiclePos) return;
     const vx = vehiclePos.x, vy = vehiclePos.y, vz = vehiclePos.z;
     if (!initialized) {
@@ -725,21 +831,24 @@ function buildSnow(scene) {
     }
     for (let i = 0; i < count; i++) {
       const p = i * 3;
-      pos[p] += dt * (3.6 + speeds[i] * 0.35); pos[p + 1] -= dt * speeds[i]; pos[p + 2] -= dt * 1.25;
+      pos[p] += dt * (wind + speeds[i] * 0.35); pos[p + 1] -= dt * speeds[i]; pos[p + 2] -= dt * 1.25;
       if (Math.abs(pos[p] - vx) > 54) pos[p] = vx + (random() - 0.5) * 105;
       if (Math.abs(pos[p + 2] - (vz + 15)) > 56) pos[p + 2] = vz + 15 + (random() - 0.5) * 105;
       if (pos[p + 1] < vy - 3 || pos[p + 1] > vy + 48) pos[p + 1] = vy + 42 * random() + 3;
     }
     geo.attributes.position.needsUpdate = true;
   };
+  return {update,setProfile};
 }
 
-export function createWorld(scene) {
+export async function createWorld(scene) {
+  const maps=await loadWorldAssets();
   const road = buildRoad();
-  buildSky(scene); buildTerrain(scene, road); buildTrack(scene, road);
-  buildNature(scene, road);
+  buildTerrain(scene, road,maps); buildTrack(scene, road,maps);
+  buildNature(scene, road,maps);
   const furniture = buildFurniture(scene, road);
-  buildStations(scene, road);
+  buildStations(scene, road,maps);
+  const mission = buildMissionProps(scene,road,maps);
   const snowUpdate = buildSnow(scene);
   return {
     heightAt: road.heightAt,
@@ -747,8 +856,10 @@ export function createWorld(scene) {
     route: road.route,
     checkpoints: road.checkpoints,
     checkpointGates: furniture.gates.map(g => g.group),
-    setActiveCheckpoint: furniture.setActiveCheckpoint,
-    setCheckpoint: index => furniture.setActiveCheckpoint(index + 1),
-    update: snowUpdate
+    setActiveCheckpoint: index=>{furniture.setActiveCheckpoint(index);mission.setStage(index);},
+    setCheckpoint: index=>{furniture.setActiveCheckpoint(index+1);mission.setStage(index+1);},
+    setMissionProfile: snowUpdate.setProfile,
+    colliders: mission.colliders,
+    update: snowUpdate.update
   };
 }

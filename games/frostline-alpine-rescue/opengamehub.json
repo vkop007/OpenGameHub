@@ -1,7 +1,7 @@
 {
-  "name": "Frostline — Alpine Rescue",
-  "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Navigate icy switchbacks, reach emergency beacons, and deliver supplies before the storm closes in.",
-  "version": "1.0.0",
+  "name": "Frostline \u2014 Alpine Rescue",
+  "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Locate a stranded crew, stop to load relief supplies, manage icy-road hazards and vehicle condition, then deliver everyone safely. Two replayable mission profiles with distinct weather, handling, and deadlines.",
+  "version": "2.0.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",
@@ -9,7 +9,23 @@
   "entry": "index.html",
   "thumbnail": "thumbnail.jpg",
   "category": "racing",
-  "tags": ["3d", "driving", "simulation", "time-trial", "adventure", "threejs"],
-  "controls": ["WASD / Arrow Keys to Drive", "Space to Brake", "R to Recover to Route", "C to Change Camera", "P or Esc to Pause", "M to Toggle Sound", "Touch Driving Controls"],
+  "tags": [
+    "3d",
+    "driving",
+    "simulation",
+    "rescue",
+    "time-trial",
+    "adventure",
+    "threejs"
+  ],
+  "controls": [
+    "WASD / Arrow Keys to Drive",
+    "Space to Brake and Hold Position",
+    "R to Recover (Time and Condition Penalty)",
+    "C to Change Camera",
+    "P or Esc to Pause",
+    "M to Toggle Sound",
+    "Touch Driving Controls"
+  ],
   "aspectRatio": "16:9"
 }

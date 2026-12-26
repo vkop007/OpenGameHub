@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-26T03:12:40.331Z",
+  "generatedAt": "2026-12-26T03:34:18.565Z",
   "games": [
     {
       "id": "frostline-alpine-rescue",
       "name": "Frostline — Alpine Rescue",
-      "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Navigate icy switchbacks, reach emergency beacons, and deliver supplies before the storm closes in.",
+      "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Locate a stranded crew, stop to load relief supplies, manage icy-road hazards and vehicle condition, then deliver everyone safely. Two replayable mission profiles with distinct weather, handling, and deadlines.",
       "author": "vkop007",
       "engine": "threejs",
       "framework": "vanilla",
@@ -14,25 +14,26 @@
         "3d",
         "driving",
         "simulation",
+        "rescue",
         "time-trial",
         "adventure",
         "threejs"
       ],
       "thumbnail": "/games-thumbnails/frostline-alpine-rescue.jpg",
-      "playUrl": "/_games/frostline-alpine-rescue/1.0.0/index.html",
-      "version": "1.0.0",
+      "playUrl": "/_games/frostline-alpine-rescue/2.0.0/index.html",
+      "version": "2.0.0",
       "status": "published",
       "controls": [
         "WASD / Arrow Keys to Drive",
-        "Space to Brake",
-        "R to Recover to Route",
+        "Space to Brake and Hold Position",
+        "R to Recover (Time and Condition Penalty)",
         "C to Change Camera",
         "P or Esc to Pause",
         "M to Toggle Sound",
         "Touch Driving Controls"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 1115358
+      "bundleSizeBytes": 21173561
     },
     {
       "id": "honeycomb-horror",
