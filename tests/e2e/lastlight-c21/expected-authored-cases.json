@@ -1,0 +1,667 @@
+{
+  "scope": "Actual authored finale source and representative earlier C20 crane view expectations; production native proof required.",
+  "cases": [
+    {
+      "level": 3,
+      "view": 5,
+      "fernCount": 4,
+      "poses": [
+        [
+          -16,
+          68,
+          -156,
+          0.35
+        ],
+        [
+          18,
+          72,
+          -172,
+          -0.55
+        ]
+      ],
+      "camera": {
+        "name": "L3 Zenith Tower 82m Beacon",
+        "position": [
+          24,
+          90,
+          -318
+        ],
+        "lookAt": [
+          0,
+          83,
+          -354
+        ],
+        "fov": 75
+      },
+      "bodies": [
+        {
+          "center": [
+            0,
+            26.84,
+            1
+          ],
+          "size": [
+            18,
+            53.68,
+            22
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 17,
+          "floorMetres": 3.1576470588235295,
+          "originalFloorMetres": 1.342
+        },
+        {
+          "center": [
+            0,
+            21.84,
+            -28
+          ],
+          "size": [
+            20,
+            43.68,
+            27
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 14,
+          "floorMetres": 3.12,
+          "originalFloorMetres": 1.365
+        },
+        {
+          "center": [
+            0,
+            22.24,
+            -61.5
+          ],
+          "size": [
+            8,
+            44.48,
+            8
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 14,
+          "floorMetres": 3.177142857142857,
+          "originalFloorMetres": 1.39
+        },
+        {
+          "center": [
+            0,
+            22.64,
+            -86
+          ],
+          "size": [
+            7.6,
+            45.28,
+            7
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 14,
+          "floorMetres": 3.2342857142857144,
+          "originalFloorMetres": 1.1320000000000001
+        },
+        {
+          "center": [
+            0,
+            24.14,
+            -187.5
+          ],
+          "size": [
+            16,
+            48.28,
+            15
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 15,
+          "floorMetres": 3.2186666666666666,
+          "originalFloorMetres": 1.207
+        },
+        {
+          "center": [
+            0,
+            25.44,
+            -223.5
+          ],
+          "size": [
+            24,
+            50.88,
+            49
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 16,
+          "floorMetres": 3.18,
+          "originalFloorMetres": 1.272
+        },
+        {
+          "center": [
+            0,
+            26.74,
+            -279
+          ],
+          "size": [
+            20,
+            53.48,
+            46
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 17,
+          "floorMetres": 3.145882352941176,
+          "originalFloorMetres": 1.337
+        },
+        {
+          "center": [
+            0,
+            40.84,
+            -354
+          ],
+          "size": [
+            16,
+            81.68,
+            16
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 26,
+          "floorMetres": 3.141538461538462,
+          "originalFloorMetres": 1.27625
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "view": 5,
+      "fernCount": 6,
+      "poses": [
+        [
+          -14,
+          58,
+          -140,
+          0.25
+        ]
+      ],
+      "camera": {
+        "name": "L2 Apex Spire Beacon",
+        "position": [
+          20,
+          75,
+          -255
+        ],
+        "lookAt": [
+          0,
+          69,
+          -286
+        ],
+        "fov": 75
+      },
+      "bodies": [
+        {
+          "center": [
+            0,
+            21.84,
+            2
+          ],
+          "size": [
+            16,
+            43.68,
+            20
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 14,
+          "floorMetres": 3.12,
+          "originalFloorMetres": 1.365
+        },
+        {
+          "center": [
+            0,
+            17.84,
+            -25.5
+          ],
+          "size": [
+            18,
+            35.68,
+            26
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 11,
+          "floorMetres": 3.2436363636363637,
+          "originalFloorMetres": 1.115
+        },
+        {
+          "center": [
+            0,
+            18.24,
+            -58.8
+          ],
+          "size": [
+            7.5,
+            36.48,
+            7.6
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 11,
+          "floorMetres": 3.316363636363636,
+          "originalFloorMetres": 1.14
+        },
+        {
+          "center": [
+            0,
+            18.44,
+            -92
+          ],
+          "size": [
+            16,
+            36.88,
+            24
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 12,
+          "floorMetres": 3.0733333333333337,
+          "originalFloorMetres": 1.1525
+        },
+        {
+          "center": [
+            0,
+            18.24,
+            -119.5
+          ],
+          "size": [
+            16,
+            36.48,
+            18
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 11,
+          "floorMetres": 3.316363636363636,
+          "originalFloorMetres": 1.14
+        },
+        {
+          "center": [
+            0,
+            19.74,
+            -169
+          ],
+          "size": [
+            14,
+            39.48,
+            14
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 12,
+          "floorMetres": 3.2899999999999996,
+          "originalFloorMetres": 1.23375
+        },
+        {
+          "center": [
+            -4.2,
+            20.94,
+            -183
+          ],
+          "size": [
+            6.4,
+            41.88,
+            8
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 13,
+          "floorMetres": 3.221538461538462,
+          "originalFloorMetres": 1.30875
+        },
+        {
+          "center": [
+            4.2,
+            21.44,
+            -196.5
+          ],
+          "size": [
+            6.4,
+            42.88,
+            8.6
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 13,
+          "floorMetres": 3.2984615384615386,
+          "originalFloorMetres": 1.34
+        },
+        {
+          "center": [
+            0,
+            21.84,
+            -212
+          ],
+          "size": [
+            12,
+            43.68,
+            12
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 14,
+          "floorMetres": 3.12,
+          "originalFloorMetres": 1.365
+        },
+        {
+          "center": [
+            0,
+            33.84,
+            -286
+          ],
+          "size": [
+            16,
+            67.68,
+            16
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 21,
+          "floorMetres": 3.2228571428571433,
+          "originalFloorMetres": 1.2085714285714286
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "view": 5,
+      "fernCount": 6,
+      "poses": [
+        [
+          -22,
+          62,
+          -176,
+          0.55
+        ]
+      ],
+      "camera": {
+        "name": "Last Light Spire & Beacon",
+        "position": [
+          18,
+          63,
+          -214
+        ],
+        "lookAt": [
+          0,
+          58,
+          -242
+        ],
+        "fov": 75
+      },
+      "bodies": [
+        {
+          "center": [
+            0,
+            14.84,
+            -6
+          ],
+          "size": [
+            18,
+            29.68,
+            32
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 9,
+          "floorMetres": 3.2977777777777777,
+          "originalFloorMetres": 1.2366666666666666
+        },
+        {
+          "center": [
+            0,
+            14.94,
+            -48.5
+          ],
+          "size": [
+            20,
+            29.88,
+            42
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 9,
+          "floorMetres": 3.32,
+          "originalFloorMetres": 1.2449999999999999
+        },
+        {
+          "center": [
+            13,
+            21.84,
+            -95
+          ],
+          "size": [
+            16,
+            43.68,
+            40
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 14,
+          "floorMetres": 3.12,
+          "originalFloorMetres": 1.365
+        },
+        {
+          "center": [
+            -1.5,
+            16.94,
+            -137
+          ],
+          "size": [
+            22,
+            33.88,
+            40
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 11,
+          "floorMetres": 3.08,
+          "originalFloorMetres": 1.4116666666666668
+        },
+        {
+          "center": [
+            0,
+            18.59,
+            -209
+          ],
+          "size": [
+            22,
+            37.18,
+            28
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 12,
+          "floorMetres": 3.098333333333333,
+          "originalFloorMetres": 1.161875
+        },
+        {
+          "center": [
+            0,
+            27.84,
+            -242
+          ],
+          "size": [
+            16,
+            55.68,
+            16
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 17,
+          "floorMetres": 3.275294117647059,
+          "originalFloorMetres": 1.16
+        }
+      ]
+    },
+    {
+      "level": 1,
+      "view": 4,
+      "fernCount": 6,
+      "poses": [
+        [
+          -22,
+          62,
+          -176,
+          0.55
+        ]
+      ],
+      "camera": {
+        "name": "Skybridge & Crane Canyon",
+        "position": [
+          -16,
+          48,
+          -148
+        ],
+        "lookAt": [
+          4,
+          42,
+          -182
+        ],
+        "fov": 75
+      },
+      "bodies": [
+        {
+          "center": [
+            0,
+            14.84,
+            -6
+          ],
+          "size": [
+            18,
+            29.68,
+            32
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 9,
+          "floorMetres": 3.2977777777777777,
+          "originalFloorMetres": 1.2366666666666666
+        },
+        {
+          "center": [
+            0,
+            14.94,
+            -48.5
+          ],
+          "size": [
+            20,
+            29.88,
+            42
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 9,
+          "floorMetres": 3.32,
+          "originalFloorMetres": 1.2449999999999999
+        },
+        {
+          "center": [
+            13,
+            21.84,
+            -95
+          ],
+          "size": [
+            16,
+            43.68,
+            40
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 14,
+          "floorMetres": 3.12,
+          "originalFloorMetres": 1.365
+        },
+        {
+          "center": [
+            -1.5,
+            16.94,
+            -137
+          ],
+          "size": [
+            22,
+            33.88,
+            40
+          ],
+          "kind": "glass",
+          "style": "curtain",
+          "styleRows": 10,
+          "floors": 11,
+          "floorMetres": 3.08,
+          "originalFloorMetres": 1.4116666666666668
+        },
+        {
+          "center": [
+            0,
+            18.59,
+            -209
+          ],
+          "size": [
+            22,
+            37.18,
+            28
+          ],
+          "kind": "concrete",
+          "style": "masonry",
+          "styleRows": 6,
+          "floors": 12,
+          "floorMetres": 3.098333333333333,
+          "originalFloorMetres": 1.161875
+        },
+        {
+          "center": [
+            0,
+            27.84,
+            -242
+          ],
+          "size": [
+            16,
+            55.68,
+            16
+          ],
+          "kind": "glass",
+          "style": "modern",
+          "styleRows": 12,
+          "floors": 17,
+          "floorMetres": 3.275294117647059,
+          "originalFloorMetres": 1.16
+        }
+      ]
+    }
+  ]
+}
