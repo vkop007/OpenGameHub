@@ -12,6 +12,7 @@
  */
 import * as THREE from 'three';
 import { canRenderDoorFrom } from './visibility.js?v=3';
+import {commitDoorMotion,motionProfile,clearDoorMotion} from './door-motion.js?v=1';
 
 export const HEX_RADIUS = 5.8; // Outer radius in meters (flat-to-flat ~10.05m)
 export const WALL_HEIGHT = 4.2;
@@ -618,6 +619,8 @@ export function buildMaze3D(mazeGraph, materials, doorGltf = null, options = {})
           animDuration,
           open: false,
           progress: 0,
+          pendingMotion:null,
+          motionGentle:false,
           slideDist: DOOR_WIDTH - 0.18,
           audioState: {
             lastOpenCmd: false,
@@ -712,6 +715,7 @@ export function resolvePlayerCollisions(pos, radius, colliders) {
 }
 
 export function setDoorImmediate(d, isOpen, audio = null) {
+  clearDoorMotion(d);
   d.open = !!isOpen;
   d.progress = isOpen ? 1 : 0;
   if (d.audioState) {
@@ -764,6 +768,10 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
 
     if (st && st.lastOpenCmd !== d.open) {
       st.lastOpenCmd = d.open;
+      commitDoorMotion(d);
+      // A reversing door starts a new controlled swing (the old sound
+      // tail fades); a prior player's gentle mode never leaks to monsters.
+      if(st.creakHandle&&audio){audio.stopDoorCreak(st.creakHandle);st.creakHandle=null;}
       if (d.open) {
         st.grabPlayed = false;
         st.clickPlayed = false;
@@ -775,14 +783,26 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
       if (d.doorModel && d.doorAnimClip && !d.mixer) {
         ensureDoorMixer(d, d.progress * d.animDuration);
       }
+    }else if(d.pendingMotion){
+      // Two opposite inputs can occur within one software/game frame. If
+      // they cancel the direction but the leaf is STILL MOVING, the most
+      // recent explicit command's style must win (e.g. stand and push an
+      // eased leaf). Keep the existing hinge phase/event flags; only stop
+      // a prior creak tail when its speed/gain would now be incorrect.
+      const stillMoving=Math.abs(target-d.progress)>.002;
+      if(stillMoving&&d.pendingMotion.target===d.open&&!!d.pendingMotion.gentle!==!!d.motionGentle){
+        commitDoorMotion(d);
+        if(st?.creakHandle&&audio){audio.stopDoorCreak(st.creakHandle);st.creakHandle=null;}
+      }else d.pendingMotion=null;
     }
+    const motion=motionProfile(d);
 
     if (d.mixer && d.openAction) {
       const targetTime = d.open ? d.animDuration : 0;
       const prevNorm = d.openAction.time / d.animDuration;
 
       if (Math.abs(d.openAction.time - targetTime) > 0.002) {
-        const speed = d.open ? 1.75 : 2.10;
+        const speed = (d.open ? 1.75 : 2.10)*motion.speedScale;
         const dir = d.open ? 1 : -1;
         d.openAction.paused = false;
         d.openAction.time = Math.max(0, Math.min(d.animDuration, d.openAction.time + dir * dt * speed));
@@ -794,15 +814,15 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
           if (d.open) {
             if (!st.grabPlayed && currNorm > 0.001) {
               st.grabPlayed = true;
-              audio.playDoorHandleGrab(d.center);
+              audio.playDoorHandleGrab(d.center,motion.gain);
             }
             if (!st.clickPlayed && prevNorm < 0.14 && currNorm >= 0.14) {
               st.clickPlayed = true;
-              audio.playDoorLatchClick(d.center);
+              audio.playDoorLatchClick(d.center,motion.gain);
             }
             const inSwingPhase = currNorm >= 0.21 && currNorm < 0.70;
             if (inSwingPhase) {
-              if (!st.creakHandle) st.creakHandle = audio.startDoorCreak(d.center);
+              if (!st.creakHandle) st.creakHandle = audio.startDoorCreak(d.center,motion.gain,motion.speedScale);
               const phaseU = (currNorm - 0.21) / (0.70 - 0.21);
               const velocityWeight = Math.sin(phaseU * Math.PI) * (0.45 + 0.55 * phaseU);
               audio.updateDoorCreak(st.creakHandle, velocityWeight, phaseU);
@@ -812,12 +832,12 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
             }
             if (!st.openThudPlayed && prevNorm < 0.70 && currNorm >= 0.70) {
               st.openThudPlayed = true;
-              audio.playDoorStopThud(d.center, false);
+              audio.playDoorStopThud(d.center,false,motion.gain);
             }
           } else {
             const inCloseSwing = currNorm <= 0.82 && currNorm > 0.08;
             if (inCloseSwing) {
-              if (!st.creakHandle) st.creakHandle = audio.startDoorCreak(d.center);
+              if (!st.creakHandle) st.creakHandle = audio.startDoorCreak(d.center,motion.gain,motion.speedScale);
               const phaseU = 1.0 - (currNorm - 0.08) / (0.82 - 0.08);
               const velocityWeight = Math.sin(phaseU * Math.PI) * 0.75;
               audio.updateDoorCreak(st.creakHandle, velocityWeight, 1.0 - phaseU);
@@ -827,7 +847,7 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
             }
             if (!st.closeThudPlayed && prevNorm > 0.05 && currNorm <= 0.05) {
               st.closeThudPlayed = true;
-              audio.playDoorStopThud(d.center, true);
+              audio.playDoorStopThud(d.center,true,motion.gain);
             }
           }
         }
@@ -844,7 +864,7 @@ export function updateDoors(doors, dt, audio = null, camPos = null, disableCulli
         }
       }
     } else if (!d.doorModel && Math.abs(d.progress - target) > 0.001) {
-      d.progress += (target - d.progress) * Math.min(1, dt * 6.5);
+      d.progress += (target - d.progress) * Math.min(1, dt * 6.5 * motion.speedScale);
       d.leaf.position.x = d.progress * d.slideDist;
     }
   }

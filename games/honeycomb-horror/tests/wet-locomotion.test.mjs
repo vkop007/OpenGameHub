@@ -32,11 +32,11 @@ test('original dampness texture is deterministic, seamless, finite and a minorit
 test('exact r170 wet PBR patch composes original hook and native atmospheric fog, two material variants',()=>{
  assert.equal(THREE.REVISION,'170');
  const tex=createWetnessTexture(THREE,32),state={value:1},fog=createHorrorAtmosphere(THREE);
- const seep={value:new THREE.Vector2(47.65,11.75)};
+ const seep={value:new THREE.Vector2(47.65,11.75)},sedimentMode={value:1};
  const materials=['wall','floor'].map(k=>{
   const m=new THREE.MeshStandardMaterial({roughness:.91,metalness:.06});let hook=0;
   m.onBeforeCompile=()=>hook++;
-  assert.ok(patchWetSurface(THREE,m,k,tex,state,k==='floor'?seep:null));
+  assert.ok(patchWetSurface(THREE,m,k,tex,state,k==='floor'?seep:null,k==='floor'?tex:null,sedimentMode));
   assert.ok(patchHorrorAtmosphere(THREE,m,fog));
   const shader={vertexShader:THREE.ShaderLib.standard.vertexShader,fragmentShader:THREE.ShaderLib.standard.fragmentShader,uniforms:{}};
   m.onBeforeCompile(shader,{});
@@ -49,7 +49,8 @@ test('exact r170 wet PBR patch composes original hook and native atmospheric fog
   assert.equal(shader.uniforms.honeyWetTexture.value,tex);
   assert.equal(shader.uniforms.honeyWetEnabled,state);
   assert.equal(shader.uniforms.honeyWetSeepEnabled.value,k==='floor'?1:0);
-  if(k==='floor')assert.equal(shader.uniforms.honeyWetSeepCenter,seep);
+  if(k==='floor'){assert.equal(shader.uniforms.honeyWetSeepCenter,seep);assert.equal(shader.uniforms.honeySedimentMap.value,tex);assert.equal(shader.uniforms.honeySedimentEnabled,sedimentMode);}
+  else assert.equal(shader.uniforms.honeySedimentEnabled.value,0);
   assert.equal(shader.uniforms.honeyMode,fog.honeyMode);
   assert.equal(m.metalness,.06,'does not fake wet dielectric as metal');
   return m;
