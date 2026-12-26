@@ -273,6 +273,21 @@
       "license": "CC0",
       "licenseURL": "https://polyhaven.com/license",
       "notes": "Original author 1K PBR glTF payload, exact official API file hashes verified; local immutable asset closure."
+    },
+    "medical_box": {
+      "path": "assets/models/medical_box/medical_box_1k.gltf",
+      "role": "single-use medical station",
+      "expectedHeight": 0.350169,
+      "rotationFix": [
+        1.5707963267948966,
+        0,
+        0
+      ],
+      "source": "https://polyhaven.com/a/medical_box",
+      "author": "Ulan Cabanilla",
+      "license": "CC0",
+      "licenseURL": "https://polyhaven.com/license",
+      "notes": "Original authored 1K PBR glTF, complete verified local asset closure (3,718 indexed triangles). Original portable box is mounted upright by game transform; no asset geometry or texture modifications."
     }
   },
   "audio": {
