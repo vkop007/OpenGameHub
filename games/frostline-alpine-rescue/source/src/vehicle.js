@@ -5,6 +5,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { DecalGeometry } from 'three/addons/geometries/DecalGeometry.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {createNightHeadlights} from './nightfall.js';
 
 /**
  * FROSTLINE's field-modified rescue SUV.
@@ -454,10 +455,10 @@ export function createVehicle({renderer}={}) {
   root.userData.width=2.27;
   root.userData.wheelRadius=WHEEL_RADIUS;
   const wheels=[],brakeLights=[];
-  let amber=null,beam=null,coachwork=null,emitSpray=()=>{};
+  let amber=null,beam=null,coachwork=null,nightHeadlights=null,emitSpray=()=>{};
   let angle=0,steering=0,brakeGlow=.7;
   const ready=loadCoachwork(root,renderer,wheels,brakeLights).then(kit=>{
-    amber=kit.amber;beam=kit.beam;coachwork=kit.model;emitSpray=createSnowSpray(root);return root;
+    amber=kit.amber;beam=kit.beam;coachwork=kit.model;nightHeadlights=createNightHeadlights(root,beam);emitSpray=createSnowSpray(root);return root;
   });
   function update({speed=0,steer=0,dt=0,throttle=0,brake=0,time=0,offRoad=false,slip=0,acceleration=0}={}) {
     const step=clamp(Number.isFinite(dt)?dt:0,0,.1), v=Number.isFinite(speed)?speed:0;
@@ -516,5 +517,5 @@ export function createVehicle({renderer}={}) {
     const crossbar=new THREE.Mesh(new THREE.BoxGeometry(1.25,.06,.06),steel);crossbar.position.set(0,roofY+.108,.32);group.add(crossbar);
     return group;
   }
-  return {root,ready,update,createSupportVehicle,get headlight(){return beam;}};
+  return {root,ready,update,createSupportVehicle,setMissionProfile:id=>nightHeadlights?.setProfile(id),setGraphicsQuality:tier=>nightHeadlights?.setQuality(tier),nightHeadlightStats:()=>nightHeadlights?.stats()??null,get headlight(){return beam;}};
 }

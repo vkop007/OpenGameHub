@@ -1,4 +1,4 @@
-# FROSTLINE — Alpine Rescue · 2.6
+# FROSTLINE — Alpine Rescue · 2.8
 
 A self-contained Three.js alpine driving and rescue game. A crew is stranded beyond the winter pass, and a relief supply cache needs collecting. Follow the radio relays through the valley, safely load the crew and cargo, and deliver them to the rescue base before the weather window closes.
 
@@ -8,8 +8,9 @@ A self-contained Three.js alpine driving and rescue game. A crew is stranded bey
 |---|---:|---:|---:|
 | Mountain Rescue | 5:00 | 3 seconds | 50 km/h |
 | Whiteout Response | 3:50 | 5 seconds | 42 km/h |
+| Nightfall Dispatch | 4:30 | 4 seconds | 44 km/h |
 
-Both profiles have six sequential objectives: relay contact, crew pickup, supply transfer, avalanche pass, ridge radio relay and delivery at base. The three transfers require a genuinely stationary rover within the loading zone. The Whiteout profile reduces visibility and traction. Excess speed on ice, fast off-road driving, obstacle impacts and route recovery reduce vehicle condition; running out of time or condition ends the mission.
+All three profiles have six sequential objectives: relay contact, crew pickup, supply transfer, avalanche pass, ridge radio relay and delivery at base. The three transfers require a genuinely stationary rover within the loading zone. The Whiteout profile reduces visibility and traction. Nightfall Dispatch offers the complete rescue at actual photographic late-dusk lighting, distinct grip and icy limits, with physically placed twin headlamps and warm local station/road cues. Excess speed on ice, fast off-road driving, obstacle impacts and route recovery reduce vehicle condition; running out of time or condition ends the mission.
 
 Successful runs earn time/condition-based scores and Gold, Silver, or Bronze medals. Personal records and successful mission counts are tracked separately per profile for the current game session. No sign-in, localStorage access, or persistent browser permissions are required.
 
@@ -32,6 +33,8 @@ Successful runs earn time/condition-based scores and Gold, Silver, or Bronze med
 - Distant alpine terrain uses adapted public-domain USGS 3DEP measured geological relief, with natural erosion shapes and ridgelines. The original fictional route, terrain and collision valley are protected within 135 m of the road; measured mountains blend in beyond that distance. Exact local heightfield/source attribution is in `terrain-assets/`. No additional render pass or terrain GPU texture.
 - Surface response adapts to the rescue weather profile: exposed packed-road lanes have localized damp/icy albedo, roughness and normal changes, the ice-sector glaze follows the actual mission hazard, and Whiteout adds powder. Derived real geological macro-normal detail restores measured surface relief omitted by the distant mesh while preserving existing rock/snow PBR texture detail; Low bypasses the extra normal sample. All effects are cosmetic and do not alter friction, road heights or mission rules.
 - During the real pickup/supply holds, the two skinned hikers approach the stopped rover from the shoulder, and a rigged supply technician walks a modeled medical case toward the rover’s rear-side transfer point. Walking, idle and wave actions blend smoothly, actor feet follow the rendered terrain, and chase camera attention follows the actual interaction. Moving off interrupts the hold; stage, deadline, road physics and scoring remain unchanged. Transfer is represented by approach/handoff and mission state, not a fully modeled opening vehicle interior.
+- Nightfall uses a third local CC0 natural dusk panorama and matching HDR image lighting. Two real inverse-square headlights respond to the vehicle pose; Low retains broad beams without projected texture sampling. A single nearest local station light fades with distance and adds no shadow map. Returning to the daytime profiles restores the original single day beam, lighting and weather settings.
+- Alpine service stations use genuine local CC0 timber and slate PBR materials, exposed eaves, thin irregular modeled roof snow caps and window/fixture details; station geometry remains original, not a claimed scanned building.
 - No remote runtime asset requests, analytics, accounts or external service dependencies. Original procedural Web Audio reproduces changing engine pitch/load, virtual gear changes, wind, road noise, snow crunch and tire slip, with short synthesized mission and impact cues. Audio starts after a user gesture and honors mute/pause. No music, recordings or external audio files.
 
 ## Develop and test

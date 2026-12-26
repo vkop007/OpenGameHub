@@ -2,16 +2,16 @@ import * as THREE from 'three';
 
 const DIRECTORY = './world-assets/';
 const MAP_NAMES = ['snow_02','snow_05','asphalt_snow','rock_face_04','pine_bark','wood_planks','corrugated_metal','facade_concrete'];
-export async function loadWorldAssets() {
+export async function loadWorldAssets({siteArt=true}={}) {
   const loader = new THREE.TextureLoader();
   // Desktop keeps authored 2K material detail. Small/coarse-pointer devices
   // resize the decoded texture before upload, reducing GPU mip residency.
   const mobile=matchMedia('(pointer: coarse)').matches || Math.min(screen.width,screen.height)<460;
-  async function load(name, color = false, repeat = true) {
-    const map = await loader.loadAsync(DIRECTORY + name + '.webp');
-    if(mobile && map.image?.width>1024){
+  async function load(name, color = false, repeat = true,extension='.webp',mobileLimit=1024) {
+    const map = await loader.loadAsync(DIRECTORY + name + extension);
+    if(mobile && Math.max(map.image?.width||0,map.image?.height||0)>mobileLimit){
       const resized=document.createElement('canvas');
-      const ratio=Math.min(1,1024/Math.max(map.image.width,map.image.height));
+      const ratio=Math.min(1,mobileLimit/Math.max(map.image.width,map.image.height));
       resized.width=Math.round(map.image.width*ratio);resized.height=Math.round(map.image.height*ratio);
       const context=resized.getContext('2d',{alpha:!repeat});
       context.imageSmoothingQuality='high';
@@ -33,6 +33,14 @@ export async function loadWorldAssets() {
     maps[name] = {map,normalMap,roughnessMap};
   }));
   maps.fir = await load('fir-branch-atlas', true, false);
+  if(siteArt){
+    const definitions=[['siteBeam','site/beam_wall_01_diff_1k','site/beam_wall_01_nor_gl_1k','site/beam_wall_01_rough_1k'],
+      ['siteSlate','site/grey_roof_tiles_02_diff_1k','site/grey_roof_tiles_02_nor_gl_1k','site/grey_roof_tiles_02_arm_1k']];
+    await Promise.all(definitions.map(async ([id,d,n,r])=>{
+      try{const [map,normalMap,roughnessMap]=await Promise.all([load(d,true,true,'.jpg',512),load(n,false,true,'.jpg',512),load(r,false,true,'.jpg',512)]);maps[id]={map,normalMap,roughnessMap};}
+      catch(error){console.warn('Optional cabin site material unavailable:',id,error?.message||error);}
+    }));
+  }
   return maps;
 }
 

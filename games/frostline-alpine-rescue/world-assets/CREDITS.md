@@ -11,3 +11,6 @@ All source imagery below is independently published under the [Poly Haven asset 
 * [Planks Brown 10](https://polyhaven.com/a/planks_brown_10), [Corrugated Iron](https://polyhaven.com/a/corrugated_iron), [Plaster Grey 04](https://polyhaven.com/a/plaster_grey_04) — Rob Tuytel (Planks Brown 10 and Plaster Grey 04); Dimitrios Savva (photography) and Jenelle van Heerden (processing) (Corrugated Iron). 1K WebP conversions of user repository's already licensed Last Light: Rooftop Run asset textures. Their source manifest lists each as CC0.
 
 All procedural terrain, road meshes, trees, props, buildings, signage, checkpoint gates and weather geometry were created for Frostline.
+
+* **Beam Wall 01** (https://polyhaven.com/a/beam_wall_01) — Rob Tuytel, CC0. Original 1K JPEG diffuse/OpenGL normal/roughness maps, locally bundled unchanged in site/ and credited with exact checksums in beam-wall-provenance.json.
+* **Grey Roof Tiles 02** (https://polyhaven.com/a/grey_roof_tiles_02) — Rob Tuytel, CC0. Original 1K JPEG diffuse/OpenGL normal/packed ARM maps, locally bundled unchanged in site/ and credited with exact checksums in slate-roof-provenance.json. Roughness uses the green ARM channel. New timber/stone-roof materials are applied to authored station geometry, not claimed scanned buildings.

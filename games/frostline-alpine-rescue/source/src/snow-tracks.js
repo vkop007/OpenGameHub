@@ -104,5 +104,5 @@ export function createSnowTracks(scene,{surfaceHeight,roadDistance,capacity=720,
     }
   }
   function reset(){cursor=0;count=0;total=0;lastMark=-Infinity;anchor=null;phase=[0,0];clock.value=0;g.setDrawRange(0,0);mesh.visible=false;for(const a of [pa,na,ua,ca,ba])a.clearUpdateRanges();}
-  return {mesh,record,reset,breakTrace:()=>{anchor=null;phase=[0,0];},setProfile:id=>{life.value=id==='whiteout'?30:68;},setEnabled:value=>{enabled=!!value;mesh.visible=enabled&&count>0&&clock.value-lastMark<life.value;},stats:()=>({segments:count,total,capacity,bufferBytes:positions.byteLength+normals.byteLength+uv.byteLength+colors.byteLength+born.byteLength+indices.byteLength,drawCalls:mesh.visible?1:0,lifetime:life.value}),dispose:()=>{scene.remove(mesh);g.dispose();m.dispose();mask.dispose();}};
+  return {mesh,record,reset,breakTrace:()=>{anchor=null;phase=[0,0];},setProfile:id=>{life.value=id==='whiteout'?30:id==='nightfall'?55:68;},setEnabled:value=>{enabled=!!value;mesh.visible=enabled&&count>0&&clock.value-lastMark<life.value;},stats:()=>({segments:count,total,capacity,bufferBytes:positions.byteLength+normals.byteLength+uv.byteLength+colors.byteLength+born.byteLength+indices.byteLength,drawCalls:mesh.visible?1:0,lifetime:life.value}),dispose:()=>{scene.remove(mesh);g.dispose();m.dispose();mask.dispose();}};
 }
