@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import assert from "node:assert/strict";
 import { readRegistryFile } from "../packages/game-registry/src/index.ts";
+import { scanGamesDirectory } from "../packages/game-discovery/src/index.ts";
+import { assertCompleteReleaseRegistry } from "./registry-release-gate.ts";
 import { runLiveBrowserTests } from "../tests/e2e/platform.spec.ts";
 
 const ROOT_DIR = path.resolve(import.meta.dirname, "..");
@@ -60,7 +62,8 @@ async function runBrowserE2EVerification() {
   console.log("=== Running OpenGameHub Production HTML & E2E Checks ===\n");
 
   const registry = readRegistryFile(REGISTRY_PATH);
-  assert.ok(registry.games.length >= 1, "Expected at least 1 published game in generated/games.json");
+  assertCompleteReleaseRegistry(registry, scanGamesDirectory(path.join(ROOT_DIR, "games")));
+  console.log(`✔ Registry release gate: all ${registry.games.length} discovered games published at current versions; zero failures`);
 
   // 1. Verify Homepage (/) prerendered HTML & DOM elements
   const indexHtml = readPage("/");

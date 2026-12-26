@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { scanGamesDirectory, inspectGameFolder } from "../../packages/game-discovery/src/index.ts";
 import { buildAllGames } from "../../packages/game-builder/src/index.ts";
 import { generateGameRegistry } from "../../packages/game-registry/src/index.ts";
+import { assertCompleteReleaseRegistry } from "../../scripts/registry-release-gate.ts";
 
 export async function runPipelineIntegrationTests(): Promise<number> {
   let passed = 0;
@@ -52,6 +53,22 @@ export async function runPipelineIntegrationTests(): Promise<number> {
     assert.equal(registry.games.length, games.length);
     assert.equal(registry.failedGames.length, 1);
     assert.equal(registry.failedGames[0].id, "broken-game");
+
+    // Production release verification must reject incomplete registries, even
+    // when the builder intentionally isolates broken contributions.
+    assert.throws(() => assertCompleteReleaseRegistry(registry, { games: allToBuild, duplicateIds: [] }), /failed games.*broken-game/);
+    const healthy = generateGameRegistry(games, successReports);
+    assert.doesNotThrow(() => assertCompleteReleaseRegistry(healthy, { games, duplicateIds: [] }));
+    assert.throws(() => assertCompleteReleaseRegistry({ ...healthy, games: healthy.games.slice(1) }, { games, duplicateIds: [] }), /every discovered game/);
+    const stale = { ...healthy, games: healthy.games.map((game, i) => i === 0 ? { ...game, version: "0.0.0" } : game) };
+    assert.throws(() => assertCompleteReleaseRegistry(stale, { games, duplicateIds: [] }), /current version/);
+    assert.throws(() => assertCompleteReleaseRegistry(healthy, { games, duplicateIds: [games[0].id] }), /Duplicate contributed game IDs/);
+    assert.throws(() => assertCompleteReleaseRegistry(healthy, { games: games.map((game, i) => i === 0 ? { ...game, status: "invalid" } : game), duplicateIds: [] }), /must be supported/);
+    assert.throws(() => assertCompleteReleaseRegistry({ ...healthy, games: [...healthy.games, healthy.games[0]] }, { games, duplicateIds: [] }), /Duplicate published game IDs/);
+    const staleUrl = { ...healthy, games: healthy.games.map((game, i) => i === 0 ? { ...game, playUrl: `/_games/${game.id}/0.0.0/index.html` } : game) };
+    assert.throws(() => assertCompleteReleaseRegistry(staleUrl, { games, duplicateIds: [] }), /Stale game entry URL/);
+    passed++;
+
 
     for (const entry of registry.games) {
       assert.equal(entry.status, "published");
