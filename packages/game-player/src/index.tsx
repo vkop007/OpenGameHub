@@ -86,14 +86,13 @@ export function UniversalGamePlayer({
   }, []);
 
   const handleStart = useCallback(() => {
+    // Delay the game document, WebGL context, media and assets until the
+    // player explicitly opts in. Loading="lazy" alone still downloads
+    // above-the-fold frames on a game detail page.
+    focusOnLoadRef.current = true;
+    setIsLoading(true);
     setHasStarted(true);
-    if (isLoading) {
-      focusOnLoadRef.current = true;
-    } else {
-      // Wait for the poster's overlay to be removed from the stage.
-      requestAnimationFrame(focusGame);
-    }
-  }, [focusGame, isLoading]);
+  }, []);
 
   const handleFullscreenToggle = useCallback(async () => {
     const el = containerRef.current;
@@ -308,6 +307,7 @@ export function UniversalGamePlayer({
       <div
         ref={containerRef}
         data-testid="player-stage-container"
+        data-game-src={game.playUrl}
         className={`flex min-w-0 w-full flex-col overflow-hidden bg-black ${
           isExpanded
             ? "fixed inset-0 z-[80] h-[100dvh]"
@@ -324,7 +324,7 @@ export function UniversalGamePlayer({
               ...(isImmersive ? { width: `min(100%, calc((100dvh - 4.5rem) * ${ratio}))` } : {})
             }}
           >
-            <iframe
+            {hasStarted && <iframe
               key={`${game.id}-${iframeKey}`}
               ref={iframeRef}
               data-testid="game-iframe"
@@ -334,13 +334,13 @@ export function UniversalGamePlayer({
               allow="fullscreen; gamepad"
               allowFullScreen
               referrerPolicy="no-referrer"
-              loading="lazy"
+              loading="eager"
               onLoad={handleIframeLoad}
               onError={handleIframeError}
               tabIndex={canInteract ? 0 : -1}
               aria-hidden={!canInteract}
               className="absolute inset-0 h-full w-full border-0"
-            />
+            />}
 
             {!hasStarted && !errorMessage && (
               <div data-testid="player-preview" className="absolute inset-0 z-10 grid place-items-center overflow-hidden bg-[#111216]">

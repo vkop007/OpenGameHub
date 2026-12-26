@@ -261,16 +261,21 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
     // errors on browsers without GPU/audio as platform hydration failures.
     page.off("pageerror", rememberError);
     for (const game of games) {
+      const runtimeRequests: string[] = [];
+      const trackRuntimeRequest = (request: { url(): string }) => {
+        if (new URL(request.url()).pathname.startsWith("/_games/")) runtimeRequests.push(request.url());
+      };
+      page.on("request", trackRuntimeRequest);
       await open(page, `${server.url}/games/${game.id}`);
       await assertVisible(page, "detail-game-title");
       assert.equal(await page.getByTestId("detail-game-title").textContent(), game.name);
       const iframe = page.getByTestId("game-iframe");
-      await iframe.waitFor({ state: "visible" });
-      assert.equal(await iframe.getAttribute("sandbox"), "allow-scripts allow-pointer-lock");
-      assert.equal(await iframe.getAttribute("src"), game.playUrl);
+      const start = page.getByTestId("player-start-button");
+      await start.waitFor({ state: "visible" });
+      assert.equal(await iframe.count(), 0, `Detail page eagerly mounted the game frame for ${game.name}`);
+      assert.equal(await page.getByTestId("player-stage-container").getAttribute("data-game-src"), game.playUrl);
       const staticBundle = await context.request.get(new URL(game.playUrl, server.url).href);
       assert.ok(staticBundle.ok(), `Game entry file is not served for ${game.name}`);
-      const start = page.getByTestId("player-start-button");
       if (game.id === featured.id) {
         await capture(page, "game-desktop.png");
         const share = page.getByTestId("share-game-button");
@@ -278,7 +283,15 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
         await share.filter({ hasText: /link copied/i }).waitFor();
         assert.equal(await page.evaluate(() => navigator.clipboard.readText()), `${server.url}/games/${game.id}`);
       }
-      if (await start.count() && await start.isVisible()) await start.click();
+      assert.deepEqual(runtimeRequests, [], `Game runtime was requested before Play on ${game.name}`);
+      const requestedEntry = page.waitForRequest((request) => new URL(request.url()).pathname === game.playUrl);
+      await start.click();
+      await requestedEntry;
+      await iframe.waitFor({ state: "visible" });
+      assert.equal(await iframe.getAttribute("sandbox"), "allow-scripts allow-pointer-lock");
+      assert.equal(await iframe.getAttribute("src"), game.playUrl);
+      assert.ok(runtimeRequests.some((url) => new URL(url).pathname === game.playUrl), `Play did not request the entry for ${game.name}`);
+      page.off("request", trackRuntimeRequest);
       const previousIframe = await iframe.elementHandle();
       await page.getByTestId("player-restart-button").click();
       await page.waitForFunction((oldFrame) => oldFrame !== null && !oldFrame.isConnected, previousIframe);
