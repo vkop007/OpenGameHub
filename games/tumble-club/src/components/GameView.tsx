@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { Game } from "@/game/render";
 import { CHARACTERS, HudState } from "@/game/core";
 import { LEVELS } from "@/game/levels";
+import { initialProgressView, type CourseId, type Medal, type ProgressView } from "@/game/progression";
 
 const initialHud: HudState = {
   phase: "title",
@@ -29,16 +30,21 @@ const initialHud: HudState = {
 
 type VirtualKey = "up" | "down" | "left" | "right" | "jump" | "dive" | "kick";
 
-const BEST_KEY = "tumble-club-best-v1";
 const LEVEL_KEY = "tumble-club-level-v1";
-const readBest = (): Record<string, number> => {
-  try {
-    return JSON.parse(localStorage.getItem(BEST_KEY) || "{}");
-  } catch {
-    return {};
-  }
-};
+const medalColors: Record<Medal,string> = {none:"#a9b9bc",bronze:"#bc7a50",silver:"#7894ad",gold:"#e5ad28"};
+const medalNames: Record<Medal,string> = {none:"No medal",bronze:"Bronze",silver:"Silver",gold:"Gold"};
 
+function MedalCoin({ medal, small = false }: { medal:Medal; small?:boolean }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 28 30" className={small?"h-4 w-4 shrink-0":"h-7 w-7 shrink-0"}>
+      <path d="M8 15 5 29l8-4 4 4 4-14Z" fill={medal==="none"?"#c8d0ce":"#e96c61"} stroke="white" strokeWidth="1"/>
+      <circle cx="14" cy="12" r="10" fill={medalColors[medal]} stroke="#fff6e6" strokeWidth="2"/>
+      <circle cx="14" cy="12" r="6.8" fill="none" stroke="#fff6e6" strokeOpacity=".78" strokeWidth="1.3"/>
+      {medal==="none" ? <path d="M10.5 12h7" stroke="#fff6e6" strokeWidth="2" strokeLinecap="round"/> :
+        <path d="m14 7 1.7 3.45 3.8.55-2.75 2.68.65 3.8L14 15.7l-3.4 1.78.65-3.8L8.5 11l3.8-.55Z" fill="#fff6e6"/>}
+    </svg>
+  );
+}
 const hex = (n: number) => `#${n.toString(16).padStart(6, "0")}`;
 const ordinal = (n: number) => {
   const s = ["th", "st", "nd", "rd"];
@@ -47,8 +53,9 @@ const ordinal = (n: number) => {
 };
 const fmt = (t: number) => {
   if (!t || t <= 0) return "—";
-  const m = Math.floor(t / 60);
-  const s = t - m * 60;
+  const tenths = Math.round(t*10);
+  const m = Math.floor(tenths/600);
+  const s = (tenths%600)/10;
   return `${m}:${s.toFixed(1).padStart(4, "0")}`;
 };
 
@@ -126,9 +133,7 @@ export default function GameView() {
   const [isTouch, setIsTouch] = useState(false);
   const [glError, setGlError] = useState(false);
   const [levelIdx, setLevelIdx] = useState(0);
-  const [best, setBest] = useState<Record<string, number>>({});
-  const [newBest, setNewBest] = useState(false);
-  const savedFinish = useRef<string>("");
+  const [progress, setProgress] = useState<ProgressView>(initialProgressView);
 
   useEffect(() => {
     setIsTouch(typeof window !== "undefined" && window.matchMedia("(pointer: coarse)").matches);
@@ -140,13 +145,13 @@ export default function GameView() {
     try {
       let start = 0;
       try {
-        start = Math.max(0, Math.min(LEVELS.length - 1, Number(localStorage.getItem(LEVEL_KEY) || 0)));
+        const saved = Number(localStorage.getItem(LEVEL_KEY) || 0);
+        if(Number.isInteger(saved))start=Math.max(0,Math.min(LEVELS.length-1,saved));
       } catch {
         /* storage unavailable */
       }
       setLevelIdx(start);
-      setBest(readBest());
-      game = new Game(canvasRef.current, { onHud: setHud }, start);
+      game = new Game(canvasRef.current, { onHud: setHud, onProgress: setProgress }, start);
       gameRef.current = game;
       (window as unknown as { __game?: Game }).__game = game;
     } catch (err) {
@@ -160,7 +165,6 @@ export default function GameView() {
   }, []);
 
   const play = useCallback(() => {
-    setNewBest(false);
     activePointers.current.clear();
     setPaused(false);
     gameRef.current?.play();
@@ -170,7 +174,6 @@ export default function GameView() {
     setLevelIdx(i);
     activePointers.current.clear();
     setPaused(false);
-    setNewBest(false);
     try {
       localStorage.setItem(LEVEL_KEY, String(i));
     } catch {
@@ -179,26 +182,11 @@ export default function GameView() {
     gameRef.current?.setLevel(i);
   }, []);
 
-  // remember best times
-  useEffect(() => {
-    if (hud.phase !== "finished" || !hud.results) return;
-    const mine = hud.results.find((r) => r.isPlayer);
-    const key = `${hud.levelId}:${Math.round((mine?.time ?? 0) * 1000)}`;
-    if (!mine || !mine.finished || savedFinish.current === key) return;
-    savedFinish.current = key;
-    const all = readBest();
-    const prev = all[hud.levelId];
-    if (!prev || mine.time < prev) {
-      all[hud.levelId] = mine.time;
-      setNewBest(true);
-      try {
-        localStorage.setItem(BEST_KEY, JSON.stringify(all));
-      } catch {
-        /* ignore */
-      }
-    }
-    setBest(all);
-  }, [hud.phase, hud.results, hud.levelId]);
+  const toggleGhost = () => gameRef.current?.setGhostEnabled(!progress.ghostEnabled);
+  const playGhost = () => {
+    gameRef.current?.setGhostEnabled(true);
+    play();
+  };
 
   const togglePause = useCallback(() => {
     const g = gameRef.current;
@@ -274,6 +262,18 @@ export default function GameView() {
   const playerResult = results.find((r) => r.isPlayer);
   const place = playerResult?.place ?? hud.playerPlace;
   const win = place === 1;
+  const courseId = LEVELS[levelIdx].id as CourseId;
+  const courseProgress = progress.courses[courseId];
+  const bestLabel = progress.sessionOnly ? "Session best" : "Personal best";
+  const ghostTime = progress.ghosts[courseId];
+  const ghostAvailable = ghostTime !== undefined;
+  const raceSummary = progress.result?.levelId===courseId ? progress.result : null;
+  const newBest = raceSummary?.newBest ?? false;
+  const medalCount=Object.values(progress.courses).filter(c=>c.medal!=="none").length;
+  const bestDelta = !raceSummary ? "" : raceSummary.previousBest===null ? "First recorded finish" :
+    Math.abs(raceSummary.delta??0)<.05 ? "Matched best" :
+    (raceSummary.delta??0)<0 ? `${Math.abs(raceSummary.delta!).toFixed(1)}s faster` : `${raceSummary.delta!.toFixed(1)}s slower`;
+
 
   return (
     <div className="relative h-[100dvh] w-full overflow-hidden bg-[var(--sky)] font-body text-[var(--navy)] select-none">
@@ -348,8 +348,16 @@ export default function GameView() {
             <div className="tc-course-picker mt-4">
               <div className="tc-course-label mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--navy)]/40">
                 <span>Course</span>
-                <span className="flex items-center gap-1 normal-case tracking-normal text-[var(--navy)]/55">
-                  {best[LEVELS[levelIdx].id] ? `Best ${fmt(best[LEVELS[levelIdx].id])}` : "No time yet"}
+                <span className="tc-title-progress flex min-w-0 items-center gap-1.5 normal-case tracking-normal text-[var(--navy)]/65">
+                  <span data-progress-best title={progress.sessionOnly?"Best available while this game session stays open. Reload clears it.":"Best available on this device."} className="whitespace-nowrap">{bestLabel} {fmt(courseProgress.bestTime??0)}</span>
+                  {ghostAvailable && (
+                    <button type="button" onClick={toggleGhost} aria-pressed={progress.ghostEnabled}
+                      aria-label={progress.ghostEnabled?"Disable session ghost":"Enable session ghost"}
+                      title={`Optional session replay · ${fmt(ghostTime??0)} · Reload clears it`}
+                      className={`tc-ghost-toggle rounded-full px-1.5 py-0.5 whitespace-nowrap ${progress.ghostEnabled?"bg-[#6e58b8] text-white":"bg-white text-[var(--navy)] border border-[var(--navy)]/15"}`}>
+                      Ghost {progress.ghostEnabled?"on":"off"}
+                    </button>
+                  )}
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-1.5">
@@ -358,6 +366,9 @@ export default function GameView() {
                     key={lv.id}
                     onClick={() => selectLevel(i)}
                     aria-pressed={i === levelIdx}
+                    aria-label={lv.name.split(" ")[0]}
+                    aria-description={`${medalNames[progress.courses[lv.id as CourseId].medal]} · ${bestLabel} ${fmt(progress.courses[lv.id as CourseId].bestTime??0)}`}
+                    title={`${lv.name} · ${medalNames[progress.courses[lv.id as CourseId].medal]} · ${fmt(progress.courses[lv.id as CourseId].bestTime??0)}`}
                     className={`rounded-xl border-2 px-2 py-1.5 text-left transition ${
                       i === levelIdx ? "border-[var(--navy)] bg-white shadow-md" : "border-transparent bg-white/55 hover:bg-white/90"
                     }`}
@@ -365,6 +376,7 @@ export default function GameView() {
                     <span className="flex items-center gap-1">
                       <span className="h-2 w-2 rounded-full" style={{ background: lv.accent }} />
                       <span className="font-display text-[12px] font-bold leading-none">{lv.name.split(" ")[0]}</span>
+                      {progress.courses[lv.id as CourseId].medal!=="none"&&<span className="ml-auto" data-medal={progress.courses[lv.id as CourseId].medal}><MedalCoin medal={progress.courses[lv.id as CourseId].medal} small/></span>}
                     </span>
                     <span className="mt-1 flex gap-0.5">
                       {[1, 2, 3].map((d) => (
@@ -376,6 +388,9 @@ export default function GameView() {
               </div>
               <p className="tc-course-tagline mt-1.5 text-[11px] font-bold text-[var(--navy)]/55">
                 {LEVELS[levelIdx].name} · {LEVELS[levelIdx].tagline}
+                <span className="mt-1 block text-[10px] font-extrabold tracking-wide text-[var(--navy)]/55">
+                  Finish bronze · Podium silver · Win gold{courseProgress.clean?" · Clean run earned ✓":""}
+                </span>
               </p>
             </div>
 
@@ -396,7 +411,9 @@ export default function GameView() {
 
             <div className="tc-title-footer mt-4 flex items-center justify-between border-t border-[var(--navy)]/10 pt-3">
               <BeanDots />
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/35">The club</span>
+              <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--navy)]/55" title={progress.sessionOnly?"Progress lasts for this game session.":"Course medals on this device."}>
+                {medalCount}/3 courses · {progress.sessionOnly?"Session":"Medals"}
+              </span>
             </div>
           </div>
         </div>
@@ -471,7 +488,7 @@ export default function GameView() {
 
             <div className="flex flex-col items-center">
               <div className="rounded-2xl border-2 border-white/70 bg-[var(--navy)]/85 px-4 py-1.5 text-center shadow-md backdrop-blur">
-                <div className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">Time</div>
+                <div className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">Time{progress.ghostEnabled&&ghostAvailable?" · Ghost":""}</div>
                 <div className="font-display text-xl font-bold leading-none tabular-nums text-white">{fmt(hud.finished ? hud.playerTime : hud.time)}</div>
               </div>
               <div className="mt-1 rounded-full bg-[var(--cream)]/85 px-3 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/60 shadow-sm backdrop-blur">
@@ -591,9 +608,17 @@ export default function GameView() {
               <button onClick={play} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Restart race</button>
               <button onClick={()=>selectLevel(levelIdx)} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Course select</button>
             </div>
-            <button onClick={toggleMute} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)]/8 p-2 text-xs font-bold" aria-label={muted?"Unmute":"Mute"}>
-              <Speaker muted={muted}/>{muted?"Sound off":"Sound on"}
-            </button>
+            <div className={`mt-2 grid gap-2 ${ghostAvailable?"grid-cols-2":"grid-cols-1"}`}>
+              <button onClick={toggleMute} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)]/8 p-2 text-xs font-bold" aria-label={muted?"Unmute":"Mute"}>
+                <Speaker muted={muted}/>{muted?"Sound off":"Sound on"}
+              </button>
+              {ghostAvailable&&(
+                <button onClick={toggleGhost} aria-pressed={progress.ghostEnabled} aria-label={progress.ghostEnabled?"Disable session ghost":"Enable session ghost"}
+                  className="rounded-xl bg-[#6e58b8]/10 p-2 text-xs font-bold text-[#4e3a94]">
+                  Ghost {progress.ghostEnabled?"on":"off"}
+                </button>
+              )}
+            </div>
           </section>
         </div>
       )}
@@ -601,30 +626,29 @@ export default function GameView() {
       {/* ---------------- FINISH ---------------- */}
       {hud.phase === "finished" && results.length > 0 && (
         <div className="absolute inset-0 z-40 flex items-center justify-center bg-[var(--navy)]/35 p-4 backdrop-blur-[2px]">
-          <div className="max-h-[92dvh] w-[min(94vw,470px)] animate-pop overflow-y-auto rounded-[2rem] border-4 border-white/80 bg-[var(--cream)] p-5 shadow-[0_24px_60px_rgba(18,60,74,0.4)] sm:p-6">
-            <div className="flex items-center gap-3">
+          <div className="tc-results-card max-h-[92dvh] w-[min(94vw,470px)] animate-pop overflow-y-auto rounded-[2rem] border-4 border-white/80 bg-[var(--cream)] p-5 shadow-[0_24px_60px_rgba(18,60,74,0.4)] sm:p-6">
+            <div className="tc-results-heading flex items-center gap-3">
               <div
-                className={`grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-4 border-white font-display text-2xl font-bold text-white shadow-md ${
-                  win ? "bg-[var(--yellow)] text-[var(--navy)]" : "bg-[var(--turquoise)]"
-                }`}
+                className="tc-results-place grid h-16 w-16 shrink-0 place-items-center rounded-2xl border-4 border-white font-display text-2xl font-bold text-white shadow-md"
+                style={{background:raceSummary?medalColors[raceSummary.medal]:win?"#e5ad28":"#2ec9bd"}}
               >
                 {ordinal(place)}
               </div>
               <div className="min-w-0">
                 <div className="flex items-center gap-2 text-[10px] font-extrabold uppercase tracking-[0.22em] text-[var(--navy)]/40">
                   {win ? "Club champion" : "Race complete"}
-                  {newBest && <span className="rounded-full bg-[var(--yellow)] px-2 py-0.5 text-[9px] tracking-widest text-[var(--navy)]">New best</span>}
+                  {newBest && <span data-new-best="true" className="rounded-full bg-[var(--yellow)] px-2 py-0.5 text-[9px] tracking-widest text-[var(--navy)]">New best</span>}
                 </div>
                 <h2 className="font-display text-3xl font-bold leading-none">
                   {win ? "You win!" : place <= 3 ? "Podium!" : "Nice tumble!"}
                 </h2>
-                <p className="mt-1 text-[12px] font-semibold text-[var(--navy)]/55">
+                <p className="tc-results-subtitle mt-1 text-[12px] font-semibold text-[var(--navy)]/55">
                   {win ? "The crown is yours. Wear it proudly." : `You crossed the arch in ${ordinal(place)} place.`}
                 </p>
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-2">
+            <div className="tc-results-stats mt-4 grid grid-cols-3 gap-2">
               {[
                 { label: "Time", value: fmt(playerResult?.time || hud.playerTime) },
                 { label: "Splashes", value: String(hud.splashes) },
@@ -637,16 +661,41 @@ export default function GameView() {
               ))}
             </div>
 
-            <button
-              onClick={play}
-              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-5 py-3 font-display text-xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2"
-            >
-              <PlayIcon className="h-5 w-5" />
-              Race again
-              <span className="ml-1 rounded-md bg-white/25 px-1.5 py-0.5 text-[10px] font-bold tracking-wider">ENTER</span>
-            </button>
+            {raceSummary&&(
+              <div className="tc-progress-summary mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-white bg-white/75 px-2.5 py-2">
+                <div className="flex items-center gap-1.5" data-result-medal={raceSummary.medal}>
+                  <MedalCoin medal={raceSummary.medal}/>
+                  <div className="leading-tight">
+                    <div className="font-display text-sm font-bold">{medalNames[raceSummary.medal]} medal</div>
+                    <div className="text-[10px] font-extrabold text-[var(--navy)]/55">
+                      {raceSummary.newMedal?"New medal!":`Best: ${medalNames[raceSummary.bestMedal]}`}
+                      {raceSummary.clean?" · Clean run ✓":""}
+                    </div>
+                  </div>
+                </div>
+                <div className="text-right leading-tight">
+                  <div className="text-[10px] font-extrabold text-[var(--navy)]/55" data-result-best>{bestLabel} {fmt(raceSummary.bestTime)}</div>
+                  <div className={`text-[11px] font-extrabold ${raceSummary.newBest?"text-[#258451]":"text-[var(--navy)]/75"}`} data-result-delta>{bestDelta}</div>
+                </div>
+              </div>
+            )}
 
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className={`tc-result-primary mt-4 grid gap-2 ${ghostAvailable?"grid-cols-2":"grid-cols-1"}`}>
+              <button onClick={play}
+                className="tc-race-again flex w-full items-center justify-center gap-2 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-3 font-display text-xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2">
+                <PlayIcon className="h-5 w-5" />
+                Race again
+                <span className="tc-enter-hint rounded-md bg-white/25 px-1.5 py-0.5 text-[10px] font-bold tracking-wider">ENTER</span>
+              </button>
+              {ghostAvailable&&(
+                <button onClick={playGhost} title={`Race your fastest recorded session replay (${fmt(ghostTime??0)}); the visual ghost cannot collide with you.`}
+                  className="tc-race-ghost rounded-2xl border-b-[6px] border-[#514091] bg-[#6e58b8] px-3 py-3 font-display text-xl font-bold text-white shadow-md transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2">
+                  Race ghost
+                </button>
+              )}
+            </div>
+
+            <div className="tc-result-actions mt-2 grid grid-cols-2 gap-2">
               <button
                 onClick={() => selectLevel((levelIdx + 1) % LEVELS.length)}
                 className="rounded-xl border-2 border-white bg-white/70 px-3 py-2 font-display text-[13px] font-bold transition hover:bg-white"
