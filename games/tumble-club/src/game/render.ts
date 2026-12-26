@@ -29,6 +29,7 @@ import { RouteWayfinding, routeTelemetry } from "./routeWayfinding";
 import { FestivalArt, type FestivalIsland } from "./festivalArt";
 import { MechanicalArt } from "./mechanicalArt";
 import { DeckFinish } from "./deckFinish";
+import { createGlacierRidges } from "./glacierRidges.ts";
 import { contactShadowProfile } from "./contactShadow";
 import { practiceOptions, placePracticeRunner, PracticeSession, type PracticeOption } from "./practice";
 import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
@@ -762,6 +763,15 @@ export class Game {
     });
     this.sceneryBatches = batchStaticMeshes(this.scenery, new Set(this.floaters.map(f => f.m)), 28);
     this.festival.dress(course,festivalIslands);
+    if(style==="frost"){
+      // Add distant-only art after every existing authored near prop,
+      // particle and festival allocation; their original RNG and geometry
+      // are unchanged. This remains an owned, shadowless static mesh.
+      const ridges=createGlacierRidges(len);
+      this.scenery.add(ridges);
+      this.sceneryGeometries.add(ridges.geometry);
+      this.sceneryMaterials.add(ridges.material);
+    }
   }
 
   private buildParticles(style: "cove" | "frost" | "forge") {
