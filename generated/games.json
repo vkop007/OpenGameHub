@@ -1,6 +1,39 @@
 {
-  "generatedAt": "2026-12-26T03:03:12.701Z",
+  "generatedAt": "2026-12-26T03:12:40.331Z",
   "games": [
+    {
+      "id": "frostline-alpine-rescue",
+      "name": "Frostline — Alpine Rescue",
+      "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Navigate icy switchbacks, reach emergency beacons, and deliver supplies before the storm closes in.",
+      "author": "vkop007",
+      "engine": "threejs",
+      "framework": "vanilla",
+      "buildAdapter": "static",
+      "category": "racing",
+      "tags": [
+        "3d",
+        "driving",
+        "simulation",
+        "time-trial",
+        "adventure",
+        "threejs"
+      ],
+      "thumbnail": "/games-thumbnails/frostline-alpine-rescue.jpg",
+      "playUrl": "/_games/frostline-alpine-rescue/1.0.0/index.html",
+      "version": "1.0.0",
+      "status": "published",
+      "controls": [
+        "WASD / Arrow Keys to Drive",
+        "Space to Brake",
+        "R to Recover to Route",
+        "C to Change Camera",
+        "P or Esc to Pause",
+        "M to Toggle Sound",
+        "Touch Driving Controls"
+      ],
+      "aspectRatio": "16:9",
+      "bundleSizeBytes": 1115358
+    },
     {
       "id": "honeycomb-horror",
       "name": "Honeycomb Horror",

@@ -1,0 +1,577 @@
+import * as THREE from 'three';
+import { createWorld } from './world.js';
+import { createVehicle } from './vehicle.js';
+import { createCinematic } from './cinematic.js';
+import './base.css';
+import { createUI } from './ui.js';
+
+const LIMIT = 210;
+const STEP = 1 / 60;
+const START_PROGRESS = 18; // Park completely on the plowed road, not its leading edge.
+const MAX_SPEED = 29;
+const RECOVERY_COST = 7;
+const CHECKPOINT_RADIUS = 14;
+const NS = 'opengamehub:bridge:v1';
+const $game = document.querySelector('#game');
+const canvas = document.querySelector('#game-canvas');
+const boot = document.querySelector('#boot');
+const clamp = THREE.MathUtils.clamp;
+const lerp = THREE.MathUtils.lerp;
+const damp = THREE.MathUtils.damp;
+const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
+const touch = { forward: false, reverse: false, left: false, right: false, brake: false };
+const keys = new Set();
+const touchActions = Object.keys(touch);
+const held = (...codes) => codes.some(code => keys.has(code));
+const clearInput = () => { keys.clear(); for (const key of touchActions) touch[key] = false; };
+let port, world, vehicle, cinema, ui, renderer, scene, camera, audio, contactShadow;
+let needsRender = true;
+let phase = 'menu', elapsed = 0, checkpoints = 0, score = 0, notice = '', noticeLeft = 0;
+let quality = 'auto', appliedQuality = 'medium', sound = true, cameraMode = 'CHASE';
+let fpsMean = 0, performanceClock = 0, lastQualityTime = 0, accumulator = 0, lastFrame = 0;
+let speed = 0, steer = 0, yaw = 0, pitch = 0, roll = 0, throttle = 0, brake = 0, sideVelocity = 0;
+let bestTime = null, snapCamera = true, distance = 0, direction = 0, offRoad = false;
+let cameraYaw = 0, roadCache, cpProgress = [], routeLengths = [], routeLength = 1;
+const position = new THREE.Vector3();
+const velocity = new THREE.Vector2();
+const desiredEye = new THREE.Vector3();
+const lookAt = new THREE.Vector3();
+const desiredLook = new THREE.Vector3();
+const previousPosition = new THREE.Vector3();
+const targetDirection = new THREE.Vector3();
+const cameraEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
+function bridge(type, payload) {
+  const data = { namespace: NS, type, payload };
+  if (port) port.postMessage(data);
+  else if (window.parent !== window) window.parent.postMessage(data, '*');
+}
+
+window.addEventListener('message', event => {
+  if (event.source !== window.parent || event.data?.namespace !== NS) return;
+  if (event.data.type === 'BRIDGE_INIT' && event.ports?.[0]) {
+    port?.close();
+    port = event.ports[0];
+    port.onmessage = e => receivePlatform(e.data);
+    port.start();
+    if (world) bridge('GAME_READY');
+    reportStatus();
+  } else receivePlatform(event.data);
+});
+
+function receivePlatform(message) {
+  if (message?.namespace !== NS || !ui) return;
+  if (message.type === 'PAUSE_REQUEST' && phase === 'playing') pause();
+  if (message.type === 'RESUME_REQUEST' && phase === 'paused') resume();
+}
+
+function reportStatus() {
+  bridge('GAME_STATUS', {
+    score,
+    level: world ? checkpoints + '/' + world.checkpoints.length : '0/6',
+    state: phase === 'result' ? 'gameover' : phase
+  });
+}
+
+function findNearest(x, z) {
+  const points = world.route;
+  let min = Infinity, index = 0, t = 0, closestX = points[0].x, closestZ = points[0].z;
+  for (let i = 0; i < points.length - 1; i++) {
+    const a = points[i], b = points[i + 1];
+    const dx = b.x - a.x, dz = b.z - a.z;
+    const u = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+    const px = a.x + dx * u, pz = a.z + dz * u;
+    const dd = (x - px) ** 2 + (z - pz) ** 2;
+    if (dd < min) { min = dd; index = i; t = u; closestX = px; closestZ = pz; }
+  }
+  return {
+    distance: Math.sqrt(min), x: closestX, z: closestZ, index, t,
+    progress: routeLengths[index] + t * (routeLengths[index + 1] - routeLengths[index]),
+    heading: Math.atan2(points[index + 1].x - points[index].x, points[index + 1].z - points[index].z)
+  };
+}
+
+function routePoint(at) {
+  const route = world.route;
+  const d = clamp(at, 0, routeLength);
+  let i = 0;
+  while (i < route.length - 2 && routeLengths[i + 1] < d) i++;
+  const t = clamp((d - routeLengths[i]) / (routeLengths[i + 1] - routeLengths[i] || 1), 0, 1);
+  const a = route[i], b = route[i + 1];
+  return { x: lerp(a.x, b.x, t), z: lerp(a.z, b.z, t), heading: Math.atan2(b.x - a.x, b.z - a.z) };
+}
+
+function setPosition(point) {
+  position.set(point.x, world.heightAt(point.x, point.z), point.z);
+  yaw = point.heading;
+  velocity.set(0, 0); speed = 0; sideVelocity = 0; steer = 0; pitch = 0; roll = 0;
+  cameraYaw = yaw;
+  snapCamera = true;
+  roadCache = findNearest(position.x, position.z);
+  previousPosition.copy(position);
+}
+
+function notify(message, seconds = 3.5) { notice = message; noticeLeft = seconds; }
+
+function begin() {
+  clearInput();
+  setPosition(routePoint(START_PROGRESS));
+  elapsed = 0;
+  score = 0;
+  checkpoints = 0;
+  accumulator = 0;
+  offRoad = false;
+  noticeLeft = 0;
+  qualityTimerReset();
+  if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
+  phase = 'playing';
+  $game.dataset.state = phase;
+  ui.showPlaying();
+  notify('REACH THE FIRST BEACON', 3.8);
+  initializeSound();
+  canvas.focus({ preventScroll: true });
+  reportStatus();
+  updateInterface();
+}
+
+function returnToMenu() {
+  clearInput();
+  phase = 'menu'; $game.dataset.state = phase;
+  elapsed = 0; checkpoints = 0; score = 0; accumulator = 0; noticeLeft = 0; offRoad = false;
+  cameraMode = 'CHASE';
+  setPosition(routePoint(START_PROGRESS));
+  if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
+  ui.showMenu();
+  updateInterface(); updateSound(); reportStatus();
+}
+
+function pause() {
+  if (phase !== 'playing') return;
+  phase = 'paused'; $game.dataset.state = phase;
+  clearInput(); accumulator = 0;
+  ui.showPaused();
+  updateSound();
+  reportStatus();
+  updateInterface();
+}
+
+function resume() {
+  if (phase !== 'paused') return;
+  clearInput(); accumulator = 0;
+  phase = 'playing'; $game.dataset.state = phase;
+  ui.showPlaying();
+  initializeSound();
+  canvas.focus({ preventScroll: true });
+  reportStatus();
+}
+
+function recover(automatic = false) {
+  if (phase !== 'playing') return;
+  const nearest = findNearest(position.x, position.z);
+  const before = checkpoints ? cpProgress[checkpoints - 1] : START_PROGRESS;
+  const next = cpProgress[checkpoints] ?? routeLength;
+  const progress = nearest.distance > 95
+    ? Math.max(START_PROGRESS, before + 4)
+    : clamp(nearest.progress, Math.max(0, before), Math.max(before, next - 28));
+  setPosition(routePoint(progress));
+  elapsed = Math.min(LIMIT, elapsed + RECOVERY_COST);
+  notify((automatic ? 'OFF COURSE' : 'ROUTE RECOVERED') + ' · +' + RECOVERY_COST + 's', 3);
+  if (elapsed >= LIMIT) finish(false);
+}
+
+function finish(success) {
+  phase = 'result'; $game.dataset.state = phase; needsRender = true;
+  const oldBest = bestTime;
+  score = checkpoints * 1000 + (success ? Math.round(Math.max(0, LIMIT - elapsed) * 20) : 0);
+  if (success && (bestTime == null || elapsed < bestTime)) {
+    bestTime = elapsed;
+    try { localStorage.setItem('frostline-best-seconds-v1', String(elapsed)); } catch {}
+  }
+  clearInput(); accumulator = 0;
+  ui.showResult({
+    success, elapsed, checkpoint: checkpoints, checkpointCount: world.checkpoints.length,
+    reason: success ? 'Supplies delivered. All rescue beacons reached.' : 'The storm closed the mountain pass.',
+    bestTime, score, isNewBest: success && (oldBest == null || elapsed < oldBest)
+  });
+  reportStatus(); updateSound();
+}
+
+function crossed(a, b, cp) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  const t = clamp(((cp.x - a.x) * dx + (cp.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(cp.x - (a.x + dx * t), cp.z - (a.z + dz * t)) <= CHECKPOINT_RADIUS;
+}
+
+function drive(dt) {
+  const forward = touch.forward || held('KeyW', 'ArrowUp');
+  const reverse = touch.reverse || held('KeyS', 'ArrowDown');
+  // +Z is model-forward in a right-handed world, so +X appears left from chase.
+  const targetSteer = Number(touch.left || held('KeyA', 'ArrowLeft')) - Number(touch.right || held('KeyD', 'ArrowRight'));
+  const footbrake = touch.brake || held('Space');
+  roadCache = findNearest(position.x, position.z);
+  const roadDist = world.roadDistance ? Math.min(roadCache.distance, world.roadDistance(position.x, position.z)) : roadCache.distance;
+  offRoad = roadDist > 8.7;
+  const snow = THREE.MathUtils.smoothstep(roadDist, 6.6, 14.5);
+  const throttleInput = forward && !reverse && !footbrake ? 1 : 0;
+  const reverseInput = reverse && !forward && !footbrake ? 1 : 0;
+  const braking = footbrake || (reverseInput && speed > 1.2) || (throttleInput && speed < -1.2);
+  throttle = damp(throttle, throttleInput || reverseInput, 8, dt);
+  brake = damp(brake, braking ? 1 : 0, 12, dt);
+  steer = damp(steer, targetSteer, targetSteer ? 6.4 : 8.0, dt);
+
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
+  const h0 = world.heightAt(position.x, position.z);
+  const grade = (world.heightAt(position.x + sin * 2, position.z + cos * 2) - h0) / 2;
+  const vMax = lerp(MAX_SPEED, 11.7, snow);
+  // Acceleration is measured in m/s². Tire resistance and an uphill grade consume torque.
+  let accel = -grade * 4.2;
+  if (throttleInput && speed >= -1.2) accel += 8.5 * (1 - clamp(speed / (vMax * 1.10), 0, .96));
+  if (reverseInput && speed <= 1.2) accel -= 4.1 * (1 - clamp(-speed / 7.5, 0, .90));
+  if (braking) accel += speed > 0.08 ? -13.5 : speed < -0.08 ? 13.5 : 0;
+  const drag = (throttleInput || reverseInput ? .095 : .37) + snow * .48;
+  accel -= speed * drag * .34 + speed * Math.abs(speed) * .002;
+  const oldSpeed = speed;
+  speed = clamp(speed + accel * dt, -7.4, Math.max(vMax, Math.abs(oldSpeed) - 4 * dt));
+  if ((braking || !throttleInput && !reverseInput) && Math.sign(oldSpeed) !== Math.sign(speed)) speed = 0;
+  if (!throttleInput && !reverseInput && Math.abs(speed) < .08) speed = 0;
+
+  // Bicycle-type steering with speed-sensitive grip; allow controlled slips under braking.
+  const grip = lerp(1.0, .63, snow);
+  const desiredYawChange = Math.tan(steer * .58) * speed / (3.15 + Math.abs(speed) * .40) * grip;
+  yaw = wrap(yaw + desiredYawChange * dt);
+  const vX = Math.sin(yaw) * speed, vZ = Math.cos(yaw) * speed;
+  const traction = (braking && footbrake ? 1.9 : 5.3) * grip;
+  velocity.x = damp(velocity.x, vX, traction, dt);
+  velocity.y = damp(velocity.y, vZ, traction, dt);
+  sideVelocity = velocity.x * Math.cos(yaw) - velocity.y * Math.sin(yaw);
+  previousPosition.copy(position);
+  position.x += velocity.x * dt;
+  position.z += velocity.y * dt;
+  position.y = world.heightAt(position.x, position.z);
+  if (!Number.isFinite(position.y) || roadDist > 80) { recover(true); return; }
+  const groundAhead = world.heightAt(position.x + Math.sin(yaw) * 2.25, position.z + Math.cos(yaw) * 2.25);
+  const groundBehind = world.heightAt(position.x - Math.sin(yaw) * 2.25, position.z - Math.cos(yaw) * 2.25);
+  const groundRight = world.heightAt(position.x + Math.cos(yaw), position.z - Math.sin(yaw));
+  const groundLeft = world.heightAt(position.x - Math.cos(yaw), position.z + Math.sin(yaw));
+  pitch = damp(pitch, -Math.atan2(groundAhead - groundBehind, 4.5) + (braking ? .037 : throttleInput ? -.022 : 0), 6, dt);
+  roll = damp(roll, Math.atan2(groundRight - groundLeft, 2) + steer * clamp(Math.abs(speed) / MAX_SPEED, 0, 1) * .075, 5, dt);
+  elapsed += dt;
+  if (noticeLeft > 0) noticeLeft -= dt;
+  if (elapsed >= LIMIT) { elapsed = LIMIT; finish(false); return; }
+
+  const cp = world.checkpoints[checkpoints];
+  if (cp && crossed(previousPosition, position, cp)) {
+    checkpoints++;
+    score = checkpoints * 1000;
+    if (world.setActiveCheckpoint) world.setActiveCheckpoint(checkpoints); else world.setCheckpoint?.(checkpoints);
+    if (checkpoints === world.checkpoints.length) { finish(true); return; }
+    notify('BEACON ' + String(checkpoints).padStart(2, '0') + ' SECURED', 3.2);
+    reportStatus();
+  }
+}
+
+function createContactShadow() {
+  // A tiny baked radial contact patch maintains grounded tires when the
+  // low graphics preset disables the expensive real-time shadow map.
+  const side = 64, pixels = new Uint8Array(side * side * 4);
+  for (let i = 0; i < side * side; i++) {
+    const x = (i % side + .5) / side * 2 - 1;
+    const y = (Math.floor(i / side) + .5) / side * 2 - 1;
+    const alpha = Math.max(0, 1 - (x*x + y*y));
+    pixels.set([18, 33, 42, Math.round(alpha * alpha * 136)], i * 4);
+  }
+  const texture = new THREE.DataTexture(pixels, side, side, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.magFilter = THREE.LinearFilter; texture.minFilter = THREE.LinearFilter; texture.needsUpdate = true;
+  const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, toneMapped: false });
+  const shadow = new THREE.Group();
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.65, 6.25), material);
+  mesh.rotation.x = -Math.PI / 2;
+  shadow.add(mesh); scene.add(shadow);
+  return shadow;
+}
+
+function updateVehicle(dt, time) {
+  vehicle.root.position.copy(position);
+  const roadOffset = .12 * (1 - THREE.MathUtils.smoothstep(roadCache?.distance || 0, 6.6, 8.5));
+  vehicle.root.position.y += roadOffset;
+  contactShadow.visible = appliedQuality === 'low' && (roadCache?.distance || 0) < 7.1;
+  contactShadow.position.set(position.x, position.y + roadOffset + .035, position.z);
+  contactShadow.rotation.set(pitch, yaw, roll, 'YXZ');
+  vehicle.root.rotation.copy(cameraEuler.set(clamp(pitch, -.42, .42), yaw, clamp(roll, -.25, .25), 'YXZ'));
+  vehicle.update({ speed, steer, dt, throttle, brake, time });
+}
+
+function updateCamera(dt, menu = false, time = 0) {
+  const isHood = cameraMode === 'HOOD' && !menu;
+  const angle = menu ? yaw + Math.sin(time * .12) * .22 : yaw;
+  cameraYaw += wrap(angle - cameraYaw) * (1 - Math.exp(-dt * (isHood ? 11 : 4)));
+  const f = Math.sin(cameraYaw), g = Math.cos(cameraYaw);
+  const distance = isHood ? -1.75 : menu ? 11.75 : 9.25 + clamp(Math.abs(speed) / 18, 0, 1.5);
+  desiredEye.set(position.x - f * distance, position.y + (isHood ? 2.35 : menu ? 5.4 : 4.25), position.z - g * distance);
+  if (menu) { desiredEye.x += Math.cos(cameraYaw) * 2.2; desiredEye.z -= Math.sin(cameraYaw) * 2.2; }
+  else if (!isHood) {
+    const sway = clamp(-sideVelocity * .16, -.8, .8);
+    desiredEye.x += Math.cos(cameraYaw) * sway;
+    desiredEye.z -= Math.sin(cameraYaw) * sway;
+  }
+  desiredEye.y = Math.max(desiredEye.y, world.heightAt(desiredEye.x, desiredEye.z) + 1.2);
+  const lookAhead = isHood ? 20 : menu ? 8.3 : 7 + clamp(speed, 0, 29) * .28;
+  const aheadHeight = world.heightAt(position.x + f * 9, position.z + g * 9);
+  desiredLook.set(position.x + f * lookAhead, lerp(position.y, aheadHeight, .28) + (isHood ? 1.9 : 2.3), position.z + g * lookAhead);
+  if (snapCamera) { camera.position.copy(desiredEye); lookAt.copy(desiredLook); snapCamera = false; }
+  else {
+    camera.position.lerp(desiredEye, 1 - Math.exp(-dt * (isHood ? 11 : 5.0)));
+    lookAt.lerp(desiredLook, 1 - Math.exp(-dt * (isHood ? 11 : 5.8)));
+  }
+  camera.position.y = Math.max(camera.position.y, world.heightAt(camera.position.x, camera.position.z) + 1);
+  camera.lookAt(lookAt);
+  const targetFov = isHood ? 76 : 62 + clamp(Math.abs(speed) / MAX_SPEED, 0, 1) * 7;
+  const nextFov = damp(camera.fov, targetFov, 3, dt);
+  if (Math.abs(nextFov - camera.fov) > .05) { camera.fov = nextFov; camera.updateProjectionMatrix(); }
+}
+
+function updateInterface() {
+  const target = world.checkpoints[Math.min(checkpoints, world.checkpoints.length - 1)];
+  targetDirection.subVectors(target, position);
+  distance = Math.hypot(targetDirection.x, targetDirection.z);
+  direction = -wrap(Math.atan2(targetDirection.x, targetDirection.z) - yaw);
+  ui.update({
+    speed: Math.round(speed * 3.6), elapsed, remaining: Math.max(0, LIMIT - elapsed),
+    checkpoint: checkpoints, checkpointCount: world.checkpoints.length, distance: Math.round(distance),
+    route: world.route, checkpoints: world.checkpoints, position, heading: yaw, offRoad, quality,
+    appliedQuality, paused: phase === 'paused', message: noticeLeft > 0 ? notice : '',
+    direction, bestTime, camera: cameraMode, sound, score,
+    progress: clamp((roadCache?.progress || 0) / routeLength, 0, 1)
+  });
+  $game.dataset.speed = String(Math.round(speed * 3.6));
+  $game.dataset.checkpoint = String(checkpoints);
+  $game.dataset.elapsed = elapsed.toFixed(2);
+  $game.dataset.routeProgress = ((roadCache?.progress || 0) / routeLength).toFixed(4);
+  $game.dataset.quality = appliedQuality;
+}
+
+function qualityTimerReset() {
+  fpsMean = 0;
+  performanceClock = 0;
+  lastQualityTime = 0;
+}
+
+function changeQuality(value) {
+  quality = ['auto', 'high', 'medium', 'low'].includes(value) ? value : 'auto';
+  const actual = quality === 'auto' ? 'medium' : quality;
+  // Small viewports still get the full scene; pixel resolution and shadows are adjusted.
+  appliedQuality = actual;
+  cinema.setQuality(actual);
+  needsRender = true;
+  qualityTimerReset();
+  updateInterface();
+}
+
+function adapt(dt) {
+  if (quality !== 'auto' || (phase !== 'playing' && phase !== 'menu') || dt <= 0) return;
+  performanceClock += dt;
+  fpsMean = fpsMean ? lerp(fpsMean, 1 / dt, .025) : 1 / dt;
+  if (performanceClock > 3.8 && performanceClock - lastQualityTime > 4.5 && fpsMean < 28) {
+    const next = appliedQuality === 'high' ? 'medium' : 'low';
+    if (next !== appliedQuality) {
+      appliedQuality = next;
+      cinema.setQuality(next);
+      needsRender = true;
+      lastQualityTime = performanceClock;
+    }
+  }
+}
+
+function toggleCamera() {
+  cameraMode = cameraMode === 'CHASE' ? 'HOOD' : 'CHASE';
+  snapCamera = true;
+  notify(cameraMode + ' CAMERA', 1.2);
+  updateInterface();
+  canvas.focus({ preventScroll: true });
+}
+
+function toggleSound() {
+  sound = !sound;
+  if (sound) initializeSound();
+  updateSound();
+  updateInterface();
+}
+
+function initializeSound() {
+  if (!sound) return;
+  try {
+    if (!audio) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ctx = new AC();
+      const engine = ctx.createOscillator();
+      engine.type = 'sawtooth'; engine.frequency.value = 36;
+      const engineFilter = ctx.createBiquadFilter(); engineFilter.type = 'lowpass'; engineFilter.frequency.value = 140;
+      const engineGain = ctx.createGain(); engineGain.gain.value = 0;
+      engine.connect(engineFilter).connect(engineGain).connect(ctx.destination); engine.start();
+      const noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+      const samples = noise.getChannelData(0);
+      let previous = 0;
+      for (let i = 0; i < samples.length; i++) {
+        previous = (previous + (Math.random() * 2 - 1) * .08) / 1.08;
+        samples[i] = previous * 3;
+      }
+      const wind = ctx.createBufferSource(); wind.buffer = noise; wind.loop = true;
+      const windFilter = ctx.createBiquadFilter(); windFilter.type = 'lowpass'; windFilter.frequency.value = 650;
+      const windGain = ctx.createGain(); windGain.gain.value = 0;
+      wind.connect(windFilter).connect(windGain).connect(ctx.destination); wind.start();
+      audio = { ctx, engine, engineFilter, engineGain, wind, windFilter, windGain };
+    }
+    audio.ctx.resume().catch(() => {});
+  } catch { sound = false; }
+}
+
+function updateSound() {
+  if (!audio) return;
+  const { ctx, engine, engineGain, engineFilter, windGain } = audio;
+  const playing = phase === 'playing' && sound;
+  const rpm = Math.abs(speed) / MAX_SPEED;
+  engine.frequency.setTargetAtTime(35 + rpm * 73 + throttle * 13, ctx.currentTime, .10);
+  engineFilter.frequency.setTargetAtTime(125 + 520 * rpm + 170 * throttle, ctx.currentTime, .14);
+  engineGain.gain.setTargetAtTime(playing ? .014 + throttle * .032 + rpm * .013 : 0, ctx.currentTime, .12);
+  windGain.gain.setTargetAtTime(playing ? .014 + rpm * .026 : 0, ctx.currentTime, .16);
+}
+
+function draw(now) {
+  requestAnimationFrame(draw);
+  const dt = lastFrame ? clamp((now - lastFrame) / 1000, 0, .25) : STEP;
+  lastFrame = now;
+  adapt(dt);
+  if (phase === 'playing') {
+    accumulator += dt;
+    let count = 0;
+    while (accumulator >= STEP && count < 15 && phase === 'playing') {
+      drive(STEP); accumulator -= STEP; count++;
+    }
+    if (count >= 15) accumulator = 0;
+  } else {
+    throttle = damp(throttle, 0, 5, dt);
+    brake = damp(brake, 0, 5, dt);
+  }
+  const menu = phase === 'menu';
+  if (phase === 'playing' || menu) {
+    updateVehicle(dt, now / 1000);
+    updateCamera(dt, menu, now / 1000);
+    world.update(dt, position);
+  }
+  if (phase === 'playing' || menu || needsRender) {
+    if (!menu && phase !== 'playing') updateVehicle(0, now / 1000);
+    cinema.update(camera, position, dt);
+    renderer.render(scene, camera);
+    needsRender = false;
+  }
+  if (now - updateInterface.last > 70) {
+    updateInterface.last = now;
+    updateInterface();
+    updateSound();
+  }
+}
+updateInterface.last = 0;
+
+const drivingKeys = new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowLeft','ArrowDown','ArrowRight','Space']);
+function keyboard(event, pressed) {
+  if (event.ctrlKey || event.metaKey || event.altKey) return;
+  if (drivingKeys.has(event.code) && phase === 'playing') {
+    event.preventDefault();
+    if (pressed) keys.add(event.code); else keys.delete(event.code);
+    return;
+  }
+  if (!pressed) { keys.delete(event.code); return; }
+  if (event.repeat) return;
+  const targetIsInteractive = ['BUTTON','INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName);
+  if (event.code === 'Escape' || event.code === 'KeyP') {
+    if (phase === 'playing') { event.preventDefault(); pause(); }
+    else if (phase === 'paused') { event.preventDefault(); resume(); }
+  } else if (phase === 'playing') {
+    if (event.code === 'KeyR') { event.preventDefault(); recover(); }
+    if (event.code === 'KeyC') { event.preventDefault(); toggleCamera(); }
+    if (event.code === 'KeyM') { event.preventDefault(); toggleSound(); }
+  } else if (event.code === 'Enter' && !targetIsInteractive) {
+    event.preventDefault();
+    if (phase === 'paused') resume();
+    else if (phase === 'menu' || phase === 'result') begin();
+  }
+}
+
+function resize() {
+  const w = Math.max(1, $game.clientWidth || innerWidth), h = Math.max(1, $game.clientHeight || innerHeight);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h; camera.updateProjectionMatrix();
+  needsRender = true;
+}
+
+function init() {
+  try {
+    boot.textContent = 'PREPARING THE MOUNTAIN PASS…';
+    bridge('LOADING_PROGRESS', { progress: 12 });
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false });
+    renderer.setClearColor(0x9fb6c9);
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(64, 1, .42, 6000);
+    world = createWorld(scene);
+    if (!world?.route?.length || !world?.checkpoints?.length) throw new Error('The mountain route is unavailable.');
+    bridge('LOADING_PROGRESS', { progress: 55 });
+    routeLengths = [0];
+    for (let i = 1; i < world.route.length; i++) {
+      const a = world.route[i - 1], b = world.route[i];
+      routeLengths.push(routeLengths[i - 1] + Math.hypot(b.x - a.x, b.z - a.z));
+    }
+    routeLength = routeLengths.at(-1);
+    cpProgress = world.checkpoints.map(cp => findNearest(cp.x, cp.z).progress);
+    vehicle = createVehicle(); scene.add(vehicle.root);
+    contactShadow = createContactShadow();
+    cinema = createCinematic({ THREE, scene, renderer, quality: 'medium' });
+    ui = createUI({
+      onStart: begin, onRestart: begin, onPause: pause, onResume: resume, onMenu: returnToMenu,
+      onQuality: changeQuality, onRecover: recover, onCamera: toggleCamera, onSound: toggleSound,
+      onInput: input => { for (const key of touchActions) touch[key] = !!input[key]; }
+    });
+    try {
+      const value = Number(localStorage.getItem('frostline-best-seconds-v1'));
+      if (value > 0 && value <= LIMIT) bestTime = value;
+    } catch {}
+    setPosition(routePoint(START_PROGRESS));
+    if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
+    ui.showMenu();
+    $game.dataset.state = phase;
+    // Auto starts at a balanced setting. Desktop GPUs can choose high manually;
+    // slow and mobile scenes can step down without altering the physics.
+    changeQuality('auto');
+    resize();
+    updateVehicle(STEP, 0); updateCamera(STEP, true, 0);
+    cinema.update(camera, position, STEP);
+    world.update(STEP, position);
+    renderer.render(scene, camera);
+    boot.remove();
+    $game.dataset.ready = 'true';
+    bridge('GAME_READY');
+    reportStatus();
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('keydown', event => keyboard(event, true), { passive: false });
+    window.addEventListener('keyup', event => keyboard(event, false), { passive: false });
+    window.addEventListener('blur', clearInput);
+    document.addEventListener('visibilitychange', () => { if (document.hidden && phase === 'playing') pause(); });
+    canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault(); pause();
+      const label = 'The graphics context was interrupted. Try restarting the game.';
+      bridge('GAME_ERROR', { message: label });
+      notify(label, 8);
+    });
+    updateInterface();
+    requestAnimationFrame(draw);
+  } catch (error) {
+    console.error(error);
+    $game.dataset.state = 'error';
+    boot.textContent = 'FROSTLINE COULD NOT START — A WEBGL 2 GRAPHICS CONTEXT IS REQUIRED. TRY RELOADING THE GAME.';
+    bridge('GAME_ERROR', { message: 'Frostline could not start. Enable hardware acceleration or try a WebGL 2 compatible browser.' });
+  }
+}
+
+requestAnimationFrame(init);
