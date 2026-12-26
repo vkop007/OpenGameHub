@@ -175,3 +175,9 @@ body[data-scenic="true"] .lil-gui .controller[hidden]{display:none!important}
 .challenge-field select,.challenge-field input{min-height:25px;font-size:10px;padding:4px 6px}.challenge-hud{max-width:142px;padding-top:4px;margin-top:4px}
 .challenge-hud>span{font-size:8px}.challenge-hud>strong{font-size:9px}}
 @media(max-width:400px){.challenge-brief-title{flex-wrap:wrap}.challenge-hud{max-width:110px}.challenge-hud>span{font-size:7px}.challenge-hud>strong{font-size:8px}}
+
+/* Optional native City Night sky, inside the existing compact mission card. */
+.skyline-options{margin-top:7px;padding-top:7px;border-top:1px solid #c9e9ff2c}
+#skyline-status{margin:5px 0 0;color:#d9e9f3;font-size:11px;line-height:1.35}
+.skyline-options .mission-look-top>span{color:#8aebff}
+@media(max-height:400px){.skyline-options{margin-top:5px;padding-top:5px}#skyline-status{font-size:9px}}

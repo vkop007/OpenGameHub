@@ -6,6 +6,7 @@ import { openScenicGallery, initializeScenicGallery } from './scenic-gallery.mjs
 import { createAtlasPresenter } from './course-atlas.mjs';
 import { createMissionLighting } from './mission-lighting.mjs';
 import { createChallengePresenter } from './run-challenge.mjs';
+import { createSkylineMenu, requestedSkyline } from './scene-profile.mjs';
 
 /*
  * LAST LIGHT 1.2.0 session tools. Reads public engine state and existing HUD
@@ -57,12 +58,14 @@ function initializeSession() {
     getState:engineState,getCourse:activeCourse,getReady:()=>window.__READY===true,
     getGui:()=>document.querySelector('.lil-gui.root')
   });
+  const skylineMenu=createSkylineMenu({root:$('skyline-options'),buttons:Array.from(document.querySelectorAll('[data-skyline]')),status:$('skyline-status'),getReady:()=>window.__READY===true,getCourse:activeCourse,getGameState:engineState});
+  if(requestedSkyline(query)==='night')document.addEventListener('click',skylineMenu.interceptCourse,true);
   const challenge=createChallengePresenter({mode:$('challenge-mode'),seconds:$('challenge-seconds'),secondsRow:$('challenge-seconds-row'),
     hint:$('challenge-hint'),summary:$('challenge-summary'),hud:$('challenge-hud'),heading:$('challenge-heading'),
     readout:$('challenge-readout'),finish:$('challenge-finish'),gameHud:$('hud'),getState:engineState,getCourse:activeCourse});
   // Existing course buttons synchronously rebuild native lighting. Run the
   // look adapter only after the original event handlers finish.
-  for(const button of document.querySelectorAll('.level-tab, #btn-next-level'))button.addEventListener('click',()=>queueMicrotask(()=>missionLighting.update()));
+  for(const button of document.querySelectorAll('.level-tab, #btn-next-level'))button.addEventListener('click',()=>queueMicrotask(()=>{missionLighting.update();skylineMenu.update();}));
   function finishRows() {
     return Array.from(document.querySelectorAll('#finish-splits .finish-split-row')).map(row => ({
       name: row.children[0]?.textContent?.trim(),
@@ -266,6 +269,7 @@ function initializeSession() {
     if (!course || timer === null) return;
     const cp = parseCheckpoint($('hud-checkpoint-indicator').textContent);
     missionLighting.update(course,state);
+    skylineMenu.update(course,state);
     journal.update({
       course, state, timerMs: timer, checkpoint: cp,
       splitToast: $('hud-split-toast').textContent,
@@ -297,6 +301,7 @@ function initializeSession() {
     window.clearInterval(timer);
     document.removeEventListener('keydown', isolateMenuInput);
     document.removeEventListener('keyup', isolateMenuInput);
+    document.removeEventListener('click',skylineMenu.interceptCourse,true);
   });
   syncDisplayCompatibility();
   syncFxStatus('');
