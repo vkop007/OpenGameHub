@@ -38,7 +38,7 @@ async function startServer() {
 }
 
 async function testMode(browser, base, forceFallback) {
-  const label = forceFallback ? 'forced-fallback' : 'default-native';
+  const label = forceFallback ? 'forced-native-missing' : 'default-capability';
   const context = await browser.newContext({viewport:{width:1100,height:800},reducedMotion:'reduce',serviceWorkers:'block'});
   const started = Date.now(), log={mode:label,remoteHttp:[],pageErrors:[],failed:[],responses:[],assetBodies:[],milestones:[]};
   const bodies=[];
@@ -131,7 +131,7 @@ async function testMode(browser, base, forceFallback) {
     // Pointer lock can be denied in automation; never equate this click with
     // successful gameplay or physical-device control. Record actual state.
     await sleep(500);
-    const input=await frame.evaluate(()=>({pointerLocked:!!document.pointerLockElement,overlayVisible:getComputedStyle(document.getElementById('overlay')).display!=='none',ready:window.__READY===true}));
+    const input=await bounded(frame.evaluate(()=>({pointerLocked:!!document.pointerLockElement,overlayVisible:getComputedStyle(document.getElementById('overlay')).display!=='none',ready:window.__READY===true})),8000,'post-start evaluation');
     assert.equal(input.ready,true,'Game lost ready state after real Start click');
     assert.equal(log.remoteHttp.length,0,'Unexpected remote HTTP requests after Start');
     assert.equal(log.pageErrors.length,0,'Unexpected page exceptions after Start');
