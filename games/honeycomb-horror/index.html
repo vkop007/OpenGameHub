@@ -123,6 +123,26 @@
       letter-spacing: 0.04em; border: none; cursor: pointer;
       transition: background 0.15s, transform 0.1s;
     }
+    [hidden] { display: none !important; }
+    .field-kicker { color:#a7b9b4; font-size:10px; font-weight:700; letter-spacing:.18em; text-transform:uppercase; margin-bottom:7px; }
+    .boot-panel { width:100%; text-align:left; margin:12px 0 18px; padding:14px 14px 13px; border:1px solid rgba(128,159,151,.25); border-radius:10px; background:rgba(8,15,18,.72); }
+    .boot-top { display:flex; gap:12px; align-items:center; justify-content:space-between; margin-bottom:7px; }
+    #boot-phase { color:#edf7f3; font-size:14px; line-height:1.3; font-weight:650; }
+    #boot-step { color:#97b4ab; font-size:10px; letter-spacing:.07em; white-space:nowrap; font-weight:650; text-transform:uppercase; }
+    .boot-bars { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:4px; height:4px; margin-bottom:10px; }
+    [data-boot-bar] { border-radius:4px; background:#253739; }
+    [data-boot-bar][data-state="complete"] { background:#376f5b; }
+    [data-boot-bar][data-state="current"] { background:#95d5ad; }
+    #boot-detail { font-size:12px; color:#becbd0; line-height:1.45; }
+    #boot-count { color:#95d5ad; font-size:11px; font-weight:650; margin-top:6px; letter-spacing:.01em; }
+    #mission-briefing { width:100%; min-height:0; overflow:auto; text-align:left; margin:9px 0 18px; padding-right:3px; }
+    #mission-briefing:focus-visible { outline:1px solid #95d5ad; outline-offset:3px; }
+    .briefing-scroll-note { display:none; }
+    .mission-row { display:grid; grid-template-columns:68px minmax(0,1fr); gap:8px; align-items:start; padding:7px 0; font-size:13px; line-height:1.42; color:#cbd5e1; border-bottom:1px solid rgba(148,163,184,.13); }
+    .mission-row:last-child { border-bottom:0; }
+    .mission-label { color:#8fc9b0; text-transform:uppercase; letter-spacing:.09em; font-size:10px; font-weight:750; padding-top:3px; }
+    .mission-row strong { color:#e2e8f0; font-weight:650; }
+    .btn:focus-visible { outline:2px solid #d7f8e2; outline-offset:3px; }
     .btn:hover:not(:disabled) { background: #15803d; }
     .btn:active:not(:disabled) { transform: scale(0.98); }
     .btn:disabled { background: #334155; color: #94a3b8; cursor: wait; }
@@ -145,10 +165,30 @@
       .overlay-box h1 { font-size: 19px; margin-bottom: 5px; flex:0 0 auto; }
       .overlay-box p { font-size: 12px; line-height: 1.35; margin-bottom: 8px; min-height:0; overflow:auto; }
       .btn { font-size: 12px; padding: 8px 16px; flex:0 0 auto; }
+      .field-kicker { font-size:9px; margin-bottom:3px; flex:0 0 auto; letter-spacing:.12em; }
+      .boot-panel { flex:0 1 auto; margin:4px 0 7px; padding:7px 8px; min-height:0; overflow:auto; }
+      .boot-top { margin-bottom:5px; gap:8px; }
+      #boot-phase { font-size:12px; }
+      #boot-step { font-size:9px; }
+      .boot-bars { height:3px; margin-bottom:5px; }
+      #boot-detail { font-size:10.5px; line-height:1.35; }
+      #boot-count { font-size:10px; margin-top:3px; }
+      #mission-briefing { flex:0 1 auto; margin:2px 0 7px; }
+      .mission-row { grid-template-columns:53px minmax(0,1fr); padding:4px 0; gap:5px; font-size:11px; line-height:1.35; }
+      .mission-label { font-size:9px; padding-top:2px; }
       #minimap-wrap { bottom: 52px; right: 7px; padding: 4px; }
       #minimap-canvas { width: min(35vw, 175px); height: auto; aspect-ratio: 220 / 150; }
       #interact-prompt { top: calc(50% + 12px); font-size: 10px; padding: 3px 7px; white-space: nowrap; }
       #stats-box { right: 7px; top: 7px; font-size: 9px; padding: 4px 6px; }
+    }
+    @media (max-height:220px) {
+      /* Keep the actionable stage and real resolved count physically visible
+         in the shortest iframe. The verbose status stays available to AT. */
+      .boot-panel { position:relative; flex:0 0 auto; overflow:visible; }
+      #boot-detail { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+      #boot-count { margin-top:4px; }
+      #mission-briefing { scrollbar-width:thin; scrollbar-color:#426358 transparent; margin-bottom:3px; }
+      #mission-briefing:not([hidden]) + .briefing-scroll-note { display:block; flex:0 0 auto; font-size:9px; line-height:1.2; color:#9eb3ab; margin-bottom:5px; }
     }
     @media (max-width:360px) {
       #minimap-wrap { bottom: 56px; }
@@ -205,12 +245,25 @@
 
   <div id="overlay">
     <div class="overlay-box" id="overlay-content">
+      <div class="field-kicker">Night perimeter · 41-room survival</div>
       <h1>Honeycomb</h1>
-      <p>Enter the eastern <strong>Entry Door</strong> and find the lone western <strong>Exit Door</strong> across 41 rooms. Other outer doors open into crocodile-infested water. Sprinting and doors draw attention. Press <strong>C</strong> to creep and ease doors quietly with E; stand again to sprint. One medical case can help an injured survivor. Break sight when hunted.</p>
-      <button class="btn" id="start-btn" disabled>Loading dark forest...</button>
+      <div class="boot-panel" id="boot-loading" data-phase="startup" data-completed="0" data-total="0" role="status" aria-live="polite" aria-atomic="true">
+        <div class="boot-top"><span id="boot-phase">Checking local game files</span><span id="boot-step">Stage 1 / 5</span></div>
+        <div class="boot-bars" aria-hidden="true"><i data-boot-bar data-state="current"></i><i data-boot-bar data-state="waiting"></i><i data-boot-bar data-state="waiting"></i><i data-boot-bar data-state="waiting"></i><i data-boot-bar data-state="waiting"></i></div>
+        <div id="boot-detail">Preparing the engine and asset catalog.</div>
+        <div id="boot-count" hidden></div>
+      </div>
+      <div id="mission-briefing" hidden tabindex="0" role="region" aria-label="Mission briefing">
+        <div class="mission-row"><span class="mission-label">Route</span><span>Enter through the eastern <strong>Entry Door</strong>. Find the lone western <strong>Exit Door</strong> across 41 rooms.</span></div>
+        <div class="mission-row"><span class="mission-label">Hazard</span><span>Other outer doors open into crocodile-infested water. Read the door signs.</span></div>
+        <div class="mission-row"><span class="mission-label">Stealth</span><span>Sprinting and doors draw attention. <strong>C</strong> to creep, <strong>E</strong> to ease doors quietly. Stand again to sprint. Break sight when hunted.</span></div>
+        <div class="mission-row"><span class="mission-label">Survival</span><span>One medical case can help an injured survivor.</span></div>
+      </div>
+      <div class="briefing-scroll-note" aria-hidden="true">Scroll briefing for details</div>
+      <button class="btn" id="start-btn" disabled>Preparing game…</button>
     </div>
   </div>
 
-  <script type="module" src="./src/bootstrap.js?v=7"></script>
+  <script type="module" src="./src/bootstrap.js?v=8"></script>
 </body>
 </html>

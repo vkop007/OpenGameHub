@@ -34,6 +34,7 @@ import {createFirstAidStation,canTargetFirstAid,tryUseFirstAid,resetFirstAid} fr
 import {createDoorPlacards} from './door-placards.js?v=1';
 import {loadExactGLB} from './glb-transport.js?v=1';
 import {chooseWorldPbrMaps} from './packed-pbr.js?v=1';
+import {createBootProgress,yieldBootTask} from './boot-progress.js?v=1';
 import {createWebGL2Renderer,reportGameReady,showBootFailure,LOAD_RECOVERY,CONTEXT_RECOVERY} from './game-boot.js?v=1';
 
 if (location.protocol === 'file:') {
@@ -70,6 +71,7 @@ window.__READY = false;
 window.__REPORT = {};
 window.__MAZE_STATS = null;
 window.__FALLBACKS = [];
+const bootProgress=createBootProgress(document,window);
 let exactCharacterTransport=null;
 if(benchmarkMode)window.__BENCH_CHARACTER_TRANSPORT=()=>exactCharacterTransport?{...exactCharacterTransport}:null;
 
@@ -302,6 +304,7 @@ async function init() {
   const manifestRes = await fetch('assets/manifest.json?v=26');
   const manifest = await manifestRes.json();
 
+  bootProgress.setPhase('lighting');
   const pmrem = new THREE.PMREMGenerator(renderer);
   const hdriEntry = manifest.hdri.dikhololo_night;
   await new Promise((resolve) => {
@@ -345,7 +348,9 @@ async function init() {
     refMan.position.set(-2.2, 0.9, 0);
     scene.add(refMan);
 
-    const model = await loadModelAsset(inspectId, manifest.models[inspectId]);
+    bootProgress.setPhase('assets',1);
+    const model = await bootProgress.trackGroup(loadModelAsset(inspectId, manifest.models[inspectId]));
+    bootProgress.setPhase('assembly');
     scene.add(model);
 
     const h = manifest.models[inspectId].expectedHeight || 2;
@@ -357,8 +362,12 @@ async function init() {
     else camera.position.set(dist * 0.78, ty + h * 0.25, dist * 0.85);
     camera.lookAt(0, ty, 0);
 
+    bootProgress.setPhase('graphics');
+    await yieldBootTask();
+    if(window.__BOOT_FAILED)return;
     renderer.render(scene, camera);
     reportGameReady();
+    bootProgress.finish();
     return;
   }
 
@@ -371,8 +380,7 @@ async function init() {
     );
   });
 
-  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel, medicalBoxModel] =
-    await Promise.all([
+  const assetTasks=[
       loadPBRMaterial(manifest.textures.castle_brick_07, 2.2, 1.7, { color: new THREE.Color(0xbec4ce), roughness: 0.90 }),
       loadPBRMaterial(manifest.textures.cobblestone_05, 1.0, 1.0, { color: new THREE.Color(0xaeb5bf), roughness: 0.85 }),
       loadPBRMaterial(manifest.textures.brown_mud_leaves_01, 1.0, 1.0, { color: new THREE.Color(0x9aa396), roughness: 0.94 }),
@@ -391,7 +399,13 @@ async function init() {
       roomDressingEnabled ? loadModelAsset('industrial_pipe_lamp',manifest.models.industrial_pipe_lamp) : Promise.resolve(null),
       roomDressingEnabled ? loadModelAsset('utility_box_01',manifest.models.utility_box_01) : Promise.resolve(null),
       firstAidEnabled ? loadModelAsset('medical_box',manifest.models.medical_box) : Promise.resolve(null)
-    ]);
+    ];
+  bootProgress.setPhase('assets',assetTasks.length);
+  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel, medicalBoxModel] =
+    await Promise.all(assetTasks.map(task=>bootProgress.trackGroup(task)));
+  bootProgress.setPhase('assembly');
+  await yieldBootTask();
+  if(window.__BOOT_FAILED)return;
 
   // Original authored PBR textures stay intact. The causeway shares those
   // texture objects but retains the exact prior outdoor material shading.
@@ -1113,9 +1127,9 @@ async function init() {
   let showStats = false;
   let showMinimap = false;
 
-  startBtn.disabled = false;
-  startBtn.textContent = 'Enter the Forest';
+  // The button remains disabled while assembly/first-frame work is active.
   startBtn.addEventListener('click', () => {
+    if(!window.__READY||window.__BOOT_FAILED)return;
     audio.init();
     overlay.style.display = 'none';
     if (player.dead || player.won) resetGame();
@@ -1127,6 +1141,7 @@ async function init() {
   });
 
   renderer.domElement.addEventListener('mousedown', (e) => {
+    if(!window.__READY||window.__BOOT_FAILED)return;
     audio.init();
     if (e.button === 0) {
       if (!activePresetView) interact();
@@ -1206,6 +1221,7 @@ async function init() {
 
   window.addEventListener('pointerdown', () => audio.init(), { passive: true });
   window.addEventListener('keydown', (e) => {
+    if(!window.__READY||window.__BOOT_FAILED)return;
     audio.init();
     keys[e.code] = true;
     // Held movement keys are intentionally continuous; discrete toggles
@@ -1644,11 +1660,15 @@ async function init() {
   updateDoors(doors, 0, null, camera.position, activePresetView === 4, initialVisibility);
   if(window.__BOOT_FAILED)return;
   // Warm the actual visible materials and shaders before the first frame.
+  bootProgress.setPhase('graphics');
+  await yieldBootTask();
+  if(window.__BOOT_FAILED)return;
   renderer.compile(scene, camera);
   renderer.info.reset();
   if (postFxEnabled) composer.render();
   else renderer.render(scene, camera);
   reportGameReady();
+  bootProgress.finish();
   animate();
 }
 
