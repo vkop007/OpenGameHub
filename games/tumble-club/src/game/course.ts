@@ -847,11 +847,11 @@ export function buildCourse(level: LevelDef): Course {
     g.add(beam);
     const tex = labelTexture("TUMBLE CLUB", "#123c4a", "#ffc93c");
     const board = new THREE.Mesh(new THREE.PlaneGeometry(9, 2.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, color: dark ? 0xffe2cc : 0xffffff }));
-    board.position.set(0, 7.2, 0.45);
+    board.position.set(0, 7.2, 0.82);
     g.add(board);
     const board2 = board.clone();
     board2.rotation.y = Math.PI;
-    board2.position.z = -0.45;
+    board2.position.z = -0.82;
     g.add(board2);
     g.position.set(0, 0, 3);
     shadowed(g);

@@ -4,12 +4,10 @@ import {
   canvasTexture,
   clamp,
   HudState,
-  lavaTexture,
   PALETTE,
   PlayerInput,
   sphereGeo,
   toyMat,
-  waterNormalTexture,
   WATER_Y,
 } from "./core";
 import { makePine, updateCourse } from "./course";
@@ -20,6 +18,7 @@ import { sfx } from "./audio";
 import { batchCourse, batchStaticMeshes, type StaticBatches } from "./batching";
 import { AdaptiveResolution } from "./quality";
 import { ImpactParticles } from "./impact";
+import { Seascape } from "./seascape";
 
 const FIXED = 1 / 60;
 
@@ -38,68 +37,109 @@ function islandHeight(x: number, z: number, H: number, seed: number) {
   return Math.pow(base, 1.35) * H + n * base * H - 0.6 * (1 - base);
 }
 
+function owned<T extends THREE.BufferGeometry>(geometry: T) {
+  geometry.userData.own = true;
+  return geometry;
+}
+
+// Sculpted single-mesh palm crown. Fronds have an arcing midrib and folded
+// leaf edges rather than stretched ellipsoids. Vertex colors paint the veins.
 function makePalm(height: number, rnd: () => number) {
   const g = new THREE.Group();
-  const lean = (rnd() - 0.5) * 0.9;
+  const lean = (rnd() - 0.5) * 1.5;
   const curve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(0, 0, 0),
-    new THREE.Vector3(lean * 0.25, height * 0.4, 0),
-    new THREE.Vector3(lean * 0.7, height * 0.75, 0),
+    new THREE.Vector3(lean * 0.18, height * 0.4, 0),
+    new THREE.Vector3(lean * 0.6, height * 0.75, 0),
     new THREE.Vector3(lean * 1.1, height, 0),
   ]);
-  const trunk = new THREE.Mesh(new THREE.TubeGeometry(curve, 10, 0.2, 8), toyMat(0x8a6240, { rough: 0.9, clearcoat: 0, bump: "grain" }));
+  const trunkGeo = owned(new THREE.TubeGeometry(curve, 16, 0.21, 9));
+  const tp = trunkGeo.attributes.position;
+  const trunkColors: number[] = [];
+  const barkC = new THREE.Color(), barkA = new THREE.Color(0x61482e), barkB = new THREE.Color(0xbd9563);
+  const center = new THREE.Vector3();
+  for(let i=0;i<tp.count;i++){
+    const t=Math.floor(i/10)/16;
+    curve.getPoint(t,center);
+    const r=1.22-.58*t;
+    tp.setXYZ(i,center.x+(tp.getX(i)-center.x)*r,center.y+(tp.getY(i)-center.y)*r,center.z+(tp.getZ(i)-center.z)*r);
+    barkC.copy(barkA).lerp(barkB,.48 + .25*Math.cos(t*Math.PI*26) + .18*Math.sin(i*3.1));
+    trunkColors.push(barkC.r,barkC.g,barkC.b);
+  }
+  trunkGeo.setAttribute("color",new THREE.Float32BufferAttribute(trunkColors,3));
+  trunkGeo.computeVertexNormals();
+  const trunk = new THREE.Mesh(trunkGeo, palmTrunkMat);
   trunk.castShadow = true;
   g.add(trunk);
+
   const top = curve.getPoint(1);
-  const leafGeo = new THREE.SphereGeometry(1, 10, 6);
-  const leafMat = toyMat(0x3f9a55, { rough: 0.7, clearcoat: 0.1, sheen: 0.5 });
-  for (let i = 0; i < 9; i++) {
-    const pivot = new THREE.Group();
-    pivot.position.copy(top);
-    pivot.rotation.y = (i / 9) * Math.PI * 2 + rnd() * 0.3;
-    pivot.rotation.x = -0.2 - rnd() * 0.5;
-    const leaf = new THREE.Mesh(leafGeo, leafMat);
-    leaf.scale.set(0.34, 0.05, 1.7 + rnd() * 0.5);
-    leaf.position.z = 1.4;
-    leaf.castShadow = true;
-    pivot.add(leaf);
-    g.add(pivot);
+  const pos:number[]=[], color:number[]=[], ix:number[]=[];
+  const leafDark=new THREE.Color(0x176e44), leafLight=new THREE.Color(0x7bc857), leafC=new THREE.Color();
+  for(let i=0;i<11;i++){
+    const angle=i/11*Math.PI*2+rnd()*.24, len=2.25+rnd()*.95, lift=.53+rnd()*.67;
+    const cs=Math.cos(angle), sn=Math.sin(angle), base=pos.length/3;
+    const segments=14;
+    for(let j=0;j<=segments;j++){
+      const t=j/segments, z=t*len;
+      const yy=Math.sin(t*Math.PI)*lift-t*t*(.65+rnd()*.02);
+      const width=Math.pow(Math.sin(Math.PI*t),.63)*(.42+.08*Math.sin(j*2.8));
+      for(let edge=-1;edge<=1;edge++){
+        const xx=edge*width;
+        pos.push(cs*z-sn*xx, yy-Math.abs(edge)*width*.33, sn*z+cs*xx);
+        leafC.copy(leafDark).lerp(leafLight,edge===0?.72:.26+.22*t+.12*Math.cos(j*1.8));
+        color.push(leafC.r,leafC.g,leafC.b);
+      }
+      if(j<segments) for(let k=0;k<2;k++){
+        const a=base+j*3+k,b=a+3;
+        ix.push(a,b,a+1,a+1,b,b+1);
+      }
+    }
   }
-  const nut = new THREE.Mesh(sphereGeo(0.18, 8, 6), toyMat(0x5a3d22, { rough: 0.8 }));
-  nut.position.copy(top).add(new THREE.Vector3(0.1, -0.2, 0.1));
-  g.add(nut);
+  const geo=owned(new THREE.BufferGeometry());
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(color,3));
+  geo.setIndex(ix);geo.computeVertexNormals();
+  const crown=new THREE.Mesh(geo,palmLeafMat);
+  crown.position.copy(top); crown.castShadow=true;g.add(crown);
   return g;
 }
 
+const palmTrunkMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.89});
+const palmLeafMat = new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.76,side:THREE.DoubleSide, sheen:.65,sheenColor:new THREE.Color(0x73b947),sheenRoughness:.7});
+const islandMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9});
+const iceMountainMat = new THREE.MeshPhysicalMaterial({vertexColors:true,roughness:.39,ior:1.31,clearcoat:.55,clearcoatRoughness:.35});
+const volcanoMat = new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94});
+const volcanoLavaMat = new THREE.MeshStandardMaterial({color:0xcf3603,emissive:0xff6013,emissiveIntensity:2.8,roughness:.7});
 function makeIsland(radius: number, H: number, seed: number) {
   const g = new THREE.Group();
   const seg = 44;
   const geo = new THREE.PlaneGeometry(2, 2, seg, seg);
+  geo.userData.own = true;
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position;
   const colors = new Float32Array(pos.count * 3);
   const sand = new THREE.Color(0xf0dcaa);
   const wet = new THREE.Color(0xc9b27c);
-  const grass = new THREE.Color(0x5fae62);
-  const dark = new THREE.Color(0x3d8a55);
-  const rock = new THREE.Color(0x9a9487);
+  const grass = new THREE.Color(0x58ac47);
+  const dark = new THREE.Color(0x247446);
+  const rock = new THREE.Color(0x8c8170);
   const c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     const h = islandHeight(x, z, H, seed);
     pos.setY(i, h);
-    if (h < -0.05) c.copy(wet);
-    else if (h < 0.35) c.copy(sand);
-    else if (h < H * 0.72) c.copy(grass).lerp(dark, (Math.sin(x * 9 + z * 7) * 0.5 + 0.5) * 0.6);
-    else c.copy(rock).lerp(grass, 0.25);
+    const grassNoise = (Math.sin(x*11+z*7) * Math.cos(z*9-x*4) *.5+.5);
+    c.copy(wet).lerp(sand,THREE.MathUtils.smoothstep(h,-.25,.18));
+    c.lerp(grass.clone().lerp(dark,grassNoise*.53),THREE.MathUtils.smoothstep(h,.48,1.05));
+    c.lerp(rock, THREE.MathUtils.smoothstep(h,H*.68,H*.97) * (.15 + grassNoise*.55));
     colors[i * 3] = c.r;
     colors[i * 3 + 1] = c.g;
     colors[i * 3 + 2] = c.b;
   }
   geo.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geo.computeVertexNormals();
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  const mesh = new THREE.Mesh(geo, islandMat);
   mesh.scale.set(radius, 1, radius * 0.82);
   mesh.position.y = WATER_Y + 0.5;
   mesh.receiveShadow = true;
@@ -109,7 +149,7 @@ function makeIsland(radius: number, H: number, seed: number) {
     s = (s * 9301 + 49297) % 233280;
     return s / 233280;
   };
-  const palms = 3 + Math.floor(rnd() * 3);
+  const palms = 5 + Math.floor(rnd() * 3);
   for (let i = 0; i < palms; i++) {
     const a = rnd() * Math.PI * 2;
     const rr = 0.18 + rnd() * 0.38;
@@ -124,23 +164,32 @@ function makeIsland(radius: number, H: number, seed: number) {
 }
 
 function cloudTexture() {
-  return canvasTexture(256, 128, (ctx) => {
-    ctx.clearRect(0, 0, 256, 128);
-    let seed = 5;
-    const rnd = () => {
-      seed = (seed * 16807) % 2147483647;
-      return seed / 2147483647;
-    };
-    for (let i = 0; i < 26; i++) {
-      const x = 40 + rnd() * 176;
-      const y = 60 + (rnd() - 0.5) * 28 - Math.abs(x - 128) * 0.12;
-      const r = 20 + rnd() * 26;
-      const g = ctx.createRadialGradient(x, y, 1, x, y, r);
-      g.addColorStop(0, "rgba(255,255,255,0.55)");
-      g.addColorStop(0.6, "rgba(255,255,255,0.22)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  // Original locally painted cumulus billboard, with a denser underside,
+  // broad translucent lobe edges and brighter upper-lit cores rather than
+  // a handful of uniformly gray soft blobs.
+  return canvasTexture(512,256,ctx=>{
+    ctx.clearRect(0,0,512,256);
+    let seed=5;
+    const rnd=()=>((seed=seed*16807%2147483647)/2147483647);
+    const lobes:Array<{x:number;y:number;r:number}>=[];
+    for(let i=0;i<15;i++){
+      const x=62+rnd()*388, y=142-48*Math.sin(x/512*Math.PI)+(rnd()-.5)*39;
+      lobes.push({x,y,r:35+rnd()*35});
+    }
+    lobes.sort((a,b)=>b.y-a.y);
+    for(const {x,y,r} of lobes){
+      const shade=ctx.createRadialGradient(x,y+r*.17,r*.08,x,y+r*.17,r*1.05);
+      shade.addColorStop(0,"rgba(174,197,214,.67)");
+      shade.addColorStop(.5,"rgba(210,225,234,.48)");
+      shade.addColorStop(.82,"rgba(228,239,245,.14)");
+      shade.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=shade;ctx.fillRect(x-r*1.2,y-r*.95,r*2.4,r*2.15);
+      const highlight=ctx.createRadialGradient(x-r*.10,y-r*.29,r*.05,x,y-r*.07,r);
+      highlight.addColorStop(0,"rgba(255,255,255,.94)");
+      highlight.addColorStop(.52,"rgba(255,255,255,.72)");
+      highlight.addColorStop(.82,"rgba(248,252,255,.32)");
+      highlight.addColorStop(1,"rgba(236,246,251,0)");
+      ctx.fillStyle=highlight;ctx.fillRect(x-r*1.15,y-r*1.15,2.3*r,2.3*r);
     }
   });
 }
@@ -157,86 +206,110 @@ function glowTexture(inner: string, outer: string) {
   });
 }
 
-function makeIceberg(radius: number, seed: number) {
-  const g = new THREE.Group();
-  let s = seed * 9301 + 49297;
-  const rnd = () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
-  };
-  const bergMat = toyMat(0xd8ecf8, { rough: 0.3, clearcoat: 0.9, clearcoatRough: 0.15 });
-  const snowMat = toyMat(0xf6fbff, { rough: 0.75, clearcoat: 0.05 });
-  const main = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.35, radius, radius * 0.9, 7), bergMat);
-  main.position.y = WATER_Y + radius * 0.28;
-  main.rotation.y = rnd() * 6;
-  main.castShadow = true;
-  main.receiveShadow = true;
-  g.add(main);
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.36, radius * 0.42, radius * 0.14, 7), snowMat);
-  cap.position.y = WATER_Y + radius * 0.72;
-  cap.rotation.y = main.rotation.y;
-  g.add(cap);
-  for (let i = 0; i < 3; i++) {
-    const chunk = new THREE.Mesh(new THREE.ConeGeometry(radius * (0.14 + rnd() * 0.12), radius * (0.5 + rnd() * 0.5), 6), bergMat);
-    const a = rnd() * Math.PI * 2;
-    chunk.position.set(Math.cos(a) * radius * 0.9, WATER_Y + radius * 0.2, Math.sin(a) * radius * 0.9);
-    chunk.rotation.y = rnd() * 6;
-    chunk.castShadow = true;
-    g.add(chunk);
+/** Hand-shaped angular glacier/volcano silhouettes using a shared radial
+ * profile so snow strata and lava channels follow the actual rock surface. */
+function mountainProfile(radius:number, height:number, seed:number, ice:boolean) {
+  const n=ice?12:24;
+  const levels=ice?[0,.17,.48,.76,.95,1]:[0,.12,.39,.63,.82,.96,1];
+  const radii=ice?[1,1.06,.77,.56,.33,.14]:[1,.94,.68,.49,.36,.27,.22];
+  const verts:THREE.Vector3[][]=[];
+  const rnd=(a:number)=> (Math.sin(a*91.73+seed*2.7)*17923.173)%1;
+  for(let j=0;j<levels.length;j++){
+    const row:THREE.Vector3[]=[];
+    for(let i=0;i<n;i++){
+      const a=i/n*Math.PI*2, radial=(1+.15*Math.sin(a*3+seed)+.08*Math.sin(a*7+seed*.32)+rnd(i+j*19)*.1);
+      const r=radius*radii[j]*radial;
+      const y=WATER_Y+height*levels[j]-.6+height*(j===0?0: j===levels.length-1?.035:.06)*Math.sin(i*2.1+seed+j*.86);
+      row.push(new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r*(ice?.83:.94)));
+    }
+    verts.push(row);
   }
-  if (radius > 13) {
-    const pines = 2 + Math.floor(rnd() * 3);
-    for (let i = 0; i < pines; i++) {
-      const pine = makePine(1.1 + rnd() * 0.9);
-      const a = rnd() * Math.PI * 2;
-      const rr = rnd() * radius * 0.22;
-      pine.position.set(Math.cos(a) * rr, WATER_Y + radius * 0.76, Math.sin(a) * rr);
-      pine.rotation.y = rnd() * 6;
-      g.add(pine);
+  const pos:number[]=[], col:number[]=[];
+  const dark=new THREE.Color(ice?0x3778ac:0x27282a), middle=new THREE.Color(ice?0x79c7e2:0x54413a);
+  const bright=new THREE.Color(ice?0xf5fdff:0x807060), cc=new THREE.Color();
+  function tri(a:THREE.Vector3,b:THREE.Vector3,c:THREE.Vector3,j:number,i:number){
+    const variation=.26+.34*(Math.sin(i*94.6+j*7+seed)+1)*.5;
+    cc.copy(dark).lerp(middle,variation+Math.min(.32,j*.06));
+    if(ice && j>=levels.length-3)cc.lerp(bright,j===levels.length-2?.95:.55+variation*.35);
+    if(!ice)cc.lerp(bright,.05+.17*Math.sin(j*2.4+1)**2);
+    for(const v of [a,b,c]){pos.push(v.x,v.y,v.z);col.push(cc.r,cc.g,cc.b);}
+  }
+  for(let j=0;j<verts.length-1;j++)for(let i=0;i<n;i++){
+    const next=(i+1)%n;
+    tri(verts[j][i],verts[j+1][i],verts[j][next],j,i);
+    tri(verts[j+1][i],verts[j+1][next],verts[j][next],j,i+.2);
+  }
+  if(ice){
+    const row=verts.at(-1)!;
+    const peak=new THREE.Vector3(0,WATER_Y+height*1.05-.6,0);
+    for(let i=0;i<n;i++)tri(row[i],peak,row[(i+1)%n],levels.length-2,i);
+  }
+  const geo=owned(new THREE.BufferGeometry());
+  geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute("color",new THREE.Float32BufferAttribute(col,3));
+  geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,ice?iceMountainMat:volcanoMat);
+  mesh.castShadow=true;mesh.receiveShadow=true;
+  return {mesh,verts,n};
+}
+function makeIceberg(radius:number,seed:number) {
+  const group=new THREE.Group();
+  const height=radius*(.74+.14*Math.sin(seed*1.7));
+  const main=mountainProfile(radius,height,seed,true);
+  group.add(main.mesh);
+  for(let i=0;i<2;i++){
+    const a=i*2.6+seed;
+    const fragment=mountainProfile(radius*(.30+i*.08),height*(.24+i*.15),seed+i+11,true).mesh;
+    fragment.position.set(Math.cos(a)*radius*.88,0,Math.sin(a)*radius*.79);
+    group.add(fragment);
+  }
+  if(radius>13){
+    for(let i=0;i<3;i++){
+      const a=i*2.1+seed;
+      const pine=makePine(1.3+i*.28);
+      pine.position.set(Math.cos(a)*radius*.16,WATER_Y+height*.93-.6,Math.sin(a)*radius*.14);
+      pine.rotation.y=a;group.add(pine);
     }
   }
-  return g;
+  return group;
 }
+function makeVolcano(radius:number,seed:number,smokeTex:THREE.Texture) {
+  const group=new THREE.Group();
+  const h=radius*(1.03+.27*Math.sin(seed*1.2));
+  const {mesh,verts,n}=mountainProfile(radius,h,seed,false);
+  group.add(mesh);
+  const rim=verts.at(-1)!;
+  const craterGeo=owned(new THREE.BufferGeometry()), craterPos:number[]=[];
+  const center=new THREE.Vector3(0,WATER_Y+h-.83,0);
+  for(let i=0;i<n;i++)for(const v of [rim[i],center,rim[(i+1)%n]])craterPos.push(v.x,v.y,v.z);
+  craterGeo.setAttribute("position",new THREE.Float32BufferAttribute(craterPos,3));craterGeo.computeVertexNormals();
+  const crater=new THREE.Mesh(craterGeo,volcanoLavaMat);group.add(crater);
 
-function makeVolcano(radius: number, seed: number, smokeTex: THREE.Texture) {
-  const g = new THREE.Group();
-  let s = seed * 9301 + 49297;
-  const rnd = () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
-  };
-  const h = radius * (0.9 + rnd() * 0.5);
-  const cone = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius * 0.32, radius, h, 12, 3),
-    toyMat(0x2b2320, { rough: 0.95, clearcoat: 0, bump: "grain", bumpScale: 1.4 }),
-  );
-  cone.position.y = WATER_Y + h / 2 - 1;
-  cone.castShadow = true;
-  cone.receiveShadow = true;
-  g.add(cone);
-  const crater = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius * 0.3, radius * 0.2, 0.6, 12),
-    new THREE.MeshStandardMaterial({ color: 0x2a0d05, emissive: 0xff5a1a, emissiveIntensity: 2.4, roughness: 0.6 }),
-  );
-  crater.position.y = WATER_Y + h - 1.1;
-  g.add(crater);
-  // lava streaks running down the cone
-  const streakMat = new THREE.MeshStandardMaterial({ color: 0x2a0d05, emissive: 0xff6a1a, emissiveIntensity: 1.6, roughness: 0.7 });
-  for (let i = 0; i < 4; i++) {
-    const a = rnd() * Math.PI * 2;
-    const streak = new THREE.Mesh(new THREE.BoxGeometry(0.7, h * 0.55, 0.3), streakMat);
-    streak.position.set(Math.cos(a) * radius * 0.62, WATER_Y + h * 0.55 - 1, Math.sin(a) * radius * 0.62);
-    streak.lookAt(streak.position.clone().multiplyScalar(2).setY(streak.position.y));
-    streak.rotateX(0.35);
-    g.add(streak);
+  // Lava ribbon follows the actual segmented mountain rather than floating
+  // rectangular bars, including widening at its lower toe.
+  const streamPos:number[]=[];
+  for(let s=0;s<4;s++){
+    const index=(s*6+Math.round(seed)%n)%n, next=(index+1)%n;
+    const rows:THREE.Vector3[][]=[];
+    for(let j=0;j<verts.length;j++){
+      const a=verts[j][index], b=verts[j][next], middle=.35+.15*Math.sin(seed+j*1.7+s);
+      const width=.16+.14*(1-j/(verts.length-1));
+      rows.push([-1,1].map(side=>a.clone().lerp(b,middle+width*side).add(new THREE.Vector3(Math.cos(index/n*Math.PI*2)*.06,.075,Math.sin(index/n*Math.PI*2)*.06))));
+    }
+    for(let j=0;j<rows.length-1;j++){
+      for(const v of [rows[j][0],rows[j+1][0],rows[j][1],rows[j+1][0],rows[j+1][1],rows[j][1]])streamPos.push(v.x,v.y,v.z);
+    }
   }
-  const smoke = new THREE.Sprite(
-    new THREE.SpriteMaterial({ map: smokeTex, color: 0x5a4a44, transparent: true, opacity: 0.75, depthWrite: false }),
-  );
-  smoke.position.y = WATER_Y + h + 6;
-  smoke.scale.set(radius * 1.6, radius * 1.1, 1);
-  g.add(smoke);
-  return g;
+  const streamsGeo=owned(new THREE.BufferGeometry());
+  streamsGeo.setAttribute("position",new THREE.Float32BufferAttribute(streamPos,3));streamsGeo.computeVertexNormals();
+  const streams=new THREE.Mesh(streamsGeo,volcanoLavaMat);group.add(streams);
+  for(let i=0;i<2;i++){
+    const smoke=new THREE.Sprite(new THREE.SpriteMaterial({map:smokeTex,color:0x625049,transparent:true,opacity:.58-i*.15,depthWrite:false}));
+    smoke.position.set(i*radius*.21,WATER_Y+h+radius*(.38+i*.49),0);
+    smoke.scale.set(radius*(1.1+i*.48),radius*(.74+i*.41),1);
+    group.add(smoke);
+  }
+  return group;
 }
 
 /* ------------------------------------------------------------------ */
@@ -250,6 +323,7 @@ export class Game {
   sim: RaceSim;
   beans: BeanVisual[] = [];
   mode: "title" | "playing" = "title";
+  paused = false;
   levelIndex = 0;
   private canvas: HTMLCanvasElement;
   private cb: GameCallbacks;
@@ -270,11 +344,7 @@ export class Game {
   private sky: Sky;
   private stars: THREE.Points;
   private moon: THREE.Sprite;
-  private water: THREE.Mesh;
-  private water2: THREE.Mesh;
-  private waterMat: THREE.MeshPhysicalMaterial;
-  private water2Mat: THREE.MeshPhysicalMaterial;
-  private lavaTex: THREE.Texture | null = null;
+  private sea = new Seascape();
   private scenery = new THREE.Group();
   private floaters: { m: THREE.Object3D; y: number; ph: number }[] = [];
   private cloudSprites: THREE.Sprite[] = [];
@@ -282,12 +352,15 @@ export class Game {
   private particles: THREE.Points | null = null;
   private particlePos: Float32Array | null = null;
   private particleSpd: Float32Array | null = null;
+  private atmosphereTex: THREE.Texture | null = null;
   private forgeGlow: THREE.PointLight;
   private beanLight: THREE.PointLight;
   private pmrem: THREE.PMREMGenerator;
   private envCache = new Map<string, THREE.WebGLRenderTarget>();
   private courseBatches: StaticBatches | null = null;
   private sceneryBatches: StaticBatches | null = null;
+  private sceneryGeometries = new Set<THREE.BufferGeometry>();
+  private sceneryMaterials = new Set<THREE.Material>();
   private effectMeshes: THREE.Mesh[] = [];
   private impactFX = new ImpactParticles();
   private disposed = false;
@@ -374,42 +447,7 @@ export class Game {
     this.fill.position.set(-6, 10, 24);
     this.scene.add(this.fill);
 
-    // ocean: a deep base layer plus a translucent, counter-scrolling ripple layer
-    const n1 = waterNormalTexture(1, 3).clone();
-    const n2 = waterNormalTexture(4, 4).clone();
-    n1.needsUpdate = n2.needsUpdate = true;
-    n1.repeat.set(70, 70);
-    n2.repeat.set(36, 36);
-    this.waterMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1fb3b6,
-      roughness: 0.07,
-      metalness: 0.0,
-      normalMap: n1,
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      envMapIntensity: 1.25,
-    });
-    this.water2Mat = new THREE.MeshPhysicalMaterial({
-      color: 0x7fe6e6,
-      roughness: 0.12,
-      metalness: 0.0,
-      normalMap: n2,
-      normalScale: new THREE.Vector2(0.35, 0.35),
-      transparent: true,
-      opacity: 0.26,
-      depthWrite: false,
-      envMapIntensity: 1.0,
-    });
-    this.water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), this.waterMat);
-    this.water.rotation.x = -Math.PI / 2;
-    this.water.receiveShadow = true;
-    this.scene.add(this.water);
-    this.water2 = new THREE.Mesh(this.water.geometry, this.water2Mat);
-    this.water2.rotation.x = -Math.PI / 2;
-    this.water2.renderOrder = 1;
-    this.scene.add(this.water2);
-    this.lavaTex = lavaTexture().clone();
-    this.lavaTex.needsUpdate = true;
-    this.lavaTex.repeat.set(24, 24);
+    this.scene.add(this.sea.mesh);
 
     this.smokeTex = cloudTexture();
     this.forgeGlow = new THREE.PointLight(0xff6a2a, 0, 46, 1.8);
@@ -451,7 +489,7 @@ export class Game {
     this.scene.add(this.impactFX.points);
     this.onKeyDown = (e) => this.handleKey(e, true);
     this.onKeyUp = (e) => this.handleKey(e, false);
-    this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); };
+    this.onResize = () => { this.quality.resetTiming(); this.applyQuality(); if(this.paused) this.renderer.render(this.scene,this.camera); };
     this.onBlur = () => this.resetInput();
     this.onVisibility = () => {
       this.resetInput();
@@ -530,27 +568,7 @@ export class Game {
     (this.scene.fog as THREE.Fog).near = t.fogNear;
     (this.scene.fog as THREE.Fog).far = t.fogFar;
     const style = this.sim.level.style;
-    if (style === "forge") {
-      // lava sea: dark crust with glowing animated cracks
-      this.waterMat.color.setHex(0x2a0d05);
-      this.waterMat.emissive.setHex(0xff5a1a);
-      this.waterMat.emissiveMap = this.lavaTex;
-      this.waterMat.emissiveIntensity = 1.9;
-      this.waterMat.roughness = 0.55;
-      this.waterMat.normalScale.set(0.25, 0.25);
-      this.water2.visible = false;
-    } else {
-      this.waterMat.color.setHex(t.waterColor);
-      this.waterMat.emissive.setHex(0x000000);
-      this.waterMat.emissiveMap = null;
-      this.waterMat.emissiveIntensity = 0;
-      this.waterMat.roughness = style === "frost" ? 0.22 : 0.07;
-      this.waterMat.normalScale.set(style === "frost" ? 0.3 : 0.55, style === "frost" ? 0.3 : 0.55);
-      this.water2.visible = true;
-      this.water2Mat.color.setHex(t.waterColor).offsetHSL(0, -0.05, style === "frost" ? 0.28 : 0.18);
-      this.water2Mat.opacity = style === "frost" ? 0.34 : 0.26;
-    }
-    this.waterMat.needsUpdate = true;
+    this.sea.apply(t, style, env.texture);
     this.stars.visible = t.stars;
     this.moon.visible = t.stars;
     if (t.stars) this.moon.userData.dir = this.sunVector(t.lightElevation + 6, t.sunAzimuth);
@@ -572,34 +590,34 @@ export class Game {
       [20, 66, 40, 140],
     ];
     for (const [x, y, z, s] of spots) {
-      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, fog: false, opacity: 0.9 }));
-      sp.position.set(x, y, z);
-      sp.scale.set(s, s * 0.5, 1);
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, depthWrite: false, fog: false, opacity: 0.73, toneMapped: false }));
+      sp.position.set(x, y + 12, z);
+      sp.scale.set(s * .75, s * .34, 1);
       sp.renderOrder = -7;
       this.scene.add(sp);
       this.cloudSprites.push(sp);
     }
   }
 
-  private buildScenery() {
-    // rebuild scenery to suit the current world + course length
+  private disposeScenery() {
     this.sceneryBatches?.dispose();
     this.sceneryBatches = null;
-    while (this.scenery.children.length) {
-      const c = this.scenery.children.pop()!;
-      c.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (m.isMesh && (m.geometry as THREE.BufferGeometry).userData.own) m.geometry.dispose();
-      });
-    }
+    for(const geometry of this.sceneryGeometries) geometry.dispose();
+    for(const material of this.sceneryMaterials) material.dispose();
+    this.sceneryGeometries.clear();
+    this.sceneryMaterials.clear();
+    this.scenery.clear();
+  }
+
+  private buildScenery() {
+    this.disposeScenery();
     this.floaters = [];
     const course = this.sim.course;
     const style = this.sim.level.style;
     const len = Math.abs(course.finishZ) + 20;
     // water follows the course
     const mid = -len * 0.45;
-    this.water.position.set(0, WATER_Y, mid);
-    this.water2.position.set(0, WATER_Y + 0.03, mid);
+    this.sea.mesh.position.set(0, WATER_Y, mid);
 
     let seed = 1337 + this.levelIndex * 77;
     const rnd = () => {
@@ -609,14 +627,21 @@ export class Game {
     const count = Math.max(5, Math.round(len / 55));
     for (let i = 0; i < count; i++) {
       const side = i % 2 ? 1 : -1;
-      const x = side * (62 + rnd() * 55);
-      const z = 40 - (i / count) * (len + 80) - rnd() * 30;
-      const obj =
-        style === "frost"
-          ? makeIceberg(11 + rnd() * 9, 1 + i * 3 + this.levelIndex)
+      // Distinct nearby landmarks are visible from the chase camera, without
+      // putting non-colliding scenery into the course's playable corridor.
+      const x = side * (i < 3 ? 38 + rnd() * 16 : 61 + rnd() * 48);
+      const z = 8 - (i / count) * (len + 50) - rnd() * 20;
+      const radius = style === "frost" ? 11 + rnd() * 6 : style === "forge" ? 12 + rnd() * 9 : 13 + rnd() * 10;
+      const obj = style === "frost"
+          ? makeIceberg(radius, 1 + i * 3 + this.levelIndex)
           : style === "forge"
-            ? makeVolcano(13 + rnd() * 10, 1 + i * 3 + this.levelIndex, this.smokeTex)
-            : makeIsland(14 + rnd() * 14, 4 + rnd() * 3.4, 1 + i * 3 + this.levelIndex);
+            ? makeVolcano(radius, 1 + i * 3 + this.levelIndex, this.smokeTex)
+            : makeIsland(radius, 4 + rnd() * 3.4, 1 + i * 3 + this.levelIndex);
+      if (style === "cove") {
+        const coast = this.sea.coast(radius, i*3+1);
+        coast.position.y = WATER_Y;
+        obj.add(coast);
+      }
       obj.position.x += x;
       obj.position.z += z;
       obj.rotation.y = rnd() * 6;
@@ -642,7 +667,7 @@ export class Game {
         const side = i % 2 ? 1 : -1;
         const r = 1 + rnd() * 2.2;
         const chunk = new THREE.Mesh(
-          new THREE.CylinderGeometry(r, r * 1.15, 0.7, 9),
+          owned(new THREE.CylinderGeometry(r, r * 1.15, 0.7, 9)),
           toyMat(0xf2f9ff, { rough: 0.5, clearcoat: 0.4 }),
         );
         chunk.position.set(side * (16 + rnd() * 26), WATER_Y + 0.15, 10 - rnd() * (len + 20));
@@ -658,7 +683,7 @@ export class Game {
       for (let i = 0; i < n; i++) {
         const side = i % 2 ? 1 : -1;
         const g = new THREE.Group();
-        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.7 + rnd() * 0.7, 0), rockMat);
+        const rock = new THREE.Mesh(owned(new THREE.DodecahedronGeometry(0.7 + rnd() * 0.7, 0)), rockMat);
         rock.scale.y = 0.6;
         g.add(rock);
         const ember = new THREE.Mesh(sphereGeo(0.42, 12, 8), emberMat);
@@ -672,13 +697,17 @@ export class Game {
       for (let i = 0; i < 6; i++) {
         const side = i % 2 ? 1 : -1;
         const h = 8 + rnd() * 14;
-        const spire = new THREE.Mesh(new THREE.ConeGeometry(1.6 + rnd() * 1.4, h, 7), rockMat);
+        const spire = new THREE.Mesh(owned(new THREE.ConeGeometry(1.6 + rnd() * 1.4, h, 7)), rockMat);
         spire.position.set(side * (30 + rnd() * 30), WATER_Y + h / 2 - 1, 10 - rnd() * (len + 20));
         spire.castShadow = true;
         this.scenery.add(spire);
       }
     }
     this.buildParticles(style);
+    this.scenery.traverse(o=>{
+      if(o instanceof THREE.Mesh && o.geometry.userData.own)this.sceneryGeometries.add(o.geometry);
+      if(o instanceof THREE.Sprite)this.sceneryMaterials.add(o.material);
+    });
     this.sceneryBatches = batchStaticMeshes(this.scenery, new Set(this.floaters.map(f => f.m)), 28);
   }
 
@@ -692,6 +721,14 @@ export class Game {
       this.particleSpd = null;
     }
     if (style === "cove") return;
+    if (!this.atmosphereTex) this.atmosphereTex = canvasTexture(64,64,ctx=>{
+      const g=ctx.createRadialGradient(32,32,0,32,32,31);
+      g.addColorStop(0,"rgba(255,255,255,1)");
+      g.addColorStop(.22,"rgba(255,255,255,.94)");
+      g.addColorStop(.48,"rgba(255,255,255,.56)");
+      g.addColorStop(1,"rgba(255,255,255,0)");
+      ctx.fillStyle=g;ctx.fillRect(0,0,64,64);
+    });
     const N = 550;
     const pos = new Float32Array(N * 3);
     const spd = new Float32Array(N);
@@ -705,10 +742,11 @@ export class Game {
     geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
     const mat =
       style === "frost"
-        ? new THREE.PointsMaterial({ color: 0xffffff, size: 0.32, transparent: true, opacity: 0.9, depthWrite: false })
+        ? new THREE.PointsMaterial({ map:this.atmosphereTex, color:0xeaf7ff, size:.43, transparent:true, opacity:.85, depthWrite:false, toneMapped:false })
         : new THREE.PointsMaterial({
-            color: 0xff8a3a,
-            size: 0.3,
+            map: this.atmosphereTex,
+            color: 0xff9d47,
+            size: .43,
             transparent: true,
             opacity: 0.95,
             depthWrite: false,
@@ -736,6 +774,7 @@ export class Game {
     this.applyTheme(LEVELS[i].theme);
     this.buildScenery();
     this.mode = "title";
+    this.paused = false;
     this.impactFX.reset();
     this.snapCamera = true;
     this.resetInput();
@@ -751,6 +790,7 @@ export class Game {
 
   private handleKey(e: KeyboardEvent, down: boolean) {
     const code = e.code;
+    if(this.paused && down) return;
     const tracked = [
       "KeyW", "KeyA", "KeyS", "KeyD",
       "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight",
@@ -771,6 +811,7 @@ export class Game {
   }
 
   setVirtual(key: "up" | "down" | "left" | "right" | "jump" | "dive" | "kick", down: boolean) {
+    if(this.paused && down) return;
     const map: Record<string, string> = {
       up: "KeyW",
       down: "KeyS",
@@ -790,6 +831,23 @@ export class Game {
     } else {
       this.keys.delete(code);
     }
+  }
+
+  cancelVirtual(key: "up" | "down" | "left" | "right" | "jump" | "dive" | "kick") {
+    this.setVirtual(key, false);
+    if (key === "jump") this.input.jumpPressed = false;
+    if (key === "dive") this.input.dive = false;
+    if (key === "kick") this.input.kick = false;
+  }
+
+  /** Freeze the fixed-step clock as well as visual animation; never bank time or input. */
+  setPaused(value: boolean) {
+    this.paused = value && this.mode === "playing" && this.sim.phase !== "finished";
+    this.resetInput();
+    this.acc = 0;
+    this.last = performance.now();
+    this.quality.resetTiming();
+    return this.paused;
   }
 
   private resetInput() {
@@ -818,6 +876,8 @@ export class Game {
     sfx.unlock();
     sfx.countdown(3);
     this.sim.reset();
+    this.paused = false;
+    this.resetInput();
     this.impactFX.reset();
     this.mode = "playing";
     this.snapCamera = true;
@@ -871,6 +931,7 @@ export class Game {
   /* ---------------------------------------------------------------- */
 
   private applyQuality() {
+    this.sea.setQuality(this.quality.index);
     const nextRatio = this.quality.pixelRatio(
       this.canvas.clientWidth || window.innerWidth,
       this.canvas.clientHeight || window.innerHeight,
@@ -900,6 +961,7 @@ export class Game {
     const rawDt = now - this.last;
     const dt = Math.min(rawDt / 1000, 0.1);
     this.last = now;
+    if (this.paused) return;
     this.titleTime += dt;
     this.adaptQuality(rawDt);
     const input = this.readInput();
@@ -976,12 +1038,7 @@ export class Game {
     for (; idx < this.effectMeshes.length; idx++) this.effectMeshes[idx].visible = false;
     this.impactFX.update(dt, this.sim.effects, this.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov * .5))));
 
-    // animated ocean: two normal layers drifting in different directions
-    const n1 = this.waterMat.normalMap!;
-    const n2 = this.water2Mat.normalMap!;
-    n1.offset.set(t * 0.004, t * 0.007);
-    n2.offset.set(-t * 0.006, t * 0.003);
-    if (this.lavaTex) this.lavaTex.offset.set(t * 0.006, t * 0.004);
+    this.sea.update(t);
 
     // bobbing flotsam / ice chunks / embers
     for (const f of this.floaters) f.m.position.y = f.y + Math.sin(t * 1.1 + f.ph) * 0.13;
@@ -1068,6 +1125,12 @@ export class Game {
     const dist = THREE.MathUtils.lerp(underChute ? 8.2 : climbing ? 12.4 : 11.2, 5.6, enteringCourse);
     const height = THREE.MathUtils.lerp(underChute ? 3.9 : climbing ? 7.4 : 6.3, 3.15, enteringCourse);
     const desired = new THREE.Vector3(p.x * 0.62, this.focusY + height, p.z + dist);
+    // While passing under the start banner, cap the camera's elevation
+    // beneath its *actual* low-hanging sign (not only the structural beam).
+    // Smooth fade means a jump cannot lift the entire view into the header.
+    const archCamera = THREE.MathUtils.smoothstep(p.z, -7, -1.5) *
+      (1 - THREE.MathUtils.smoothstep(p.z, 2.8, 4.0));
+    desired.y = THREE.MathUtils.lerp(desired.y,Math.min(desired.y,3.65),archCamera);
     for (const w of course.walls) {
       if (Math.abs(desired.x - w.x) < w.w / 2 + 0.8 && Math.abs(desired.z - w.z) < w.d / 2 + 0.8) {
         desired.y = Math.max(desired.y, w.y1 + 1.6);
@@ -1086,7 +1149,7 @@ export class Game {
     const rl = course.rl;
     const watching = !!rl && p.z < rl.zoneHi + 6 && p.z > rl.zoneLo - 4;
     this.lookLift += ((watching ? 6.5 : 0) - this.lookLift) * (1 - Math.exp(-1.6 * dt));
-    const lookTarget = new THREE.Vector3(p.x * 0.8, this.focusY + 1.35 + this.lookLift, p.z - (underChute ? 2.5 : 4.2) - this.lookLift * 1.6);
+    const lookTarget = new THREE.Vector3(p.x * 0.8, this.focusY + 1.35 - archCamera*.66 + this.lookLift, p.z - (underChute ? 2.5 : 4.2) - this.lookLift * 1.6);
     this.camLook.lerp(lookTarget, this.snapCamera ? 1 : 1 - Math.exp(-7 * dt));
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camLook);
@@ -1102,8 +1165,10 @@ export class Game {
     window.removeEventListener("blur", this.onBlur);
     document.removeEventListener("visibilitychange", this.onVisibility);
     this.courseBatches?.dispose();
-    this.sceneryBatches?.dispose();
+    this.disposeScenery();
     this.impactFX.dispose();
+    this.sea.dispose();
+    this.atmosphereTex?.dispose();
     this.beans.forEach((b) => b.dispose());
     if (this.particles) {
       this.particles.geometry.dispose();
