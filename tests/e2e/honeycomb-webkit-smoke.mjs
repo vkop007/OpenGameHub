@@ -72,24 +72,36 @@ async function testMode(browser, base, forceFallback) {
     await page.goto(base+'/games/honeycomb-horror',{waitUntil:'domcontentloaded',timeout:30000});
     await page.getByTestId('player-start-button').click();mark('actual-platform-play-click');
     let state=null, terminalError=null;
-    // The parent may unmount an errored frame. Observe that visible state as
-    // well as the actual child; do not inject a READY or assume timer progress.
-    const end=Date.now()+120000;
-    while(Date.now()<end){
-      const frame=page.frames().find(f=>f.url().startsWith(base+game.playUrl));
-      if(frame){
-        try{
-          state=await bounded(frame.evaluate(()=>{
-            let nativeGzip=false;
-            try{nativeGzip=typeof DecompressionStream==='function'&&!!new DecompressionStream('gzip');}catch{}
-            return {ready:window.__READY===true,failed:window.__BOOT_FAILED===true,origin:window.origin,secure:isSecureContext,compression:typeof DecompressionStream,nativeGzip,startEnabled:!!document.getElementById('start-btn')&&!document.getElementById('start-btn').disabled,overlay:document.getElementById('overlay')?.innerText?.slice(0,240)};
-          }),8000,'child evaluation');
-          if(state.ready||state.failed)break;
-        }catch(error){if(String(error).includes('watchdog'))throw error;}
-      }
-      const error=page.getByTestId('player-error-overlay');
-      if(await error.isVisible().catch(()=>false)){terminalError=(await error.innerText()).slice(0,400);break;}
+    // Do not interrupt an expensive synchronous renderer/asset boot with a
+    // short repeated child evaluation. Wait for the actual game terminal state
+    // or parent recovery. The parent may unmount a failed game iframe.
+    const deadline=Date.now()+120000;
+    let frame=null;
+    const parentError=page.getByTestId('player-error-overlay');
+    while(Date.now()<deadline){
+      frame=page.frames().find(f=>f.url().startsWith(base+game.playUrl));
+      if(frame)break;
+      if(await parentError.isVisible().catch(()=>false)){terminalError=(await parentError.innerText()).slice(0,400);break;}
       await sleep(350);
+    }
+    if(frame&&!terminalError){
+      const remaining=Math.max(1000,deadline-Date.now());
+      try{
+        const result=await bounded(Promise.race([
+          frame.waitForFunction(()=>window.__READY===true||window.__BOOT_FAILED===true,null,{polling:1000,timeout:remaining}).then(()=> 'child'),
+          parentError.waitFor({state:'visible',timeout:remaining}).then(()=> 'parent')
+        ]),remaining+1000,'game readiness');
+        if(result==='parent')terminalError=(await parentError.innerText()).slice(0,400);
+        else state=await bounded(frame.evaluate(()=>{
+          let nativeGzip=false;
+          try{nativeGzip=typeof DecompressionStream==='function'&&!!new DecompressionStream('gzip');}catch{}
+          return {ready:window.__READY===true,failed:window.__BOOT_FAILED===true,origin:window.origin,secure:isSecureContext,compression:typeof DecompressionStream,nativeGzip,startEnabled:!!document.getElementById('start-btn')&&!document.getElementById('start-btn').disabled,overlay:document.getElementById('overlay')?.innerText?.slice(0,240)};
+        }),20000,'terminal child evaluation');
+      }catch(error){
+        // A game error can detach the frame before the parent overlay paints.
+        try{await parentError.waitFor({state:'visible',timeout:8000});terminalError=(await parentError.innerText()).slice(0,400);}
+        catch{throw error;}
+      }
     }
     if(state?.failed||terminalError){
       const parentError=page.getByTestId('player-error-overlay');
@@ -125,7 +137,7 @@ async function testMode(browser, base, forceFallback) {
     assert.equal(log.pageErrors.length,0,'Unexpected page exceptions');
     assert.ok(state.startEnabled,'Real game Start remained disabled after READY');
     mark('actual-game-ready',{state,pathEvidence});
-    const frame=page.frames().find(f=>f.url().startsWith(base+game.playUrl));
+    frame=page.frames().find(f=>f.url().startsWith(base+game.playUrl));
     assert.ok(frame,'Actual ready game frame missing');
     await frame.locator('#start-btn').click({timeout:10000});mark('actual-game-start-click');
     // Pointer lock can be denied in automation; never equate this click with
