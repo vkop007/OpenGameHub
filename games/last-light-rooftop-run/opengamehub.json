@@ -1,7 +1,7 @@
 {
   "name": "LAST LIGHT \u2014 Rooftop Run",
   "description": "Run across hazardous rooftops, parkour through 3 courses, and reach the spire beacon before time runs out.",
-  "version": "1.14.0",
+  "version": "1.16.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",
@@ -16,12 +16,12 @@
     "threejs"
   ],
   "controls": [
-    "WASD to Move",
+    "W/A/D or Arrow Keys to Move",
     "Shift to Sprint",
     "Space to Jump or Vault",
     "C or S to Slide",
     "Q to Quick-Turn",
-    "R to Restart",
+    "R to Restart Full Course",
     "Mouse to Look",
     "Esc to Pause",
     "P to Toggle Post-Processing",

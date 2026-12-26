@@ -111,6 +111,7 @@
               </section>
               <ol id="course-gates" class="course-gates" aria-label="Checkpoint order"></ol>
               <p id="course-brief-tip"></p>
+              <p class="recovery-brief">Fall or pursuer recovery returns you to your last gate (or course start), keeping elapsed time and reached gates. <strong>R restarts the full course at 00:00.</strong></p>
               <div class="course-brief-footer">
                 <span class="session-label">Session journal</span>
                 <span id="session-journal-line">No timed attempts yet.</span>
@@ -132,12 +133,12 @@
             </div>
           </details>
           <div class="menu-controls-strip" aria-label="Basic controls">
-            <span><strong>WASD</strong> Move</span>
+            <span><strong>W/A/D + Arrows</strong> Move</span>
             <span><strong>SHIFT</strong> Sprint</span>
             <span><strong>SPACE</strong> Jump / Vault / Wall-Kick</span>
             <span><strong>S / C</strong> Slide / Landing Roll</span>
             <span><strong>Q</strong> 180° Turn</span>
-            <span><strong>R</strong> Restart</span>
+            <span><strong>R</strong> Full restart</span>
           </div>
         </div>
       </div>
@@ -150,6 +151,9 @@
             <div id="hud-timer" class="hud-timer">00:00.00</div>
             <div id="hud-timer-state" class="hud-timer-state">MOVE TO START TIMER</div>
             <div id="hud-split-toast" class="hud-split-toast hidden"></div>
+            <div id="recovery-cue" class="recovery-cue hidden" role="status" aria-live="polite" aria-atomic="true">
+              <span id="recovery-cue-title"></span><strong id="recovery-cue-detail"></strong>
+            </div>
           </div>
 
           <div class="hud-right-info">
@@ -202,7 +206,7 @@
           <h2 id="pause-title" class="modal-title">LAST LIGHT</h2>
           <div class="modal-buttons">
             <button id="btn-resume" class="btn-primary">RESUME</button>
-            <button id="btn-restart-pause" class="btn-ghost">RESTART RUN</button>
+            <button id="btn-restart-pause" class="btn-ghost" title="Starts the course over and resets elapsed time and gates">RESTART FULL RUN</button>
             <button id="btn-settings-pause" class="btn-ghost">SETTINGS</button>
             <button id="btn-mainmenu-pause" class="btn-ghost">MAIN MENU</button>
           </div>
@@ -261,11 +265,11 @@
           <div class="controls-reference">
             <div class="controls-ref-title">PARKOUR CONTROLS</div>
             <div class="controls-ref-grid">
-              <div><strong>WASD + Shift</strong><span>Sprint / Wall-Run along walls</span></div>
+              <div><strong>W/A/D + arrows / Shift</strong><span>Move (↓ back) / Sprint / Wall-Run</span></div>
               <div><strong>Space</strong><span>Jump / Vault / Mantle / Wall-Kick</span></div>
               <div><strong>S / C</strong><span>Slide / Slide-Jump / 360° Landing Roll</span></div>
               <div><strong>Q</strong><span>180° Quick-Turn</span></div>
-              <div><strong>R</strong><span>Instant Restart</span></div>
+              <div><strong>R</strong><span>Restart full course (time and gates reset)</span></div>
               <div><strong>Esc / P / F3</strong><span>Pause / Post-FX / Stats</span></div>
             </div>
             <p class="setting-hint">Standard gamepad: left/right sticks move/look; first face button jumps, second slides; left trigger or left-stick press sprints; Start pauses.</p>
@@ -293,6 +297,7 @@
             <span class="session-label">Session journal</span>
             <p id="session-finish-summary">No timed attempts yet.</p>
             <p id="session-finish-compare"></p>
+            <p id="recovery-finish" class="recovery-finish hidden"></p>
             <p id="challenge-finish" class="challenge-finish hidden" role="status"></p>
           </div>
           <div class="modal-buttons inline-buttons">

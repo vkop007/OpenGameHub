@@ -7,6 +7,7 @@ import { createAtlasPresenter } from './course-atlas.mjs';
 import { createMissionLighting } from './mission-lighting.mjs';
 import { createChallengePresenter } from './run-challenge.mjs';
 import { createSkylineMenu, requestedSkyline } from './scene-profile.mjs';
+import { createRecoveryController, createRecoveryPresenter } from './recovery-feedback.mjs';
 
 /*
  * LAST LIGHT 1.2.0 session tools. Reads public engine state and existing HUD
@@ -23,6 +24,10 @@ if (query.get('scenic') === '1' && query.has('view') && !query.has('inspect') &&
 function initializeSession() {
   const $ = id => document.getElementById(id);
   const journal = createRunJournal();
+  const recoveryController = createRecoveryController(window);
+  recoveryController.install();
+  const recoveryPresenter = createRecoveryPresenter({tracker: recoveryController.tracker,
+    card: $('recovery-cue'), title: $('recovery-cue-title'), detail: $('recovery-cue-detail'), debrief: $('recovery-finish')});
   const fx = $('set-postfx'), autoBox = $('auto-postfx'), fxStatus = $('auto-fx-status');
   const guidance = $('show-route-guide'), routeGuide = $('route-guide');
   const atlasToggle = $('show-live-atlas');
@@ -280,6 +285,7 @@ function initializeSession() {
     renderRoute(course, cp, state);
     atlas.update(course, cp, state, () => window.__GAME?.getPlayerPos?.());
     renderDebrief(course, stats, state);
+    recoveryPresenter.update({course,state,timerMs:timer,hudVisible:!$('hud').classList.contains('hidden')});
     if (!auto && expectedFx !== fx.checked) {
       expectedFx = fx.checked;
       syncFxStatus('');
@@ -298,6 +304,7 @@ function initializeSession() {
     // normal navigation. The sandbox never grants it storage access.
     disableAuto(true);
     disposed = true;
+    recoveryController.dispose();
     window.clearInterval(timer);
     document.removeEventListener('keydown', isolateMenuInput);
     document.removeEventListener('keyup', isolateMenuInput);
