@@ -26,6 +26,7 @@ import { HazardTelegraphs } from "./telegraphs";
 import { StageArt } from "./stageArt";
 import { RacePresentation, finishAge, settledFinish } from "./racePresentation";
 import { RouteWayfinding, routeTelemetry } from "./routeWayfinding";
+import { SessionSplitLibrary, SplitRecorder, summarizeSplits, type SplitRun, type SplitSummary } from "./sessionSplits";
 
 const FIXED = 1 / 60;
 
@@ -384,6 +385,11 @@ export class Game {
   private currentResult: FinishSummary | null = null;
   private raceSerial = 0;
   private ghostRuns = new GhostLibrary();
+  private splitLibrary = new SessionSplitLibrary();
+  private splitRecorder = new SplitRecorder();
+  private splitReference: SplitRun|null = null;
+  private finishedSplits: SplitRun|null = null;
+  private splitResult: SplitSummary|null = null;
   private ghostRecorder = new GhostRecorder();
   private ghostVisual: GhostVisual | null = null;
   private ghostEnabled = false;
@@ -812,6 +818,9 @@ export class Game {
     this.paused = false;
     this.currentResult = null;
     this.ghostRecorder.reset();
+    this.splitRecorder.reset(this.sim.course.checkpoints.length);
+    this.splitReference=this.splitLibrary.get(this.level.id,this.sim.course.checkpoints.length);
+    this.finishedSplits=null;this.splitResult=null;
     this.finishedClip = null;
     this.recordedFinish = false;
     this.lastPenalty = 0;
@@ -925,6 +934,9 @@ export class Game {
     this.raceSerial++;
     this.currentResult = null;
     this.ghostRecorder.reset();
+    this.splitRecorder.reset(this.sim.course.checkpoints.length);
+    this.splitReference=this.splitLibrary.get(this.level.id,this.sim.course.checkpoints.length);
+    this.finishedSplits=null;this.splitResult=null;
     this.finishedClip = null;
     this.recordedFinish = false;
     this.lastPenalty = 0;
@@ -958,7 +970,8 @@ export class Game {
 
   private emitProgress() {
     this.cb.onProgress?.({...this.progression.snapshot(),result:this.currentResult,
-      ghosts:this.ghostRuns.times(),ghostEnabled:this.ghostEnabled});
+      ghosts:this.ghostRuns.times(),ghostEnabled:this.ghostEnabled,
+      splitResult:this.splitResult,splitReferenceTimes:this.splitLibrary.times()});
   }
 
   private completeRace() {
@@ -973,6 +986,11 @@ export class Game {
     // The session ghost is the fastest fully recorded run within this
     // iframe session, even when a faster device-storage best preexists.
     this.ghostRuns.add(this.level.id,this.finishedClip);
+    // Freeze the comparison to the reference selected at this run's start,
+    // before updating the session library with the genuine completed result.
+    this.splitResult=summarizeSplits(this.level.id,this.finishedSplits,this.splitReference);
+    this.splitLibrary.record(this.level.id,this.finishedSplits,mine.finished);
+    this.finishedSplits=null;
     this.finishedClip=null;
     this.ghostVisual?.hide();
     this.emitProgress();
@@ -990,9 +1008,11 @@ export class Game {
     this.lastPenalty=penalty;
     const now=p.finished?p.finishTime:this.sim.time;
     this.ghostRecorder.capture(now,this.ghostPose,p.finished||discontinuity,discontinuity);
+    this.splitRecorder.observe(p.checkpoint,now);
     if(p.finished){
       this.recordedFinish=true;
       this.finishedClip=this.ghostRecorder.finish(p.finishTime);
+      this.finishedSplits=this.splitRecorder.finish(p.finishTime);
     }
   }
 
@@ -1042,7 +1062,9 @@ export class Game {
         inRedLight: false,
       });
     } else {
-      this.cb.onHud({...this.sim.getHud(),route:routeTelemetry(this.sim.course,this.sim.player.checkpoint,this.sim.player.pos.z)});
+      this.cb.onHud({...this.sim.getHud(),
+        route:routeTelemetry(this.sim.course,this.sim.player.checkpoint,this.sim.player.pos.z),
+        split:this.sim.phase==="racing"&&!this.sim.player.finished?this.splitRecorder.live(this.splitReference,this.sim.time):null});
     }
   }
 
