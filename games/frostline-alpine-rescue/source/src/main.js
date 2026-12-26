@@ -103,6 +103,7 @@ function routePoint(at) {
 }
 
 function setPosition(point) {
+  world.breakTrackTrace?.();
   position.set(point.x, world.heightAt(point.x, point.z), point.z);
   yaw = point.heading;
   velocity.set(0, 0); speed = 0; sideVelocity = 0; steer = 0; pitch = 0; roll = 0;
@@ -129,6 +130,7 @@ function resetMission(id = selectedProfile) {
   grip = mission.profile.grip;
   hazardActive = false;
   acceleration = 0;
+  world.resetTracks?.();
   world.setMissionProfile?.(selectedProfile);
   cinema?.setMissionProfile?.(selectedProfile);
   if (world.setActiveCheckpoint) world.setActiveCheckpoint(0); else world.setCheckpoint?.(0);
@@ -301,6 +303,7 @@ function drive(dt) {
   position.y = world.heightAt(position.x, position.z);
   if (!Number.isFinite(position.y) || roadDist > 75) { recover(true); return; }
   const hit = collisionDamage(dt,Math.abs(oldSpeed));
+  world.recordTracks?.(position,yaw,Math.max(Math.abs(speed),velocity.length()),sideVelocity,dt);
   roadCache = findNearest(position.x,position.z);
   const groundAhead = world.heightAt(position.x + Math.sin(yaw) * 2.25, position.z + Math.cos(yaw) * 2.25);
   const groundBehind = world.heightAt(position.x - Math.sin(yaw) * 2.25, position.z - Math.cos(yaw) * 2.25);

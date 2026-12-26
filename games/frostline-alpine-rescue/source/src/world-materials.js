@@ -44,7 +44,7 @@ float frostNoise(vec2 p){
 }
 `;
 
-export function terrainMaterial(maps) {
+export function terrainMaterial(maps, contactField=null) {
   const snow=maps.snow_02, rock=maps.rock_face_04;
   const mat = new THREE.MeshStandardMaterial({
     ...snow, color:'#f3f4f0', roughness:1, metalness:0,
@@ -121,8 +121,35 @@ export function terrainMaterial(maps) {
       vec3 frostRockView=normalize(frostRockTBN*frostRockN);
       normal=normalize(mix(frostSnowView,frostRockView,frostMix*.76));
     `);
+    if(contactField){
+      Object.assign(sh.uniforms,{
+        frostContactMap:{value:contactField.texture},
+        frostContactBounds:{value:contactField.bounds},
+        frostContactStrength:contactField.strength
+      });
+      sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`
+        #include <common>
+        uniform sampler2D frostContactMap;
+        uniform vec4 frostContactBounds;
+        uniform float frostContactStrength;
+      `).replace('#include <aomap_fragment>',`
+        #include <aomap_fragment>
+        vec2 frostContactUV=(frostPos.xz-frostContactBounds.xy)*frostContactBounds.zw;
+        float frostContactInside=step(0.,frostContactUV.x)*step(frostContactUV.x,1.)
+          *step(0.,frostContactUV.y)*step(frostContactUV.y,1.);
+        float frostContactAO=mix(1.,texture2D(frostContactMap,clamp(frostContactUV,0.,1.)).r,
+          frostContactInside*clamp(frostContactStrength,0.,1.));
+        // Ambient visibility belongs to indirect light. Direct sun and its
+        // local shadow map remain untouched; no screen-space depth pass.
+        reflectedLight.indirectDiffuse*=frostContactAO;
+        #if defined( USE_ENVMAP ) && defined( STANDARD )
+          float frostDotNV=saturate(dot(geometryNormal,geometryViewDir));
+          reflectedLight.indirectSpecular*=computeSpecularOcclusion(frostDotNV,frostContactAO,material.roughness);
+        #endif
+      `);
+    }
   };
-  mat.customProgramCacheKey = ()=>'frostline-terrain-v2-3';
+  mat.customProgramCacheKey = ()=>'frostline-terrain-v2-3'+(contactField?'-contact-ao-v1':'');
   return mat;
 }
 
