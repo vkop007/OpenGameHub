@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { CharacterDef, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
+import { CharacterDef, CHARACTERS, canvasTexture, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
 
 export interface BeanAnimState {
   state: string;
@@ -130,6 +130,40 @@ function addHat(kind: CharacterDef["hat"], color: number, accent: number) {
   return { group: g, spinners };
 }
 
+/** Original race bibs, painted onto the existing UV shell instead of adding
+ * floating geometry or draw calls; each rival is identifiable from behind. */
+function raceLivery(def: CharacterDef) {
+  const id = CHARACTERS.indexOf(def) + 1;
+  const base = new THREE.Color(def.color);
+  const accent = new THREE.Color(def.accent);
+  const css = (c: THREE.Color) => '#' + c.getHexString();
+  return canvasTexture(512,256,ctx=>{
+    const coat = ctx.createLinearGradient(0,0,0,256);
+    coat.addColorStop(0,css(base.clone().lerp(new THREE.Color(0xffffff),.12)));
+    coat.addColorStop(.4,css(base));
+    coat.addColorStop(.78,css(base));
+    coat.addColorStop(1,css(base.clone().multiplyScalar(.56)));
+    ctx.fillStyle=coat;ctx.fillRect(0,0,512,256);
+    // Thin racing bands around the lower half of the bean.
+    ctx.fillStyle=css(accent);
+    ctx.fillRect(0,166,512,6);
+    ctx.fillStyle=css(base.clone().multiplyScalar(.65));ctx.fillRect(0,175,512,3);
+    // Outer border, cream bib and high-contrast numeral, curved by body UV.
+    const bx=384, by=115;
+    ctx.save();ctx.translate(bx,by);
+    ctx.fillStyle="#123c4a";
+    ctx.beginPath();ctx.roundRect(-39,-32,78,64,15);ctx.fill();
+    ctx.fillStyle="#fff6e6";
+    ctx.beginPath();ctx.roundRect(-34,-27,68,54,11);ctx.fill();
+    ctx.lineWidth=3;ctx.strokeStyle=css(accent);ctx.stroke();
+    ctx.fillStyle="#123c4a";ctx.font="bold 29px Fredoka, sans-serif";
+    ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(String(id>0?id:1).padStart(2,"0"),0,3);
+    ctx.fillStyle=css(accent);ctx.fillRect(-14,-19,28,4);
+    ctx.restore();
+  });
+}
+
 export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   const root = new THREE.Group();
   const tilt = new THREE.Group();
@@ -141,7 +175,15 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   const accentMat = toyMat(def.accent, { rough: 0.4, clearcoat: 0.5, clearcoatRough: 0.2, sheen: 0.4 });
   const inkMat = toyMat(0x173b46, { rough: 0.2, clearcoat: 1, clearcoatRough: 0.05 });
 
-  const body = new THREE.Mesh(sphereGeo(1, 32, 24), bodyMat);
+  const livery = raceLivery(def);
+  livery.anisotropy = 4;
+  const shellMat = bodyMat.clone();
+  shellMat.color.setHex(0xffffff);
+  shellMat.map = livery;
+  shellMat.roughness = .38;
+  shellMat.clearcoat = .48;
+  shellMat.clearcoatRoughness = .21;
+  const body = new THREE.Mesh(sphereGeo(1, 32, 24), shellMat);
   body.scale.set(0.58, 0.73, 0.53);
   body.position.y = 0.87;
   body.castShadow = true;
@@ -362,6 +404,10 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     const eyeScale = blink > 0 ? 0.12 : wince ? 0.42 : 1;
     for (const e of eyes) e.scale.y = damp(e.scale.y, eyeScale, 30, dt);
 
+    // Hat follow-through gives the toy silhouette a soft, springy quality.
+    const hatLean = run > .08 ? Math.sin(phase) * .055 * Math.min(run,1) : Math.sin(time*2+cheerSeed)*.018;
+    hat.group.rotation.z = damp(hat.group.rotation.z,hatLean-bodyZ*.24,9,dt);
+    hat.group.rotation.x = damp(hat.group.rotation.x,-bodyX*.09,10,dt);
     // propeller spin
     for (const sp of hat.spinners) sp.rotation.y += dt * (6 + run * 14);
 
@@ -381,6 +427,8 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
     update,
     dispose: () => {
       // geometries/materials are shared caches; only unique ones are disposed
+      shellMat.dispose();
+      livery.dispose();
       shadow.geometry.dispose();
       (shadow.material as THREE.Material).dispose();
       if (ring) {

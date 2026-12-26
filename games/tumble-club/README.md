@@ -28,3 +28,14 @@ and serves the checked-in runtime directly under the versioned game URL.
 - Artwork, textures and sounds are generated locally, with the original licensed
   Fredoka and Nunito typefaces embedded. License notices ship in
   `public/font-licenses` and `public/third-party-licenses`.
+
+## Course presentation and controls
+
+- Waves, magma fissures, coast foam, stylized mountain/foliage meshes, character
+  liveries and atmospheric effects are procedurally authored and self-contained.
+  The ocean uses one opaque PBR surface with filtered world-space slopes and
+  physically coherent sky image-based lighting; no extra scene reflection pass.
+- Escape or P (or the pause button) pauses a countdown or race. Resume,
+  restart and course selection are available from the pause menu.
+- Touch inputs use pointer capture, cancel and lost-capture handling. A compact
+  layout keeps primary controls reachable in short embedded game frames.

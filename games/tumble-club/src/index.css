@@ -123,3 +123,59 @@ canvas {
   scrollbar-width: thin;
   scrollbar-color: rgba(18, 60, 74, 0.25) transparent;
 }
+
+/* Keep course selection and primary actions accessible on embedded, short
+   and portrait screens without shrinking the 3D canvas or the whole UI. */
+.tc-title-card { max-height: calc(100dvh - 1.5rem); overflow-y: auto; overscroll-behavior: contain; }
+@media (max-height: 410px) {
+  .tc-title { padding: .65rem; }
+  .tc-title-card { padding: .8rem; border-radius: 1.25rem; }
+  .tc-title-card h1 { font-size: 2rem; }
+  .tc-title-description, .tc-title-footer { display: none; }
+  .tc-title-card > div, .tc-title-card > button { margin-top: .6rem; }
+  .tc-title-card > div:first-child { margin-top: 0; }
+  .tc-title-card > button { padding-block: .5rem; font-size: 1.25rem; }
+  .tc-title-controls { gap: .3rem .65rem; }
+  .tc-title-controls > span > span { height: 1.25rem; }
+  .tc-countdown { justify-content: center; padding: .25rem; }
+  .tc-countdown-controls { display: none; }
+  .tc-pause-card { padding: .65rem; border-radius: 1rem; }
+  .tc-pause-card h2 { font-size: 1.5rem; }
+  .tc-pause-card > button { margin-top: .5rem; padding-block: .4rem; }
+  .tc-touch { padding: .6rem; }
+  .tc-touch-key { width: clamp(2rem, 10vw, 2.75rem); height: clamp(2rem, 10vw, 2.75rem); }
+  .tc-touch-jump { width: clamp(2.75rem, 14vw, 3.5rem); height: clamp(2.75rem, 14vw, 3.5rem); }
+  .tc-dpad { gap: .25rem; }
+  .tc-pause-button { width: 2rem; height: 2rem; right: .5rem; top: .5rem; }
+  .tc-race-hud { padding-right: 3rem; }
+}
+@media (max-width: 345px) {
+  .tc-title-card h1 { font-size: 1.7rem; }
+  .tc-touch { padding: .35rem; }
+  .tc-dpad {gap: .2rem;}
+  .tc-touch-key {width:2rem;height:2rem;font-size:.65rem;}
+  .tc-touch-jump {width:2.65rem;height:2.65rem;font-size:.64rem;}
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop,.animate-banner,.animate-toast,.animate-floaty { animation-duration: .01ms; animation-iteration-count: 1; }
+}
+
+/* A 220px-tall game embed must show all primary actions without relying on
+   auto-scrolling the title card. Keep a full-height card on larger screens. */
+@media (max-height: 285px) {
+  .tc-title-card { padding: .48rem .65rem; max-height: calc(100dvh - 1rem); }
+  .tc-title-heading { gap: .5rem; }
+  .tc-title-heading h1 { font-size: 1.65rem; }
+  .tc-title-heading p { margin-top: .18rem; font-size: 8px; letter-spacing: .13em; }
+  .tc-title-logo { width: 2.25rem; height: 2.25rem; border-radius: .65rem; }
+  .tc-title-logo svg { width: 1.4rem; height: 1.4rem; }
+  .tc-title-card .tc-course-picker { margin-top: .4rem; }
+  .tc-course-label { margin-bottom: .18rem; font-size: 9px; }
+  .tc-course-picker button { padding: .26rem .34rem; border-radius: .5rem; }
+  .tc-course-tagline { display: none; }
+  .tc-title-card .tc-play { margin-top: .38rem; padding: .32rem .7rem; font-size: 1.15rem; border-bottom-width: 4px; }
+  .tc-play svg { width: 1.1rem; height: 1.1rem; }
+  .tc-title-card .tc-title-controls { margin-top: .42rem; font-size: 9px; gap: .2rem .42rem; }
+  .tc-title-controls > span { gap: .2rem; }
+  .tc-title-controls > span > span { min-width: 0; height: 1.05rem; padding-inline: .24rem; font-size: 8px; border-radius: .22rem; }
+}

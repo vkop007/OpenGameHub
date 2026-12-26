@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { Game } from "@/game/render";
 import { CHARACTERS, HudState } from "@/game/core";
 import { LEVELS } from "@/game/levels";
@@ -26,6 +26,8 @@ const initialHud: HudState = {
   levelName: "Cove Classic",
   inRedLight: false,
 };
+
+type VirtualKey = "up" | "down" | "left" | "right" | "jump" | "dive" | "kick";
 
 const BEST_KEY = "tumble-club-best-v1";
 const LEVEL_KEY = "tumble-club-level-v1";
@@ -119,6 +121,8 @@ export default function GameView() {
   const gameRef = useRef<Game | null>(null);
   const [hud, setHud] = useState<HudState>(initialHud);
   const [muted, setMuted] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const activePointers = useRef(new Map<number, VirtualKey>());
   const [isTouch, setIsTouch] = useState(false);
   const [glError, setGlError] = useState(false);
   const [levelIdx, setLevelIdx] = useState(0);
@@ -157,11 +161,15 @@ export default function GameView() {
 
   const play = useCallback(() => {
     setNewBest(false);
+    activePointers.current.clear();
+    setPaused(false);
     gameRef.current?.play();
   }, []);
 
   const selectLevel = useCallback((i: number) => {
     setLevelIdx(i);
+    activePointers.current.clear();
+    setPaused(false);
     setNewBest(false);
     try {
       localStorage.setItem(LEVEL_KEY, String(i));
@@ -192,8 +200,20 @@ export default function GameView() {
     setBest(all);
   }, [hud.phase, hud.results, hud.levelId]);
 
+  const togglePause = useCallback(() => {
+    const g = gameRef.current;
+    if(!g) return;
+    activePointers.current.clear();
+    setPaused(g.setPaused(!g.paused));
+  }, []);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if(e.repeat) return;
+      if ((e.code === "Escape" || e.code === "KeyP") && (hud.phase === "countdown" || hud.phase === "racing")) {
+        e.preventDefault();
+        togglePause();
+      }
       if (e.code !== "Enter") return;
       if (hud.phase === "title" || hud.phase === "finished") {
         e.preventDefault();
@@ -202,7 +222,7 @@ export default function GameView() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hud.phase, play]);
+  }, [hud.phase, play, togglePause]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -210,8 +230,29 @@ export default function GameView() {
     gameRef.current?.setMuted(next);
   };
 
-  const vkey = (key: "up" | "down" | "left" | "right" | "jump" | "dive" | "kick", down: boolean) => {
-    gameRef.current?.setVirtual(key, down);
+  const touchHandlers = (key: VirtualKey) => {
+    const release = (e: PointerEvent<HTMLButtonElement>, cancel: boolean) => {
+      if(activePointers.current.get(e.pointerId) !== key) return;
+      activePointers.current.delete(e.pointerId);
+      if([...activePointers.current.values()].includes(key)) return;
+      if(cancel) gameRef.current?.cancelVirtual(key);
+      else gameRef.current?.setVirtual(key, false);
+    };
+    return {
+      onPointerDown: (e: PointerEvent<HTMLButtonElement>) => {
+        e.preventDefault();
+        if(e.pointerType === "mouse" && e.button !== 0) return;
+        activePointers.current.set(e.pointerId,key);
+        try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* optional in older browsers */ }
+        gameRef.current?.setVirtual(key,true);
+      },
+      onPointerUp: (e: PointerEvent<HTMLButtonElement>) => release(e,false),
+      onPointerCancel: (e: PointerEvent<HTMLButtonElement>) => release(e,true),
+      onLostPointerCapture: (e: PointerEvent<HTMLButtonElement>) => release(e,true),
+      onPointerLeave: (e: PointerEvent<HTMLButtonElement>) => {
+        if(!e.currentTarget.hasPointerCapture(e.pointerId)) release(e,true);
+      },
+    };
   };
 
   const showTitle = hud.phase === "title";
@@ -274,12 +315,20 @@ export default function GameView() {
         </button>
       )}
 
+      {(showCountdown || hud.phase === "racing") && !paused && (
+        <button aria-label="Pause race" onClick={togglePause}
+          title="Pause (Esc / P)"
+          className="tc-pause-button absolute right-3 top-3 z-[35] grid h-10 w-10 place-items-center rounded-xl border-2 border-white/70 bg-[var(--navy)]/90 text-white shadow-md backdrop-blur active:scale-95">
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
+        </button>
+      )}
+
       {/* ---------------- TITLE ---------------- */}
       {showTitle && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-start bg-gradient-to-r from-[var(--navy)]/25 via-transparent to-transparent p-5 sm:p-10">
-          <div className="pointer-events-auto w-[min(92vw,430px)] animate-pop rounded-[2rem] border-4 border-white/80 bg-[var(--cream)]/95 p-5 shadow-[0_20px_50px_rgba(18,60,74,0.3)] backdrop-blur-sm sm:p-6">
-            <div className="flex items-center gap-3">
-              <div className="grid h-14 w-14 shrink-0 -rotate-6 place-items-center rounded-2xl bg-[var(--coral)] text-[var(--yellow)] shadow-[0_5px_0_var(--coral-dark)]">
+        <div className="tc-title pointer-events-none absolute inset-0 z-30 flex items-center justify-start bg-gradient-to-r from-[var(--navy)]/25 via-transparent to-transparent p-5 sm:p-10">
+          <div className="tc-title-card pointer-events-auto w-[min(92vw,430px)] animate-pop rounded-[2rem] border-4 border-white/80 bg-[var(--cream)]/95 p-5 shadow-[0_20px_50px_rgba(18,60,74,0.3)] backdrop-blur-sm sm:p-6">
+            <div className="tc-title-heading flex items-center gap-3">
+              <div className="tc-title-logo grid h-14 w-14 shrink-0 -rotate-6 place-items-center rounded-2xl bg-[var(--coral)] text-[var(--yellow)] shadow-[0_5px_0_var(--coral-dark)]">
                 <Crown className="h-8 w-8" />
               </div>
               <div className="min-w-0">
@@ -292,12 +341,12 @@ export default function GameView() {
               </div>
             </div>
 
-            <p className="mt-4 text-[13px] font-semibold leading-snug text-[var(--navy)]/65">
+            <p className="tc-title-description mt-4 text-[13px] font-semibold leading-snug text-[var(--navy)]/65">
               Bounce, dive and shove through three bizarre obstacle worlds — island, glacier and volcano. First bean to the arch takes the crown.
             </p>
 
-            <div className="mt-4">
-              <div className="mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--navy)]/40">
+            <div className="tc-course-picker mt-4">
+              <div className="tc-course-label mb-1.5 flex items-center justify-between text-[10px] font-extrabold uppercase tracking-[0.2em] text-[var(--navy)]/40">
                 <span>Course</span>
                 <span className="flex items-center gap-1 normal-case tracking-normal text-[var(--navy)]/55">
                   {best[LEVELS[levelIdx].id] ? `Best ${fmt(best[LEVELS[levelIdx].id])}` : "No time yet"}
@@ -325,27 +374,27 @@ export default function GameView() {
                   </button>
                 ))}
               </div>
-              <p className="mt-1.5 text-[11px] font-bold text-[var(--navy)]/55">
+              <p className="tc-course-tagline mt-1.5 text-[11px] font-bold text-[var(--navy)]/55">
                 {LEVELS[levelIdx].name} · {LEVELS[levelIdx].tagline}
               </p>
             </div>
 
             <button
               onClick={play}
-              className="group mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-6 py-3.5 font-display text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2"
+              className="tc-play group mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-6 py-3.5 font-display text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2"
             >
               <PlayIcon className="h-6 w-6 transition group-hover:scale-110" />
               Play
             </button>
 
-            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-bold text-[var(--navy)]/60">
+            <div className="tc-title-controls mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-bold text-[var(--navy)]/60">
               <span className="flex items-center gap-1.5"><Key wide>WASD</Key> Move</span>
               <span className="flex items-center gap-1.5"><Key wide>Space</Key> Jump</span>
               <span className="flex items-center gap-1.5"><Key wide>Shift</Key> Dive</span>
               <span className="flex items-center gap-1.5"><Key>K</Key> Kick</span>
             </div>
 
-            <div className="mt-4 flex items-center justify-between border-t border-[var(--navy)]/10 pt-3">
+            <div className="tc-title-footer mt-4 flex items-center justify-between border-t border-[var(--navy)]/10 pt-3">
               <BeanDots />
               <span className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/35">The club</span>
             </div>
@@ -355,7 +404,7 @@ export default function GameView() {
 
       {/* ---------------- COUNTDOWN ---------------- */}
       {showCountdown && (
-        <div className="pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between py-16">
+        <div className="tc-countdown pointer-events-none absolute inset-0 z-30 flex flex-col items-center justify-between py-16">
           <div className="animate-pop text-center">
             <div className="font-display text-[7rem] font-bold leading-none text-white drop-shadow-[0_6px_0_rgba(18,60,74,0.35)] sm:text-[9rem]">
               {countNum}
@@ -365,7 +414,7 @@ export default function GameView() {
             </div>
           </div>
 
-          <div className="w-[min(92vw,560px)] animate-pop rounded-[1.75rem] border-4 border-white/80 bg-[var(--cream)]/95 p-4 shadow-[0_16px_40px_rgba(18,60,74,0.28)] backdrop-blur-sm sm:p-5">
+          <div className="tc-countdown-controls w-[min(92vw,560px)] animate-pop rounded-[1.75rem] border-4 border-white/80 bg-[var(--cream)]/95 p-4 shadow-[0_16px_40px_rgba(18,60,74,0.28)] backdrop-blur-sm sm:p-5">
             <div className="mb-3 flex items-center justify-between">
               <span className="font-display text-lg font-bold">How to tumble</span>
               <span className="rounded-full bg-[var(--turquoise)]/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-widest text-[var(--turquoise-dark)]">
@@ -407,7 +456,7 @@ export default function GameView() {
       {/* ---------------- RACE HUD ---------------- */}
       {showRace && (
         <>
-          <div className="pointer-events-none absolute inset-x-0 top-3 z-20 flex items-start justify-between gap-2 px-3 sm:top-4 sm:px-5">
+          <div className="tc-race-hud pointer-events-none absolute inset-x-0 top-3 z-20 flex items-start justify-between gap-2 pl-3 pr-16 sm:top-4 sm:pl-5 sm:pr-16">
             <div className="flex items-center gap-2 rounded-2xl border-2 border-white/70 bg-[var(--cream)]/95 px-3 py-1.5 shadow-md backdrop-blur">
               <div className="grid h-8 w-8 place-items-center rounded-xl bg-[var(--coral)] font-display text-sm font-bold text-white">
                 {hud.place}
@@ -481,9 +530,9 @@ export default function GameView() {
             </div>
           )}
 
-          {isTouch && (
-            <div className="absolute inset-x-0 bottom-0 z-30 flex items-end justify-between p-4">
-              <div className="grid grid-cols-3 grid-rows-3 gap-1.5">
+          {isTouch && !paused && hud.phase === "racing" && (
+            <div className="tc-touch absolute inset-x-0 bottom-0 z-30 flex items-end justify-between p-4 pointer-events-none">
+              <div className="tc-dpad grid grid-cols-3 grid-rows-3 gap-1.5">
                 {[
                   ["", "up", ""],
                   ["left", "", "right"],
@@ -493,14 +542,9 @@ export default function GameView() {
                     dir ? (
                       <button
                         key={`${ri}-${ci}`}
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          vkey(dir as "up", true);
-                        }}
-                        onPointerUp={() => vkey(dir as "up", false)}
-                        onPointerLeave={() => vkey(dir as "up", false)}
-                        onPointerCancel={() => vkey(dir as "up", false)}
-                        className="grid h-12 w-12 place-items-center rounded-xl border-2 border-white/60 bg-[var(--cream)]/85 text-lg font-bold text-[var(--navy)] shadow-md active:bg-[var(--yellow)]"
+                        aria-label={dir}
+                        {...touchHandlers(dir as VirtualKey)}
+                        className="tc-touch-key pointer-events-auto touch-none grid h-12 w-12 place-items-center rounded-xl border-2 border-white/60 bg-[var(--cream)]/85 text-lg font-bold text-[var(--navy)] shadow-md active:bg-[var(--yellow)]"
                       >
                         {dir === "up" ? "▲" : dir === "down" ? "▼" : dir === "left" ? "◀" : "▶"}
                       </button>
@@ -512,35 +556,20 @@ export default function GameView() {
               </div>
               <div className="flex items-end gap-2">
                 <button
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    vkey("kick", true);
-                  }}
-                  onPointerUp={() => vkey("kick", false)}
-                  onPointerLeave={() => vkey("kick", false)}
-                  className="grid h-12 w-12 place-items-center rounded-full border-2 border-white/60 bg-[var(--purple)]/90 font-display text-[11px] font-bold text-white shadow-md active:scale-95"
+                  {...touchHandlers("kick")}
+                  className="tc-touch-key pointer-events-auto touch-none grid h-12 w-12 place-items-center rounded-full border-2 border-white/60 bg-[var(--purple)]/90 font-display text-[11px] font-bold text-white shadow-md active:scale-95"
                 >
                   KICK
                 </button>
                 <button
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    vkey("dive", true);
-                  }}
-                  onPointerUp={() => vkey("dive", false)}
-                  onPointerLeave={() => vkey("dive", false)}
-                  className="grid h-12 w-12 place-items-center rounded-full border-2 border-white/60 bg-[var(--turquoise)]/90 font-display text-[11px] font-bold text-white shadow-md active:scale-95"
+                  {...touchHandlers("dive")}
+                  className="tc-touch-key pointer-events-auto touch-none grid h-12 w-12 place-items-center rounded-full border-2 border-white/60 bg-[var(--turquoise)]/90 font-display text-[11px] font-bold text-white shadow-md active:scale-95"
                 >
                   DIVE
                 </button>
                 <button
-                  onPointerDown={(e) => {
-                    e.preventDefault();
-                    vkey("jump", true);
-                  }}
-                  onPointerUp={() => vkey("jump", false)}
-                  onPointerLeave={() => vkey("jump", false)}
-                  className="grid h-16 w-16 place-items-center rounded-full border-2 border-white/60 bg-[var(--coral)] font-display text-xs font-bold text-white shadow-[0_5px_0_var(--coral-dark)] active:translate-y-1 active:shadow-none"
+                  {...touchHandlers("jump")}
+                  className="tc-touch-jump pointer-events-auto touch-none grid h-16 w-16 place-items-center rounded-full border-2 border-white/60 bg-[var(--coral)] font-display text-xs font-bold text-white shadow-[0_5px_0_var(--coral-dark)] active:translate-y-1 active:shadow-none"
                 >
                   JUMP
                 </button>
@@ -548,6 +577,25 @@ export default function GameView() {
             </div>
           )}
         </>
+      )}
+
+      {paused && (
+        <div className="absolute inset-0 z-50 grid place-items-center bg-[var(--navy)]/65 p-3 backdrop-blur-[3px]">
+          <section role="dialog" aria-modal="true" aria-label="Race paused" className="tc-pause-card max-h-[94dvh] w-[min(92vw,370px)] overflow-y-auto rounded-[1.5rem] border-4 border-white/85 bg-[var(--cream)] p-4 shadow-2xl sm:p-5">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[var(--navy)]/55">{LEVELS[levelIdx].name} · Take a breather</p>
+            <h2 className="font-display text-3xl leading-none font-bold">Race paused</h2>
+            <button autoFocus onClick={togglePause} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-2.5 font-display text-xl font-bold text-white shadow-md active:translate-y-0.5">
+              <PlayIcon className="h-5 w-5"/> Resume
+            </button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button onClick={play} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Restart race</button>
+              <button onClick={()=>selectLevel(levelIdx)} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Course select</button>
+            </div>
+            <button onClick={toggleMute} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)]/8 p-2 text-xs font-bold" aria-label={muted?"Unmute":"Mute"}>
+              <Speaker muted={muted}/>{muted?"Sound off":"Sound on"}
+            </button>
+          </section>
+        </div>
       )}
 
       {/* ---------------- FINISH ---------------- */}
