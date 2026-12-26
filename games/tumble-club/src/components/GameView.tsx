@@ -5,6 +5,7 @@ import { LEVELS } from "@/game/levels";
 import { initialProgressView, type CourseId, type Medal, type ProgressView } from "@/game/progression";
 import { gameBridge } from "@/game/bridge";
 import { startSignal, signalCount } from "@/game/racePresentation";
+import { practiceLabel } from "@/game/practice";
 import { formatSplitDelta, type LiveSplit, type SplitSummary, type SplitRow } from "@/game/sessionSplits";
 
 const initialHud: HudState = {
@@ -176,6 +177,8 @@ export default function GameView() {
   const [isTouch, setIsTouch] = useState(false);
   const [glError, setGlError] = useState(false);
   const [levelIdx, setLevelIdx] = useState(0);
+  const [practiceMenu,setPracticeMenu]=useState(false);
+  const [practiceStart,setPracticeStart]=useState(0);
   const [progress, setProgress] = useState<ProgressView>(initialProgressView);
 
   useEffect(() => {
@@ -222,11 +225,26 @@ export default function GameView() {
   const play = useCallback(() => {
     activePointers.current.clear();
     setPaused(false);
+    setPracticeMenu(false);
     gameRef.current?.play();
   }, []);
+  const startPractice=useCallback((index:number)=>{
+    const g=gameRef.current;
+    if(!g)return;
+    activePointers.current.clear();
+    setPaused(false);
+    if(g.startPractice(index))setPracticeMenu(false);
+  },[]);
+  const restart=useCallback(()=>{
+    activePointers.current.clear();
+    setPaused(false);
+    gameRef.current?.restartRun();
+  },[]);
 
   const selectLevel = useCallback((i: number) => {
     setLevelIdx(i);
+    setPracticeMenu(false);
+    setPracticeStart(0);
     activePointers.current.clear();
     setPaused(false);
     try {
@@ -253,19 +271,33 @@ export default function GameView() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if(e.repeat) return;
-      if ((e.code === "Escape" || e.code === "KeyP") && (hud.phase === "countdown" || hud.phase === "racing")) {
+      if(practiceMenu){
+        if(e.code==="Escape"){e.preventDefault();setPracticeMenu(false);}
+        return; // Native select / focused modal action retains Enter.
+      }
+      if ((e.code === "Escape" || e.code === "KeyP") && (hud.phase === "countdown" || hud.phase === "racing")&&!hud.practice?.complete) {
         e.preventDefault();
         togglePause();
       }
       if (e.code !== "Enter") return;
+      if(hud.practice?.complete){
+        // Focused result buttons retain native Enter; a shortcut from
+        // the game canvas/background retries the same training sector.
+        if((e.target as HTMLElement|null)?.closest?.("button,select,input,a,[contenteditable=true]"))return;
+        e.preventDefault();restart();return;
+      }
       if (hud.phase === "title" || hud.phase === "finished") {
+        // Preserve ordinary Enter-to-race shortcut, except the explicit
+        // focused Practice button must activate its native menu rather
+        // than unexpectedly starting a ranked race.
+        if(hud.phase==="title"&&(e.target as HTMLElement|null)?.closest?.(".tc-practice-open"))return;
         e.preventDefault();
         play();
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [hud.phase, play, togglePause]);
+  }, [hud.phase,hud.practice?.complete,practiceMenu,play,restart,togglePause]);
 
   const toggleMute = () => {
     const next = !muted;
@@ -298,13 +330,16 @@ export default function GameView() {
     };
   };
 
+  const practice=hud.practice??null;
+  const practiceChoices=hud.practiceOptions??[];
+  const selectedPractice=practiceChoices.find(o=>o.startIndex===practiceStart)??practiceChoices[0];
   const showTitle = hud.phase === "title";
   const showCountdown = hud.phase === "countdown";
   const showRace = hud.phase === "racing" || hud.phase === "finished";
   const signal=startSignal(hud.phase==="title"?"title":"playing",hud.phase==="title"?"countdown":hud.phase,hud.countdown,hud.time);
   const showGo=signal==="go";
   const countNum=Math.max(1,Math.min(3,Math.ceil(hud.countdown)));
-  const countText=signal==="three"?"Ready":signal==="two"?"Set":signal==="one"?"Get set":"Race on";
+  const countText=signal==="three"?"Ready":signal==="two"?"Set":signal==="one"?"Get set":practice?"Practice on":"Race on";
   const bannerVisible = hud.inRedLight && hud.bannerTone !== "none" && hud.phase !== "countdown";
   const route=hud.route;
   const liveSplit=hud.split;
@@ -312,11 +347,11 @@ export default function GameView() {
   const nextText=nextDistance===null||nextDistance===undefined?"":nextDistance < -1?Math.abs(nextDistance)+"m back":nextDistance<=1?"Here":nextDistance+"m";
   const routeLabel=route?("Checkpoint "+route.cleared+" of "+route.total+" saved"+(route.next?"; next "+route.next+" "+nextText:"; final approach")+(liveSplit?"; "+splitText(liveSplit):"")):"";
 
-  const toast =
+  const toast = practice?.complete?null:
     hud.zapFlash > 0
       ? { text: "Zapped! Freeze when it turns red", tone: "red" as const }
       : hud.splashFlash > 0
-        ? { text: route?.cleared ? "Splash! Back to the last checkpoint" : "Splash! Back to start", tone: "blue" as const }
+        ? { text: practice?"Splash! Back to practice start":route?.cleared ? "Splash! Back to the last checkpoint" : "Splash! Back to start", tone: "blue" as const }
         : hud.checkpointFlash > 0
           ? { text: route ? "Checkpoint "+route.cleared+"/"+route.total+" saved!" : "Checkpoint!", tone: "green" as const }
           : null;
@@ -381,8 +416,8 @@ export default function GameView() {
         </button>
       )}
 
-      {(showCountdown || hud.phase === "racing") && !paused && (
-        <button aria-label="Pause race" onClick={togglePause}
+      {(showCountdown || hud.phase === "racing") && !paused && !practice?.complete && (
+        <button aria-label={practice?"Pause practice":"Pause race"} onClick={togglePause}
           title="Pause (Esc / P)"
           className="tc-pause-button absolute right-3 top-3 z-[35] grid h-10 w-10 place-items-center rounded-xl border-2 border-white/70 bg-[var(--navy)]/90 text-white shadow-md backdrop-blur active:scale-95">
           <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>
@@ -390,7 +425,7 @@ export default function GameView() {
       )}
 
       {/* ---------------- TITLE ---------------- */}
-      {showTitle && (
+      {showTitle && !practiceMenu && (
         <div className="tc-title pointer-events-none absolute inset-0 z-30 flex items-center justify-start bg-gradient-to-r from-[var(--navy)]/25 via-transparent to-transparent p-5 sm:p-10">
           <div className="tc-title-card pointer-events-auto w-[min(92vw,430px)] animate-pop rounded-[2rem] border-4 border-white/80 bg-[var(--cream)]/95 p-5 shadow-[0_20px_50px_rgba(18,60,74,0.3)] backdrop-blur-sm sm:p-6">
             <div className="tc-title-heading flex items-center gap-3">
@@ -460,13 +495,19 @@ export default function GameView() {
               </p>
             </div>
 
-            <button
-              onClick={play}
-              className="tc-play group mt-4 flex w-full items-center justify-center gap-2.5 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-6 py-3.5 font-display text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2"
-            >
-              <PlayIcon className="h-6 w-6 transition group-hover:scale-110" />
-              Play
-            </button>
+            <div className="tc-title-actions mt-4 grid grid-cols-[1.45fr_1fr] gap-2">
+              <button
+                onClick={play}
+                className="tc-play group flex w-full items-center justify-center gap-2.5 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-4 py-3.5 font-display text-2xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2"
+              >
+                <PlayIcon className="h-6 w-6 transition group-hover:scale-110" />
+                Play
+              </button>
+              <button type="button" disabled={practiceChoices.length===0} onClick={()=>{setPracticeStart(practiceChoices[0]?.startIndex??0);setPracticeMenu(true);}}
+                className="tc-practice-open rounded-2xl border-2 border-[var(--navy)]/15 border-b-4 bg-white/90 px-3 py-2 font-display text-lg font-bold text-[var(--navy)] shadow-sm disabled:opacity-40">
+                Practice
+              </button>
+            </div>
 
             <div className="tc-title-controls mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11px] font-bold text-[var(--navy)]/60">
               <span className="flex items-center gap-1.5"><Key wide>WASD</Key> Move</span>
@@ -485,6 +526,32 @@ export default function GameView() {
         </div>
       )}
 
+      {/* Real checkpoint-to-checkpoint solo practice. No ranked record. */}
+      {showTitle&&practiceMenu&&(
+        <div className="tc-practice-overlay absolute inset-0 z-40 flex items-center justify-center bg-[var(--navy)]/35 p-3">
+          <section role="dialog" aria-modal="true" aria-label="Sector practice" className="tc-practice-card w-[min(92vw,410px)] rounded-3xl border-4 border-white/80 bg-[var(--cream)] p-5 shadow-xl">
+            <div className="tc-practice-kicker">UNRANKED PRACTICE</div>
+            <h2 className="font-display text-3xl font-bold leading-none">Practice a sector</h2>
+            <p className="tc-practice-description mt-2 text-sm font-semibold text-[var(--navy)]/70">Reach the next real checkpoint. Checkpoint starts get brief respawn protection. No medals, bests, ghosts or splits.</p>
+            <label className="tc-practice-field mt-3 block">
+              <span className="mb-1 block text-xs font-extrabold uppercase tracking-wider text-[var(--navy)]/65">{LEVELS[levelIdx].name}</span>
+              <select autoFocus aria-label="Practice sector" value={selectedPractice?.startIndex??0} onChange={e=>setPracticeStart(Number(e.target.value))}
+                className="w-full min-w-0 rounded-xl border-2 border-[var(--navy)]/15 bg-white px-2 py-2 font-bold text-[var(--navy)]">
+                {practiceChoices.map(o=><option key={o.startIndex} value={o.startIndex}>{practiceLabel(o)}</option>)}
+              </select>
+            </label>
+            <div className="tc-practice-actions mt-3 grid grid-cols-[1.5fr_1fr] gap-2">
+              <button type="button" disabled={!selectedPractice} onClick={()=>selectedPractice&&startPractice(selectedPractice.startIndex)}
+                className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-2 font-display text-lg font-bold text-white disabled:opacity-40">Start practice</button>
+              <button type="button" onClick={()=>setPracticeMenu(false)} className="rounded-xl border-2 border-white bg-white/80 px-3 py-2 font-display font-bold">Back</button>
+            </div>
+          </section>
+        </div>
+      )}
+
+      {practice&&showCountdown&&(
+        <div className="tc-practice-countdown-badge pointer-events-none absolute left-3 top-3 z-30" data-practice-unranked="true">Practice · Unranked</div>
+      )}
       {/* ---------------- COUNTDOWN ---------------- */}
       {(showCountdown || showGo) && !paused && (
         <div className="tc-countdown pointer-events-none absolute inset-0 z-30" aria-hidden="false">
@@ -501,7 +568,7 @@ export default function GameView() {
           </div>
           {showCountdown&&(
             <div className="tc-countdown-controls">
-              <span className="font-display text-[var(--yellow)] font-semibold">Race kit</span>
+              <span className="font-display text-[var(--yellow)] font-semibold">{practice?"Practice kit":"Race kit"}</span>
               <span><Key wide>WASD</Key> Move</span>
               <span><Key wide>Space</Key> Jump</span>
               <span><Key wide>Shift</Key> Dive</span>
@@ -515,27 +582,35 @@ export default function GameView() {
       {showRace && (
         <>
           <div className="tc-race-hud pointer-events-none absolute inset-x-0 top-3 z-20 flex items-start justify-between gap-2 pl-3 pr-16 sm:top-4 sm:pl-5 sm:pr-16">
-            <div className="flex items-center gap-2 rounded-2xl border-2 border-white/70 bg-[var(--cream)]/95 px-3 py-1.5 shadow-md backdrop-blur">
-              <div className="grid h-8 w-8 place-items-center rounded-xl bg-[var(--coral)] font-display text-sm font-bold text-white">
-                {hud.place}
+            {practice?(
+              <div data-practice-unranked="true" className="tc-practice-race-badge rounded-2xl border-2 border-white/70 bg-[var(--cream)]/95 shadow-md">
+                <div className="font-display font-bold leading-none">Practice</div>
+                <div className="text-[9px] font-extrabold uppercase tracking-wider text-[var(--navy)]/60">Unranked</div>
               </div>
-              <div className="leading-none">
-                <div className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/40">Position</div>
-                <div className="font-display text-sm font-bold">
-                  {ordinal(hud.place)} <span className="text-[var(--navy)]/35">/ {hud.total}</span>
+            ):(
+              <div className="flex items-center gap-2 rounded-2xl border-2 border-white/70 bg-[var(--cream)]/95 px-3 py-1.5 shadow-md backdrop-blur">
+                <div className="grid h-8 w-8 place-items-center rounded-xl bg-[var(--coral)] font-display text-sm font-bold text-white">
+                  {hud.place}
+                </div>
+                <div className="leading-none">
+                  <div className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-[var(--navy)]/40">Position</div>
+                  <div className="font-display text-sm font-bold">
+                    {ordinal(hud.place)} <span className="text-[var(--navy)]/35">/ {hud.total}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             <div className="flex flex-col items-center">
               <div className="rounded-2xl border-2 border-white/70 bg-[var(--navy)]/85 px-4 py-1.5 text-center shadow-md backdrop-blur">
-                <div className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">Time{progress.ghostEnabled&&ghostAvailable?" · Ghost":""}</div>
-                <div className="font-display text-xl font-bold leading-none tabular-nums text-white">{fmt(hud.finished ? hud.playerTime : hud.time)}</div>
+                <div className="text-[9px] font-extrabold uppercase tracking-[0.22em] text-white/50">{practice?"Sector time":("Time"+(progress.ghostEnabled&&ghostAvailable?" · Ghost":""))}</div>
+                <div className="font-display text-xl font-bold leading-none tabular-nums text-white">{fmt(practice?practice.elapsed:hud.finished ? hud.playerTime : hud.time)}</div>
               </div>
               <div className="tc-route-status" data-route-progress={route?.cleared??0} data-route-total={route?.total??0}
-                data-next-checkpoint={route?.nextIndex??""} aria-label={routeLabel||hud.section}>
+                data-next-checkpoint={route?.nextIndex??""} data-practice-goal={practice?(practice.goalIndex??"finish"):undefined}
+                aria-label={practice?("Practice goal "+practice.goalLabel+" · unranked"):routeLabel||hud.section}>
                 <div className="tc-route-section">
-                  <span className="tc-route-section-name">{hud.section}</span>
+                  <span className="tc-route-section-name">{practice?(practice.goalIndex===null?"Finish":"CP"+practice.goalIndex+" "+practice.goalLabel):hud.section}</span>
                   {route&&!hud.finished&&(
                     <span className="tc-route-count">
                       <svg aria-hidden="true" viewBox="0 0 16 16" fill="none"><path d="M3 14V2m0 1c3-2 6 2 10 0v6c-4 2-7-2-10 0" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"/></svg>
@@ -545,6 +620,10 @@ export default function GameView() {
                   {liveSplit&&!hud.finished&&liveSplit.delta!==null&&<span data-route-live-split={liveSplit.delta} className="tc-route-live-split" data-tone={liveSplit.outcome}
                     title={splitText(liveSplit)}>{formatSplitDelta(liveSplit.delta)}</span>}
                 </div>
+                {practice&&!practice.complete&&(
+                  <div className="tc-route-next"><span>Reach real {practice.goalIndex===null?"finish":"checkpoint"}</span>
+                    <b>{practice.remaining < -1?Math.abs(practice.remaining)+"m back":practice.remaining<=1?"Here":practice.remaining+"m"}</b></div>
+                )}
                 {route&&!hud.finished&&(
                   <div className="tc-route-next" title={route.next?"Next: "+route.next+" · "+nextText:"Final approach"}>
                     <span>{route.next?"Next: "+route.next:"Final approach"}</span>{route.next&&nextText&&<b>{nextText}</b>}
@@ -594,7 +673,7 @@ export default function GameView() {
             </div>
           )}
 
-          {!isTouch && !hud.finished && (
+          {!isTouch && !hud.finished && !practice?.complete && (
             <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20 hidden justify-center sm:flex">
               <div className="flex items-center gap-3 rounded-full border-2 border-white/25 bg-[var(--navy)]/70 px-4 py-1.5 text-[11px] font-bold text-white/90 shadow-md backdrop-blur">
                 <span className="flex items-center gap-1"><Key>WASD</Key> Move</span>
@@ -608,7 +687,7 @@ export default function GameView() {
             </div>
           )}
 
-          {isTouch && !paused && !hud.finished && hud.phase === "racing" && (
+          {isTouch && !paused && !hud.finished && !practice?.complete && hud.phase === "racing" && (
             <div className="tc-touch absolute inset-x-0 bottom-0 z-30 flex items-end justify-between p-4 pointer-events-none">
               <div className="tc-dpad grid grid-cols-3 grid-rows-3 gap-1.5">
                 {[
@@ -661,19 +740,19 @@ export default function GameView() {
         <div className="absolute inset-0 z-50 grid place-items-center bg-[var(--navy)]/65 p-3 backdrop-blur-[3px]">
           <section role="dialog" aria-modal="true" aria-label="Race paused" className="tc-pause-card max-h-[94dvh] w-[min(92vw,370px)] overflow-y-auto rounded-[1.5rem] border-4 border-white/85 bg-[var(--cream)] p-4 shadow-2xl sm:p-5">
             <p className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-[var(--navy)]/55">{LEVELS[levelIdx].name} · Take a breather</p>
-            <h2 className="font-display text-3xl leading-none font-bold">Race paused</h2>
+            <h2 className="font-display text-3xl leading-none font-bold">{practice?"Practice paused":"Race paused"}</h2>
             <button autoFocus onClick={togglePause} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-2.5 font-display text-xl font-bold text-white shadow-md active:translate-y-0.5">
               <PlayIcon className="h-5 w-5"/> Resume
             </button>
             <div className="mt-2 grid grid-cols-2 gap-2">
-              <button onClick={play} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Restart race</button>
+              <button onClick={restart} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">{practice?"Restart sector":"Restart race"}</button>
               <button onClick={()=>selectLevel(levelIdx)} className="rounded-xl border-2 border-white bg-white/80 p-2 font-display font-bold">Course select</button>
             </div>
-            <div className={`mt-2 grid gap-2 ${ghostAvailable?"grid-cols-2":"grid-cols-1"}`}>
+            <div className={`mt-2 grid gap-2 ${ghostAvailable&&!practice?"grid-cols-2":"grid-cols-1"}`}>
               <button onClick={toggleMute} className="flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--navy)]/8 p-2 text-xs font-bold" aria-label={muted?"Unmute":"Mute"}>
                 <Speaker muted={muted}/>{muted?"Sound off":"Sound on"}
               </button>
-              {ghostAvailable&&(
+              {ghostAvailable&&!practice&&(
                 <button onClick={toggleGhost} aria-pressed={progress.ghostEnabled} aria-label={progress.ghostEnabled?"Disable session ghost":"Enable session ghost"}
                   className="rounded-xl bg-[#6e58b8]/10 p-2 text-xs font-bold text-[#4e3a94]">
                   Ghost {progress.ghostEnabled?"on":"off"}
@@ -684,8 +763,28 @@ export default function GameView() {
         </div>
       )}
 
+      {practice?.complete&&(
+        <div className="tc-practice-overlay absolute inset-0 z-40 flex items-center justify-center bg-[var(--navy)]/35 p-3">
+          <section role="dialog" aria-modal="true" aria-label="Practice complete" className="tc-practice-card w-[min(92vw,420px)] rounded-3xl border-4 border-white/80 bg-[var(--cream)] p-5 shadow-xl">
+            <div className="tc-practice-kicker">UNRANKED PRACTICE</div>
+            <h2 className="font-display text-3xl font-bold leading-none">Sector complete!</h2>
+            <p className="tc-practice-description mt-2 font-semibold text-[var(--navy)]/70">{practice.startLabel} → {practice.goalLabel}</p>
+            <div className="tc-practice-result mt-3 flex items-center justify-between rounded-xl bg-white/85 px-3 py-2">
+              <span className="font-display text-2xl font-bold tabular-nums" data-practice-time={practice.elapsed}>{fmt(practice.elapsed)}</span>
+              <span className="text-xs font-bold">{practice.splashes} falls · {practice.zaps} zaps</span>
+            </div>
+            <p className="tc-practice-result-note mt-2 text-xs font-semibold text-[var(--navy)]/60">Practice never saves a medal, best time, ghost or split.</p>
+            <div className="tc-practice-actions mt-3 grid gap-2" style={{gridTemplateColumns:practice.nextStartIndex===null?"1.4fr 1fr":"1fr 1fr 1fr"}}>
+              <button autoFocus type="button" onClick={restart} className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-2 py-2 font-display font-bold text-white">Retry sector</button>
+              {practice.nextStartIndex!==null&&<button type="button" onClick={()=>startPractice(practice.nextStartIndex!)} className="rounded-xl border-2 border-white bg-[var(--turquoise)] px-2 py-2 font-display font-bold text-white">Next sector</button>}
+              <button type="button" onClick={()=>selectLevel(levelIdx)} className="rounded-xl border-2 border-white bg-white/85 px-2 py-2 font-display font-bold">Course select</button>
+            </div>
+          </section>
+        </div>
+      )}
+
       {/* ---------------- FINISH ---------------- */}
-      {hud.phase === "finished" && results.length > 0 && (
+      {!practice && hud.phase === "finished" && results.length > 0 && (
         <div className="tc-results-overlay absolute inset-0 z-40 flex items-center justify-center p-4">
           <div role="dialog" aria-label="Race results" className="tc-results-card max-h-[92dvh] w-[min(94vw,470px)] animate-pop overflow-y-auto rounded-[2rem] border-4 border-white/80 bg-[var(--cream)] p-5 shadow-[0_24px_60px_rgba(18,60,74,0.4)] sm:p-6">
             <div className="tc-results-heading flex items-center gap-3">
@@ -748,7 +847,7 @@ export default function GameView() {
               </div>
             )}
 
-            <div className={`tc-result-primary mt-4 grid gap-2 ${ghostAvailable?"grid-cols-2":"grid-cols-1"}`}>
+            <div className={`tc-result-primary mt-4 grid gap-2 ${ghostAvailable&&!practice?"grid-cols-2":"grid-cols-1"}`}>
               <button onClick={play}
                 className="tc-race-again flex w-full items-center justify-center gap-2 rounded-2xl border-b-[6px] border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-3 font-display text-xl font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-105 active:translate-y-1 active:border-b-2">
                 <PlayIcon className="h-5 w-5" />
@@ -803,7 +902,7 @@ export default function GameView() {
       )}
 
       {/* Genuine crossing cue; never delay the real results or obscure driving. */}
-      {hud.finished && hud.phase !== "finished" && (
+      {!practice && hud.finished && hud.phase !== "finished" && (
         <div role="status" aria-live="polite" className="tc-finish-cue pointer-events-none absolute z-30">
           <div className="tc-finish-flag" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
           <div>

@@ -386,3 +386,35 @@ canvas {
  .tc-split-table>div {grid-template-columns:minmax(4.1rem,1fr) 2.7rem 2.8rem 2.85rem;gap:.2rem;font-size:.59rem;padding:.22rem;}
  .tc-split-table>div.tc-split-table-head {font-size:.55rem;}
 }
+
+/* Unranked practice keeps both primary title actions and compact dialogs
+   reachable within the smallest supported landscape embed. */
+.tc-title-actions .tc-play {margin:0;}
+.tc-practice-card {max-height:calc(100dvh - 1rem);overflow-y:auto;overscroll-behavior:contain;}
+.tc-practice-kicker {font-size:10px;font-weight:900;letter-spacing:.18em;color:#287b76;margin-bottom:.4rem;}
+.tc-practice-race-badge {padding:.48rem .68rem;}
+.tc-practice-countdown-badge {padding:.35rem .65rem;border:2px solid #fff;border-radius:.65rem;background:#fff6e6;color:#123c4a;font-weight:900;font-size:11px;box-shadow:0 3px 8px #123c4a28;}
+@media(max-height:410px){
+  .tc-title-actions .tc-play {font-size:1.25rem;padding-block:.5rem;}
+  .tc-practice-open {font-size:1rem;padding-block:.42rem;}
+  .tc-practice-card {padding:.8rem;border-radius:1.2rem;}
+  .tc-practice-card h2 {font-size:1.55rem;}
+  .tc-practice-description {font-size:11px;}
+}
+@media(max-height:285px){
+  .tc-title-card .tc-title-actions {margin-top:.38rem;}
+  .tc-title-card .tc-title-actions .tc-play {margin:0;}
+  .tc-practice-open {font-size:.9rem;padding:.32rem .45rem;border-radius:.65rem;}
+  .tc-practice-card {padding:.55rem .7rem;max-height:calc(100dvh - .7rem);}
+  .tc-practice-card h2 {font-size:1.3rem;}
+  .tc-practice-kicker {font-size:9px;margin-bottom:.25rem;}
+  .tc-practice-description {font-size:10px;line-height:1.2;margin-top:.25rem;}
+  .tc-practice-field,.tc-practice-result,.tc-practice-actions {margin-top:.45rem;}
+  .tc-practice-field select {padding-block:.35rem;font-size:12px;}
+  .tc-practice-field span,.tc-practice-result-note {font-size:9px;margin-top:.3rem;}
+  .tc-practice-result {padding:.35rem .55rem;}
+  .tc-practice-result span:first-child {font-size:1.2rem;}
+  .tc-practice-actions button {font-size:12px;padding-block:.45rem;}
+  .tc-practice-race-badge {padding:.4rem .5rem;font-size:12px;}
+  .tc-practice-countdown-badge {left:.5rem;top:.5rem;padding:.26rem .45rem;font-size:9px;}
+}
