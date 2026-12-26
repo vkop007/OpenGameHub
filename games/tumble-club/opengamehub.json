@@ -1,7 +1,7 @@
 {
   "name": "Tumble Club",
   "description": "Race through three colorful 3D obstacle worlds, earn medals, and chase your personal session replay ghost.",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "react",

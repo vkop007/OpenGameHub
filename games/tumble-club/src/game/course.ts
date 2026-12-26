@@ -679,6 +679,7 @@ export function buildCourse(level: LevelDef): Course {
       toyMat(color, { rough: 0.5, bump: "grain", bumpScale: 0.7, clearcoat: 0.25, clearcoatRough: 0.4 }),
     );
     slab.position.y = o.top - 0.15;
+    slab.userData.deckFinish = true; // presentation-only top surface marker
     g.add(slab);
 
     if (o.stripes !== false) {
@@ -1357,6 +1358,7 @@ export function buildCourse(level: LevelDef): Course {
         g.add(base);
         const top = new THREE.Mesh(roundedBoxGeo(w + 0.04, 0.28, d + 0.04, 0.35), toyMat(color, { rough: 0.5, bump: "grain", bumpScale: 0.6, clearcoat: 0.25 }));
         top.position.y = -0.28;
+        top.userData.deckFinish = true; // presentation-only moving top marker
         g.add(top);
         for (const sz of [-1, 1]) {
           const stripe = new THREE.Mesh(new THREE.BoxGeometry(w, 0.2, 0.24), stripeMat);

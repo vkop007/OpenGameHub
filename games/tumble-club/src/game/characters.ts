@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { makeContactShadowTexture } from "./contactShadow";
 import { CharacterDef, CHARACTERS, canvasTexture, bumpTexture, clamp, damp, shortAngle, sphereGeo, toyMat, TAU } from "./core";
 
 export interface BeanAnimState {
@@ -30,20 +31,6 @@ export interface BeanVisual {
 
 const capsule = (r: number, len: number) => new THREE.CapsuleGeometry(r, len, 4, 10);
 
-function makeShadowTexture() {
-  const c = document.createElement("canvas");
-  c.width = c.height = 128;
-  const ctx = c.getContext("2d")!;
-  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 62);
-  g.addColorStop(0, "rgba(10,60,70,0.42)");
-  g.addColorStop(0.65, "rgba(10,60,70,0.18)");
-  g.addColorStop(1, "rgba(10,60,70,0)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 let shadowTex: THREE.Texture | null = null;
 
 function addEyes(parent: THREE.Group, ink: THREE.Material) {
@@ -273,7 +260,7 @@ export function createBean(def: CharacterDef, isPlayer: boolean): BeanVisual {
   squash.add(hat.group);
 
   // Ground shadow (kept in world space by the renderer).
-  if (!shadowTex) shadowTex = makeShadowTexture();
+  if (!shadowTex) shadowTex = makeContactShadowTexture();
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(1.7, 1.7),
     new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }),
