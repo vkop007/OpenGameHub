@@ -79,7 +79,7 @@ export function initializeScenicGallery(query) {
     // The original engine's preview-only camera hook has been verified
     // in its supplied bundle. It is intentionally never invoked from
     // the regular run UI or a timed gameplay state.
-    if (!started || window.__GAME?.getState?.() !== 'menu' ||
+    if (window.__READY !== true || !started || window.__GAME?.getState?.() !== 'menu' ||
         typeof window.__GAME?.teleportToView !== 'function') return;
     const next = Math.max(1, Math.min(views.length, candidate));
     if (next === index) return;
@@ -91,7 +91,7 @@ export function initializeScenicGallery(query) {
     // Sun elevation's original native setter only changes its direction
     // vector; re-applying this exact preview camera refreshes the original
     // directional shadow focus, without changing camera/mission state.
-    if (started && window.__GAME?.getState?.() === 'menu' &&
+    if (window.__READY === true && started && window.__GAME?.getState?.() === 'menu' &&
         typeof window.__GAME?.teleportToView === 'function') window.__GAME.teleportToView(index);
   }
   function updateLookSelection(value, status) {
@@ -109,7 +109,7 @@ export function initializeScenicGallery(query) {
     refreshTimer=window.setTimeout(refreshCurrentView,40);
   }
   function handleNativeLightingChange(event) {
-    if(applyingLook||!started)return;
+    if(window.__READY!==true||applyingLook||!started)return;
     const gui=developerGui();if(!gui)return;
     const current=nativeLightingSnapshot(gui),sun=nativeLightingSnapshot(gui,['sunElevation','sunAzimuth']);
     if(sun!==sunSnapshot)refreshSunSoon();
@@ -117,7 +117,7 @@ export function initializeScenicGallery(query) {
     nativeSnapshot=current;sunSnapshot=sun;
   }
   function selectLook(id) {
-    if(!started||window.__GAME?.getState?.()!=='menu')return;
+    if(window.__READY!==true||!started||window.__GAME?.getState?.()!=='menu')return;
     if(id==='authored'){
       // Original authored values (including L3 density .0023) may sit
       // between native debug slider steps: reload the exact authored scene
@@ -133,7 +133,7 @@ export function initializeScenicGallery(query) {
     else updateLookSelection('custom','Native controls unavailable; reset original to restore.');
   }
   function toggleLab() {
-    if (!developerGui()) return;
+    if (window.__READY !== true || !developerGui()) return;
     // Backquote is the original game's explicit debug/lighting UI action.
     // Use it rather than reaching into renderer internals or rewriting
     // shader code. The native lil-gui controls still own actual lighting.
@@ -142,6 +142,7 @@ export function initializeScenicGallery(query) {
     syncLab();
   }
   function setHidden(value) {
+    if (window.__READY !== true) return;
     hidden = !!value;
     if (hidden && isLabOpen()) toggleLab();
     gallery.classList.toggle('scenic-minimal', hidden);
@@ -150,10 +151,11 @@ export function initializeScenicGallery(query) {
     else $('scenic-hide').focus({ preventScroll: true });
   }
   function exit() {
+    if (window.__READY !== true) return;
     location.replace(normalPageUrl(course).href);
   }
   function onKey(event) {
-    if (!started || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+    if (window.__READY !== true || !started || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
     if (event.target instanceof HTMLElement &&
         (event.target.closest('.lil-gui') || ['INPUT','TEXTAREA','SELECT'].includes(event.target.tagName))) return;
     if (event.code === 'ArrowLeft' || event.code === 'ArrowRight') {

@@ -1,5 +1,5 @@
 import { canCreateWebGL2 } from './graphics-capability.mjs';
-import { showRuntimeHelp } from './last-light-shell.js';
+import { showRuntimeHelp, isTerminalGraphicsFailure } from './last-light-shell.js';
 import { prepareSkyline, getSkylineState, disposeSkyline } from './scene-profile.mjs';
 import { prepareCityArt, disposeCityArt } from './city-art.mjs';
 import { installRoughnessRG8, disposeRoughnessRG8 } from './roughness-rg8.mjs';
@@ -10,6 +10,7 @@ import { installCraneLattice, disposeCraneLattice } from './crane-lattice.mjs';
 // original catches its own asynchronous startup error internally; a true
 // capability failure otherwise never reaches the shell or platform bridge.
 async function bootstrap() {
+  if (isTerminalGraphicsFailure()) return;
   if (location.protocol!=='file:'&&!canCreateWebGL2()) {
     showRuntimeHelp('GRAPHICS UNAVAILABLE',
       'LAST LIGHT requires WebGL 2. Enable hardware acceleration or try a compatible recent browser, then retry the game.');
@@ -17,15 +18,17 @@ async function bootstrap() {
   }
   const artLabel=document.getElementById('loading-status');
   if(artLabel)artLabel.textContent='Preparing city façade materials…';
-  await prepareCityArt();
+  await prepareCityArt(isTerminalGraphicsFailure);
+  if (isTerminalGraphicsFailure()) { disposeCityArt(); return; }
   if (getSkylineState().requested==='night') {
     const label=document.getElementById('loading-status');
     if(label)label.textContent='Preparing City Night skyline…';
     await prepareSkyline();
+    if (isTerminalGraphicsFailure()) { disposeSkyline(); disposeCityArt(); return; }
   }
   installRoughnessRG8();
   installFernVariants();
-  installCraneLattice();
+  installCraneLattice(isTerminalGraphicsFailure);
   try { await import('./index-BQozMYvA.js'); }
   catch {
     disposeSkyline();
