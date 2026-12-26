@@ -40,3 +40,7 @@ All assets below are CC0 (Public Domain) from [Poly Haven](https://polyhaven.com
 
 - The inherited user/project HorrorGirl GLB source and license are unchanged. One local gzip transport copy expands to every original byte, verified full original SHA-256 before stock local Three.js r170 GLTFLoader.parseAsync. No quantization, mesh reorder, texture modification or animation/skin changes. All other models stay their original raw files; only the packed representation is shipped for HorrorGirl, reversible from the preserved original length/SHA. See GLB_TRANSPORT.json for exact raw/packed fingerprints.
 - Native Compression Streams where supported, otherwise local **fflate 0.8.4** [MIT](https://github.com/101arrowz/fflate) Gunzip-only tree-shaken distribution and retained vendor/FFLATE-LICENSE.txt. No remote runtime request.
+
+## Cycle 10: exact local used-channel PBR packing
+
+- Existing four verified opaque unprofiled Poly Haven JPEG PBR sets and all original credited source files remain byte-identical. Runtime option packs only decoded ARM red (actual AO) and independent standalone roughness green (not ARM green) into one shared local RG8 texture for the stock PBR maps, preserving sampler transforms and native shaders. No source texture resize, JPEG re-encode, wire reduction, GPU FPS or hardware memory claim. Original textures remain the fallback when source/sampler/format/Canvas guard fails or packing disabled.
