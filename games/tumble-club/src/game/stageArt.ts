@@ -334,7 +334,11 @@ export class StageArt {
         const arm=b.mesh.userData.arm as THREE.Group|undefined;
         if(!arm)continue;
         for(const m of arm.children.slice(0,2))if(m instanceof THREE.Mesh){
-          const old=m.geometry;m.geometry=this.getGeo("sweep:"+old.uuid,()=>remapDeck(old,3.15,true));m.material=this.sweepMat;
+          const old=m.geometry,key="sweep:"+old.uuid;m.geometry=this.getGeo(key,()=>remapDeck(old,3.15,true));m.material=this.sweepMat;
+          // Upper sweep paint is authored with a fresh per-course box;
+          // retaining its UUID-keyed clone across retired courses leaks it.
+          // Keep lower cached sweep geometry and every other cache untouched.
+          if(old instanceof THREE.BoxGeometry&&old.parameters.width===15&&old.parameters.height===.2&&old.parameters.depth===.78)this.levelSweepKeys.add(key);
         }
         const hub=new THREE.Mesh(this.getGeo("spinner-hub",()=>{const g=new THREE.TorusGeometry(.58,.075,8,20);g.rotateX(Math.PI/2);return g;}),new THREE.MeshStandardMaterial({color:0xb09a55,metalness:.55,roughness:.38}));
         hub.position.y=1.51;hub.receiveShadow=true;b.mesh.add(hub);this.levelExtraMaterials.push(hub.material as THREE.Material);
@@ -366,6 +370,7 @@ export class StageArt {
     }
   }
   private levelExtraMaterials:THREE.Material[]=[];
+  private levelSweepKeys=new Set<string>();
   update(course:Course,t:number,playerZ:number){
     let count=0;
     for(const g of course.geysers){
@@ -393,6 +398,7 @@ export class StageArt {
     if(count){this.sparkGeo.attributes.position.needsUpdate=true;this.sparkGeo.attributes.color.needsUpdate=true;}
   }
   clearLevel(){
+    for(const key of this.levelSweepKeys){this.geometryCache.get(key)?.dispose();this.geometryCache.delete(key);}this.levelSweepKeys.clear();
     this.plumes.forEach(m=>m.dispose());this.plumes=[];
     this.levelExtraMaterials.forEach(m=>m.dispose());this.levelExtraMaterials=[];
     this.sparks.visible=false;this.sparkGeo.setDrawRange(0,0);
