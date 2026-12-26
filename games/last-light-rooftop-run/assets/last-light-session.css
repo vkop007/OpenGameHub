@@ -181,3 +181,12 @@ body[data-scenic="true"] .lil-gui .controller[hidden]{display:none!important}
 #skyline-status{margin:5px 0 0;color:#d9e9f3;font-size:11px;line-height:1.35}
 .skyline-options .mission-look-top>span{color:#8aebff}
 @media(max-height:400px){.skyline-options{margin-top:5px;padding-top:5px}#skyline-status{font-size:9px}}
+
+/* Native recovery notices remain separate from the original split/action HUD. */
+.recovery-brief{color:#eee1cf;font-size:clamp(10px,1.5vw,13px);line-height:1.4;margin:.5em 0}
+.recovery-cue{pointer-events:none;max-width:38vw;min-width:0;margin-top:4px;padding-top:4px;border-top:1px solid rgba(247,212,162,.2);display:grid;gap:2px;line-height:1.2;font-size:clamp(9px,1.2vw,12px)}
+.recovery-cue span{color:#ffdca4;font-weight:650;letter-spacing:.04em}
+.recovery-cue strong{color:#f4eee8;font-weight:500;white-space:normal;overflow-wrap:anywhere}
+.recovery-cue.hidden,.recovery-finish.hidden{display:none}
+.recovery-finish{color:#e9ddcc}
+@media(max-height:400px){.recovery-cue{margin-top:2px;padding-top:2px;gap:1px;font-size:9px}}
