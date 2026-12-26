@@ -154,3 +154,24 @@ body[data-scenic="true"] .lil-gui .controller[hidden]{display:none!important}
 @media(max-height:400px){.mission-look{margin-top:7px;padding:6px 7px}
 .mission-look-top>span,.mission-look-options button{font-size:9px}.mission-look-options button{min-height:25px;padding:3px 7px}
 #mission-look-status,.mission-look-hint{font-size:9px}}
+
+/* Personal challenge: real checkpoint/finish journal, no gameplay mutation. */
+.challenge-brief{margin-top:10px;padding:9px 8px;border:1px solid #e1c6a640;border-radius:5px;background:#1a171e}
+.challenge-brief-title{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px}
+.challenge-brief-title>span+span{color:#baa99a;font:500 9px var(--font-mono);letter-spacing:.02em}
+.challenge-field{display:grid;grid-template-columns:minmax(68px,.42fr) minmax(0,1fr);align-items:center;gap:7px;margin:6px 0;color:#e9dbcb;font-size:11px}
+.challenge-field select,.challenge-field input{width:100%;min-width:0;max-width:100%;padding:6px 8px;min-height:29px;border:1px solid #bdab984d;border-radius:4px;
+  background:#28222a;color:#f4e6d5;font:500 11px var(--font-sans);color-scheme:dark}
+.challenge-field input:focus-visible,.challenge-field select:focus-visible{outline:2px solid var(--route-accent);outline-offset:2px}
+.challenge-brief p{font-size:10px;line-height:1.4;margin:5px 0 0;color:#d5c8b9}
+.challenge-brief .challenge-summary{padding-top:6px;border-top:1px solid #d8b79735;color:#f1e2d0}
+.challenge-hud{margin-top:6px;padding-top:5px;border-top:1px solid #ebca9c45;max-width:172px;overflow-wrap:anywhere}
+.challenge-hud>span{display:block;font:600 9px var(--font-mono);letter-spacing:.06em;color:var(--route-accent)}
+.challenge-hud>strong{display:block;margin-top:3px;font:500 10px var(--font-mono);line-height:1.3;color:#f2e6d8}
+.challenge-hud.goal-missed>strong{color:#ffb9a2}
+.session-finish .challenge-finish{border-top:1px solid #e8cdbd40;padding-top:8px;margin-top:8px;color:#ffbaa4;font-weight:600}
+.session-finish .challenge-finish.challenge-cleared{color:#a5f1c9}
+@media(max-height:400px){.challenge-brief{padding:6px}.challenge-brief-title{margin-bottom:4px}
+.challenge-field select,.challenge-field input{min-height:25px;font-size:10px;padding:4px 6px}.challenge-hud{max-width:142px;padding-top:4px;margin-top:4px}
+.challenge-hud>span{font-size:8px}.challenge-hud>strong{font-size:9px}}
+@media(max-width:400px){.challenge-brief-title{flex-wrap:wrap}.challenge-hud{max-width:110px}.challenge-hud>span{font-size:7px}.challenge-hud>strong{font-size:8px}}

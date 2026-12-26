@@ -48,6 +48,10 @@
         "metallicRoughnessTexture": {
           "index": 2
         }
+      },
+      "occlusionTexture": {
+        "index": 2,
+        "strength": 1.0
       }
     }
   ],

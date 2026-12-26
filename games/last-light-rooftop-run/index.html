@@ -108,6 +108,15 @@
                 <span id="session-journal-line">No timed attempts yet.</span>
                 <span id="session-journal-last"></span>
               </div>
+              <section class="challenge-brief" aria-label="Personal course challenge">
+                <div class="challenge-brief-title"><span class="session-label">PERSONAL CHALLENGE</span><span>OPTIONAL · SESSION ONLY</span></div>
+                <label class="challenge-field"><span>Goal</span><select id="challenge-mode" aria-describedby="challenge-hint">
+                  <option value="open">Open run</option><option value="clean">Clean course · all gates</option><option value="timed_clean">Timed clean course</option>
+                </select></label>
+                <label id="challenge-seconds-row" class="challenge-field hidden"><span>Target seconds</span><input id="challenge-seconds" type="number" min="30" max="300" step="1" value="90" inputmode="numeric" aria-describedby="challenge-hint"></label>
+                <p id="challenge-hint">No extra goal. Run your own route.</p>
+                <p id="challenge-summary" class="challenge-summary">No completed challenges yet in this session.</p>
+              </section>
               <div class="scenic-entry">
                 <button id="btn-scenic-gallery" type="button" class="btn-ghost">SCENIC GALLERY <span aria-hidden="true">›</span></button>
                 <p>Five authored camera angles and live lighting controls. Preview reloads the game, clearing this session’s attempts.</p>
@@ -150,6 +159,9 @@
               <ol id="route-segments" class="route-segments" aria-hidden="true"></ol>
               <p class="route-next"><span>Next</span> <strong id="route-next-name" aria-live="polite">HVAC Terrace</strong></p>
               <p id="route-delta" class="route-delta hidden" aria-live="polite"></p>
+            </div>
+            <div id="challenge-hud" class="challenge-hud hidden" aria-label="Personal challenge progress">
+              <span id="challenge-heading">CLEAN CHALLENGE</span><strong id="challenge-readout"></strong>
             </div>
           </div>
         </div>
@@ -273,6 +285,7 @@
             <span class="session-label">Session journal</span>
             <p id="session-finish-summary">No timed attempts yet.</p>
             <p id="session-finish-compare"></p>
+            <p id="challenge-finish" class="challenge-finish hidden" role="status"></p>
           </div>
           <div class="modal-buttons inline-buttons">
             <button id="btn-next-level" class="btn-primary hidden">NEXT LEVEL</button>
