@@ -65,6 +65,11 @@ async function runBrowserE2EVerification() {
   // 1. Verify Homepage (/) prerendered HTML & DOM elements
   const indexHtml = readPage("/");
 
+  assert.ok(!/fonts\.(?:googleapis|gstatic)\.com/i.test(indexHtml), "Homepage must not request Google font stylesheets or preconnects");
+  for (const fontName of ["Geist-Variable.woff2", "GeistMono-Variable.woff2"]) {
+    const bytes = fs.readFileSync(path.join(PUBLIC_DIR, "fonts", fontName));
+    assert.equal(bytes.subarray(0, 4).toString("ascii"), "wOF2", `Invalid local WOFF2 ${fontName}`);
+  }
   assert.ok(indexHtml.includes('data-testid="hero-heading"'), "Homepage missing hero heading");
   assert.ok(indexHtml.includes('data-testid="game-search-input"'), "Homepage missing search input");
   assert.ok(indexHtml.includes('data-testid="category-filter-select"'), "Homepage missing category filter");
