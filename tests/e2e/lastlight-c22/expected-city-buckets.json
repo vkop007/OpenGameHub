@@ -1,0 +1,426 @@
+{
+  "baseline": {
+    "modern": {
+      "fields": {
+        "position": {
+          "length": 4608,
+          "baseLength": 4320,
+          "sha": "86b00d1cc87d612e56c70a61a078af5189082b02191105caae28e279310bd0b8",
+          "baseSha": "f1522adce14d42c8ba05d5ee7c70d9caf92284da4f333a9e09251affcc00288f",
+          "tailSha": "0abc3c2eaf2e8e9b8f2c9492bd808d03dec97362e90a1b7f533cf9d1387d81f7"
+        },
+        "normal": {
+          "length": 4608,
+          "baseLength": 4320,
+          "sha": "7c17708c0fb2ef326506dfe0faebceb43a330685e76e3529781e66cf17f75cc0",
+          "baseSha": "bd6c1a6c97656c20a19fee6750ebd9df1c3f9bc7398dc0b593b77d7f27071def",
+          "tailSha": "1add3bed2e1555dbfaa8694ef16c86bd3fc07d638077604668b819ccda3a95cf"
+        },
+        "uv": {
+          "length": 3072,
+          "baseLength": 2880,
+          "sha": "ef3681ef4f30c1420478074d090afea46b78c9a33b8e641129f056806b92242c",
+          "baseSha": "e944989a3fac0ec69caa9f1ae8754cf466e2012e0e8d0246566b56069fc5d4ff",
+          "tailSha": "21d5578a933e3e9caee3b95f11765604ac016604e26402fadcffe76c90fc530b"
+        },
+        "color": {
+          "length": 4608,
+          "baseLength": 4320,
+          "sha": "fbe22ce7294f00b6fefe06b424aa79d224d215853d0619c343fc7df4c01ce60b",
+          "baseSha": "e45edfdb2b6296391939b5b0cd87d80b782773da4d4f07e01f34b6049b34cb0c",
+          "tailSha": "a8486bfe867581b734c398e54d4598674093951ddd666c5fb299dbff75c7acab"
+        },
+        "index": {
+          "length": 2304,
+          "baseLength": 2160,
+          "sha": "005ad40e98a6b25c5c93676e4f546938223409d783d740948d86088c1ff521df",
+          "baseSha": "1324ef486e7d105617d659baa46a45935437aae85fe3175cbe2d75cad28327c8",
+          "tailSha": "b78d313a220ccb212fb1360e31ea9d2f16ab835a2645023268b0db96873b825c"
+        }
+      },
+      "vertexCount": 1536,
+      "triangles": 768,
+      "groups": 0
+    },
+    "masonry": {
+      "fields": {
+        "position": {
+          "length": 4944,
+          "baseLength": 4128,
+          "sha": "97f89fa4e3909222bf2352076b2c08a4140d2226096896cab0761129ee1408d4",
+          "baseSha": "52cdbe20764fa9539845aa8239cd655023d98650a6ea9de5f8a8995626e86616",
+          "tailSha": "293c2a523decb4f8b8d6b24e2e384c24f664c63507bb691fcc30b900d0c2189a"
+        },
+        "normal": {
+          "length": 4944,
+          "baseLength": 4128,
+          "sha": "b555391d26130365c922b470c4c5338355ae69cd3ca7df8022bc09a46b6c56c1",
+          "baseSha": "23904ca7fe239f70b728c6d70f709b69fc1150366d821c70b47d8bdf64553e66",
+          "tailSha": "c6a7bab953fecdbc0ff861b822f64565d98ddfbe473354357c5073a86e837093"
+        },
+        "uv": {
+          "length": 3296,
+          "baseLength": 2752,
+          "sha": "d226fdefe47ae01d1fff0bffddfe78de2b575ad320bae94a709d169bb4d5fa15",
+          "baseSha": "772cdb7a276e0885eb30ec6e990bfaff3c2d0eb3fed116c97916a16399e77df0",
+          "tailSha": "c52743655777a640af8b12ef6c37817b08f07b979c08783cb6c46e36992a20c0"
+        },
+        "color": {
+          "length": 4944,
+          "baseLength": 4128,
+          "sha": "edb88beaff9ff311e2eb994967796e250399ec61949177871493c35ccd0e893c",
+          "baseSha": "34b26cb4844797d4929ef5587fc119d17e80e8e491eac617f5fbdf42e1b7d196",
+          "tailSha": "886f9b24a2a1233720e341887eb0ef4f28f58876ac0d7d21b6cf36b0413a1750"
+        },
+        "index": {
+          "length": 2472,
+          "baseLength": 2064,
+          "sha": "42acab3d8d15e20c63f03b06c15e0ae529b78e00ebdc2a7701136e0ffd77f647",
+          "baseSha": "81d86d44c23f4045e725330835a4fed6138ab7583231d646f1327014cdf71e74",
+          "tailSha": "377b00e9c0a0c18994dc03c6d7961ed35d990bac2b67bb33c75902fb4a6bab00"
+        }
+      },
+      "vertexCount": 1648,
+      "triangles": 824,
+      "groups": 0
+    },
+    "curtain": {
+      "fields": {
+        "position": {
+          "length": 2928,
+          "baseLength": 2448,
+          "sha": "5d445e1d00f5a5c27175c93b95020bbfc674f3153c268c5bd78e037293cf21ff",
+          "baseSha": "9e9da2575addc1e5354079d5535057d1e171a8e89e70bfa889c7bcb1a236b397",
+          "tailSha": "7480d4b0c9e8e1db2ddb45e274d0337966a3626155a204ce48dce70d1f482be1"
+        },
+        "normal": {
+          "length": 2928,
+          "baseLength": 2448,
+          "sha": "ebda27e10ae93ee1dcc19fe74e41a580e9069e674a7bc386e0661630fcc7d836",
+          "baseSha": "8fcd8a9ec023036475c43ac97a2dda1bf369028f41a1cf480bab8d9375c7db98",
+          "tailSha": "56a4ba2223126c942a9dd4bebae354f310faed5484800377b3698255cccd76f2"
+        },
+        "uv": {
+          "length": 1952,
+          "baseLength": 1632,
+          "sha": "d3263ad24f300b0422bc2aea6ff96ff643b84560be5abed4773d0d30cfe3b318",
+          "baseSha": "31fe12c6ebc7caf1da8212fa3a36e4592545797c714398fd362454114fe2f244",
+          "tailSha": "0dacd2b71cdf1a5d6200a88bd7ad60285ad44a10e245e6f76ef9d89fafc933e3"
+        },
+        "color": {
+          "length": 2928,
+          "baseLength": 2448,
+          "sha": "adfb77bc8c5cfafe2a330e13f0ee7255733ef97b15d1c6917eb1a4647964f694",
+          "baseSha": "4af438fd69f3cac0754cbcd7f45ca8b4a866460d37814dc010f818863c6cc18a",
+          "tailSha": "66ba5cf21d6bb23630ada427a02ce8c13584f1eb766d74b65fa42d8af2b1305d"
+        },
+        "index": {
+          "length": 1464,
+          "baseLength": 1224,
+          "sha": "f9ec1f274b5cd236dd3cac6729f603460e7cc0effc5e32518f194cb4d5f90c39",
+          "baseSha": "bb742b27d3596bccf3a2d21984549412269b011fa81fe3b41482e076336ba800",
+          "tailSha": "4281fc5d64487891f3e71e84a1673cfe1298d5bd3e214554003c6c41968ad6fe"
+        }
+      },
+      "vertexCount": 976,
+      "triangles": 488,
+      "groups": 0
+    },
+    "roof": {
+      "fields": {
+        "position": {
+          "length": 6240,
+          "baseLength": 5448,
+          "sha": "6682fc3c11f89bcabd872e2d56dbc0288c4be3ac4af3151eba8266e09dfca79e",
+          "baseSha": "1d03c242aea638d37de46db04516ca933cfa538fc26bd83d28324772e445cdf1",
+          "tailSha": "9cecb78c5ad2312ff9f954837b776a515b4f6b7ff041c1cc22ede707e7766efb"
+        },
+        "normal": {
+          "length": 6240,
+          "baseLength": 5448,
+          "sha": "5c16f25ba6535d90f9ad15f7d556bd730c82e08225d771d48965270d3a1ea3c3",
+          "baseSha": "11908829a65dbb5bde8e7d955bc3cc58ff66c3ae1f02f23700fd0a968579044c",
+          "tailSha": "94d1d62b05f3e4145a7f8a6f1c09f95127fd35b216de42da7fd864614ca79c9f"
+        },
+        "uv": {
+          "length": 4160,
+          "baseLength": 3632,
+          "sha": "eccea2da0f53aef9f558bc1a1f98fccf2905463256faf019760c77b3d9270d74",
+          "baseSha": "732e8c86a58ceacf8d1393d64abb4811e537955d91fc09593f0ea369481c0922",
+          "tailSha": "7dff8b45d4da2c0907c89a37d54321a11f5522fb41945166bd3623aa40437c4c"
+        },
+        "color": {
+          "length": 6240,
+          "baseLength": 5448,
+          "sha": "e03600abf8ef6832ea5381a0b7c150e350e81f46c436348dd6660fffee089af8",
+          "baseSha": "7f5c82ff8665c05247c15cb071d31991721d855665d080ed592586c410765089",
+          "tailSha": "41401391bb5c7e8eeb7fdda2af3559b7ab919a73cff775f543d6c71d8e14a86b"
+        },
+        "index": {
+          "length": 3120,
+          "baseLength": 2724,
+          "sha": "6aa2b84e7f965f16a3d3a462d0fd7c42306936228fb65fb8b26503f2dfe531e2",
+          "baseSha": "937474cbeeb28f94899c4b039ba2b3fcd5967b072598145a7a237b53a2200683",
+          "tailSha": "56396fa8ccbf2a1ff4cbb9abecf67d924ac82d9a96b094ab1cdc318fd5a7925a"
+        }
+      },
+      "vertexCount": 2080,
+      "triangles": 1040,
+      "groups": 0
+    },
+    "roofMetal": {
+      "fields": {
+        "position": {
+          "length": 3240,
+          "baseLength": 3240,
+          "sha": "66a92e7911d45e9e95333acdc7d45cd69e1947f775ad2b82c4326fe41b765de1",
+          "baseSha": "66a92e7911d45e9e95333acdc7d45cd69e1947f775ad2b82c4326fe41b765de1",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "normal": {
+          "length": 3240,
+          "baseLength": 3240,
+          "sha": "4745f4316b0bede4e5998ceb2aef1cd6e4319f4f779188af2ebca998006c4c58",
+          "baseSha": "4745f4316b0bede4e5998ceb2aef1cd6e4319f4f779188af2ebca998006c4c58",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "uv": {
+          "length": 2160,
+          "baseLength": 2160,
+          "sha": "b22dce7fd134e1a454a18972b65ac6fa66791f4eedb23786edf52424afa17444",
+          "baseSha": "b22dce7fd134e1a454a18972b65ac6fa66791f4eedb23786edf52424afa17444",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "color": {
+          "length": 3240,
+          "baseLength": 3240,
+          "sha": "934a025344093c0eb26fc91e30bf32632067ba954475a2b42e826b4aaf09a64b",
+          "baseSha": "934a025344093c0eb26fc91e30bf32632067ba954475a2b42e826b4aaf09a64b",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "index": {
+          "length": 1620,
+          "baseLength": 1620,
+          "sha": "e57a1eecb7a442c1fdcb17ed64076f854129de3fa115e5fee6d2f59d72f7dd10",
+          "baseSha": "e57a1eecb7a442c1fdcb17ed64076f854129de3fa115e5fee6d2f59d72f7dd10",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "vertexCount": 1080,
+      "triangles": 540,
+      "groups": 0
+    }
+  },
+  "candidate": {
+    "modern": {
+      "fields": {
+        "position": {
+          "length": 4608,
+          "baseLength": 4320,
+          "sha": "86b00d1cc87d612e56c70a61a078af5189082b02191105caae28e279310bd0b8",
+          "baseSha": "f1522adce14d42c8ba05d5ee7c70d9caf92284da4f333a9e09251affcc00288f",
+          "tailSha": "0abc3c2eaf2e8e9b8f2c9492bd808d03dec97362e90a1b7f533cf9d1387d81f7"
+        },
+        "normal": {
+          "length": 4608,
+          "baseLength": 4320,
+          "sha": "7c17708c0fb2ef326506dfe0faebceb43a330685e76e3529781e66cf17f75cc0",
+          "baseSha": "bd6c1a6c97656c20a19fee6750ebd9df1c3f9bc7398dc0b593b77d7f27071def",
+          "tailSha": "1add3bed2e1555dbfaa8694ef16c86bd3fc07d638077604668b819ccda3a95cf"
+        },
+        "uv": {
+          "length": 3072,
+          "baseLength": 2880,
+          "sha": "ef3681ef4f30c1420478074d090afea46b78c9a33b8e641129f056806b92242c",
+          "baseSha": "e944989a3fac0ec69caa9f1ae8754cf466e2012e0e8d0246566b56069fc5d4ff",
+          "tailSha": "21d5578a933e3e9caee3b95f11765604ac016604e26402fadcffe76c90fc530b"
+        },
+        "color": {
+          "length": 4608,
+          "baseLength": 4320,
+          "sha": "fbe22ce7294f00b6fefe06b424aa79d224d215853d0619c343fc7df4c01ce60b",
+          "baseSha": "e45edfdb2b6296391939b5b0cd87d80b782773da4d4f07e01f34b6049b34cb0c",
+          "tailSha": "a8486bfe867581b734c398e54d4598674093951ddd666c5fb299dbff75c7acab"
+        },
+        "index": {
+          "length": 2304,
+          "baseLength": 2160,
+          "sha": "005ad40e98a6b25c5c93676e4f546938223409d783d740948d86088c1ff521df",
+          "baseSha": "1324ef486e7d105617d659baa46a45935437aae85fe3175cbe2d75cad28327c8",
+          "tailSha": "b78d313a220ccb212fb1360e31ea9d2f16ab835a2645023268b0db96873b825c"
+        }
+      },
+      "vertexCount": 1536,
+      "triangles": 768,
+      "groups": 0
+    },
+    "masonry": {
+      "fields": {
+        "position": {
+          "length": 4944,
+          "baseLength": 4128,
+          "sha": "97f89fa4e3909222bf2352076b2c08a4140d2226096896cab0761129ee1408d4",
+          "baseSha": "52cdbe20764fa9539845aa8239cd655023d98650a6ea9de5f8a8995626e86616",
+          "tailSha": "293c2a523decb4f8b8d6b24e2e384c24f664c63507bb691fcc30b900d0c2189a"
+        },
+        "normal": {
+          "length": 4944,
+          "baseLength": 4128,
+          "sha": "b555391d26130365c922b470c4c5338355ae69cd3ca7df8022bc09a46b6c56c1",
+          "baseSha": "23904ca7fe239f70b728c6d70f709b69fc1150366d821c70b47d8bdf64553e66",
+          "tailSha": "c6a7bab953fecdbc0ff861b822f64565d98ddfbe473354357c5073a86e837093"
+        },
+        "uv": {
+          "length": 3296,
+          "baseLength": 2752,
+          "sha": "d226fdefe47ae01d1fff0bffddfe78de2b575ad320bae94a709d169bb4d5fa15",
+          "baseSha": "772cdb7a276e0885eb30ec6e990bfaff3c2d0eb3fed116c97916a16399e77df0",
+          "tailSha": "c52743655777a640af8b12ef6c37817b08f07b979c08783cb6c46e36992a20c0"
+        },
+        "color": {
+          "length": 4944,
+          "baseLength": 4128,
+          "sha": "edb88beaff9ff311e2eb994967796e250399ec61949177871493c35ccd0e893c",
+          "baseSha": "34b26cb4844797d4929ef5587fc119d17e80e8e491eac617f5fbdf42e1b7d196",
+          "tailSha": "886f9b24a2a1233720e341887eb0ef4f28f58876ac0d7d21b6cf36b0413a1750"
+        },
+        "index": {
+          "length": 2472,
+          "baseLength": 2064,
+          "sha": "42acab3d8d15e20c63f03b06c15e0ae529b78e00ebdc2a7701136e0ffd77f647",
+          "baseSha": "81d86d44c23f4045e725330835a4fed6138ab7583231d646f1327014cdf71e74",
+          "tailSha": "377b00e9c0a0c18994dc03c6d7961ed35d990bac2b67bb33c75902fb4a6bab00"
+        }
+      },
+      "vertexCount": 1648,
+      "triangles": 824,
+      "groups": 0
+    },
+    "curtain": {
+      "fields": {
+        "position": {
+          "length": 2928,
+          "baseLength": 2448,
+          "sha": "5d445e1d00f5a5c27175c93b95020bbfc674f3153c268c5bd78e037293cf21ff",
+          "baseSha": "9e9da2575addc1e5354079d5535057d1e171a8e89e70bfa889c7bcb1a236b397",
+          "tailSha": "7480d4b0c9e8e1db2ddb45e274d0337966a3626155a204ce48dce70d1f482be1"
+        },
+        "normal": {
+          "length": 2928,
+          "baseLength": 2448,
+          "sha": "ebda27e10ae93ee1dcc19fe74e41a580e9069e674a7bc386e0661630fcc7d836",
+          "baseSha": "8fcd8a9ec023036475c43ac97a2dda1bf369028f41a1cf480bab8d9375c7db98",
+          "tailSha": "56a4ba2223126c942a9dd4bebae354f310faed5484800377b3698255cccd76f2"
+        },
+        "uv": {
+          "length": 1952,
+          "baseLength": 1632,
+          "sha": "d3263ad24f300b0422bc2aea6ff96ff643b84560be5abed4773d0d30cfe3b318",
+          "baseSha": "31fe12c6ebc7caf1da8212fa3a36e4592545797c714398fd362454114fe2f244",
+          "tailSha": "0dacd2b71cdf1a5d6200a88bd7ad60285ad44a10e245e6f76ef9d89fafc933e3"
+        },
+        "color": {
+          "length": 2928,
+          "baseLength": 2448,
+          "sha": "adfb77bc8c5cfafe2a330e13f0ee7255733ef97b15d1c6917eb1a4647964f694",
+          "baseSha": "4af438fd69f3cac0754cbcd7f45ca8b4a866460d37814dc010f818863c6cc18a",
+          "tailSha": "66ba5cf21d6bb23630ada427a02ce8c13584f1eb766d74b65fa42d8af2b1305d"
+        },
+        "index": {
+          "length": 1464,
+          "baseLength": 1224,
+          "sha": "f9ec1f274b5cd236dd3cac6729f603460e7cc0effc5e32518f194cb4d5f90c39",
+          "baseSha": "bb742b27d3596bccf3a2d21984549412269b011fa81fe3b41482e076336ba800",
+          "tailSha": "4281fc5d64487891f3e71e84a1673cfe1298d5bd3e214554003c6c41968ad6fe"
+        }
+      },
+      "vertexCount": 976,
+      "triangles": 488,
+      "groups": 0
+    },
+    "roof": {
+      "fields": {
+        "position": {
+          "length": 6240,
+          "baseLength": 5448,
+          "sha": "6682fc3c11f89bcabd872e2d56dbc0288c4be3ac4af3151eba8266e09dfca79e",
+          "baseSha": "1d03c242aea638d37de46db04516ca933cfa538fc26bd83d28324772e445cdf1",
+          "tailSha": "9cecb78c5ad2312ff9f954837b776a515b4f6b7ff041c1cc22ede707e7766efb"
+        },
+        "normal": {
+          "length": 6240,
+          "baseLength": 5448,
+          "sha": "5c16f25ba6535d90f9ad15f7d556bd730c82e08225d771d48965270d3a1ea3c3",
+          "baseSha": "11908829a65dbb5bde8e7d955bc3cc58ff66c3ae1f02f23700fd0a968579044c",
+          "tailSha": "94d1d62b05f3e4145a7f8a6f1c09f95127fd35b216de42da7fd864614ca79c9f"
+        },
+        "uv": {
+          "length": 4160,
+          "baseLength": 3632,
+          "sha": "eccea2da0f53aef9f558bc1a1f98fccf2905463256faf019760c77b3d9270d74",
+          "baseSha": "732e8c86a58ceacf8d1393d64abb4811e537955d91fc09593f0ea369481c0922",
+          "tailSha": "7dff8b45d4da2c0907c89a37d54321a11f5522fb41945166bd3623aa40437c4c"
+        },
+        "color": {
+          "length": 6240,
+          "baseLength": 5448,
+          "sha": "e03600abf8ef6832ea5381a0b7c150e350e81f46c436348dd6660fffee089af8",
+          "baseSha": "7f5c82ff8665c05247c15cb071d31991721d855665d080ed592586c410765089",
+          "tailSha": "41401391bb5c7e8eeb7fdda2af3559b7ab919a73cff775f543d6c71d8e14a86b"
+        },
+        "index": {
+          "length": 3120,
+          "baseLength": 2724,
+          "sha": "6aa2b84e7f965f16a3d3a462d0fd7c42306936228fb65fb8b26503f2dfe531e2",
+          "baseSha": "937474cbeeb28f94899c4b039ba2b3fcd5967b072598145a7a237b53a2200683",
+          "tailSha": "56396fa8ccbf2a1ff4cbb9abecf67d924ac82d9a96b094ab1cdc318fd5a7925a"
+        }
+      },
+      "vertexCount": 2080,
+      "triangles": 1040,
+      "groups": 0
+    },
+    "roofMetal": {
+      "fields": {
+        "position": {
+          "length": 3240,
+          "baseLength": 3240,
+          "sha": "66a92e7911d45e9e95333acdc7d45cd69e1947f775ad2b82c4326fe41b765de1",
+          "baseSha": "66a92e7911d45e9e95333acdc7d45cd69e1947f775ad2b82c4326fe41b765de1",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "normal": {
+          "length": 3240,
+          "baseLength": 3240,
+          "sha": "4745f4316b0bede4e5998ceb2aef1cd6e4319f4f779188af2ebca998006c4c58",
+          "baseSha": "4745f4316b0bede4e5998ceb2aef1cd6e4319f4f779188af2ebca998006c4c58",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "uv": {
+          "length": 2160,
+          "baseLength": 2160,
+          "sha": "b22dce7fd134e1a454a18972b65ac6fa66791f4eedb23786edf52424afa17444",
+          "baseSha": "b22dce7fd134e1a454a18972b65ac6fa66791f4eedb23786edf52424afa17444",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "color": {
+          "length": 3240,
+          "baseLength": 3240,
+          "sha": "934a025344093c0eb26fc91e30bf32632067ba954475a2b42e826b4aaf09a64b",
+          "baseSha": "934a025344093c0eb26fc91e30bf32632067ba954475a2b42e826b4aaf09a64b",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "index": {
+          "length": 1620,
+          "baseLength": 1620,
+          "sha": "e57a1eecb7a442c1fdcb17ed64076f854129de3fa115e5fee6d2f59d72f7dd10",
+          "baseSha": "e57a1eecb7a442c1fdcb17ed64076f854129de3fa115e5fee6d2f59d72f7dd10",
+          "tailSha": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      },
+      "vertexCount": 1080,
+      "triangles": 540,
+      "groups": 0
+    }
+  }
+}

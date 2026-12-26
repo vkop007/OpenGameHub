@@ -1,0 +1,1424 @@
+{
+  "placements": [
+    {
+      "placement": [
+        0,
+        30,
+        -11.5,
+        7.5,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "d70a61b4ea6b713eb592ad2e005eb56877bb53440d6c785a7fea3bc355601fa7",
+            "prefixBytes": 288,
+            "prefixSHA": "d70a61b4ea6b713eb592ad2e005eb56877bb53440d6c785a7fea3bc355601fa7"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.149999901652336,
+          "0,0,-1": 6.14999994635582,
+          "0,0,1": 6.14999994635582,
+          "0,1,0": 3.149999901652336,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2400,
+            "sha256": "e9ee77cac29a943b927a8b61ed8d5bc87b3fc47c9ebe99f6c23dde35db97e649",
+            "prefixBytes": 288,
+            "prefixSHA": "d70a61b4ea6b713eb592ad2e005eb56877bb53440d6c785a7fea3bc355601fa7"
+          },
+          "normal": {
+            "bytes": 2400,
+            "sha256": "c3632863da4092e684255513f8317bd50e4c1fb0e3df2a7db8801d9377cd5c61",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1600,
+            "sha256": "ba201abe86532b76985e1df69f4ea28b19dcfdaa892787f787120fdc9af7f24b",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 576,
+            "sha256": "4855143d57f3bef90cc930305181d1bfd5b22c91acf1c1ecd5c4f82ed0b4968a",
+            "prefixBytes": 576,
+            "prefixSHA": "4855143d57f3bef90cc930305181d1bfd5b22c91acf1c1ecd5c4f82ed0b4968a"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 168,
+            "materialIndex": 0
+          },
+          {
+            "start": 168,
+            "count": 120,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 200,
+        "triangles": 96,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.149999901652336,
+          "0,0,-1": 6.149999946355822,
+          "0,0,1": 6.149999946355822,
+          "0,1,0": 3.149999901652336,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        1.8,
+        34.4,
+        -104.5,
+        4.4,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "87753999dc09993f71aaac4c8b38faae531da807d6c1fec43a2b97af462b0157",
+            "prefixBytes": 288,
+            "prefixSHA": "87753999dc09993f71aaac4c8b38faae531da807d6c1fec43a2b97af462b0157"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 1.847999982357024,
+          "0,0,-1": 3.608000046730041,
+          "0,0,1": 3.608000046730041,
+          "0,1,0": 1.847999982357024,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 1632,
+            "sha256": "d3be9f7bfcb9e0c821e8556f8b170251c2b285fbe12b0bc9f2b19b9a692ad850",
+            "prefixBytes": 288,
+            "prefixSHA": "87753999dc09993f71aaac4c8b38faae531da807d6c1fec43a2b97af462b0157"
+          },
+          "normal": {
+            "bytes": 1632,
+            "sha256": "5470c200a5f1fda8ae07d1e3f07feea69136bfbec57b918ceef241aff5c98891",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1088,
+            "sha256": "d08e5b3aab8df3abb3438f264bb538dc6a2f268f58da16c8524080e946feae8f",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 384,
+            "sha256": "9959e1844fe9ee5b7d2b519431b88c45cb83f3bc55e2c2bb6a5cb066aa57c4dd",
+            "prefixBytes": 384,
+            "prefixSHA": "9959e1844fe9ee5b7d2b519431b88c45cb83f3bc55e2c2bb6a5cb066aa57c4dd"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 126,
+            "materialIndex": 0
+          },
+          {
+            "start": 126,
+            "count": 66,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 136,
+        "triangles": 64,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 1.847999982357024,
+          "0,0,-1": 3.6080000467300404,
+          "0,0,1": 3.6080000467300404,
+          "0,1,0": 1.847999982357024,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        -0.8,
+        34.2,
+        -126.5,
+        6.2,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "fabebf282e7c4d418119103a2b145dd536266950b6c74c18850727c8a96d54aa",
+            "prefixBytes": 288,
+            "prefixSHA": "fabebf282e7c4d418119103a2b145dd536266950b6c74c18850727c8a96d54aa"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.6039998385906244,
+          "0,0,-1": 5.083999799251558,
+          "0,0,1": 5.083999799251558,
+          "0,1,0": 2.6039998385906244,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2112,
+            "sha256": "8c236eb1f764042b5fd79588ca88ed566331e6551a9be2bbaa9241b8ce969d7c",
+            "prefixBytes": 288,
+            "prefixSHA": "fabebf282e7c4d418119103a2b145dd536266950b6c74c18850727c8a96d54aa"
+          },
+          "normal": {
+            "bytes": 2112,
+            "sha256": "994ab378f76963251bb5a126aee591ddfbb355481d46073b08536deb1b5b19cc",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1408,
+            "sha256": "0145b0c4a6f4f1cd1be899ecced355d97e4ff9e6280da55281838a7dd542102b",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 504,
+            "sha256": "54e8c237b6a9c8f38d48f1656737feea1a29c64fdfb7a260e25bddc6a6f5009e",
+            "prefixBytes": 504,
+            "prefixSHA": "54e8c237b6a9c8f38d48f1656737feea1a29c64fdfb7a260e25bddc6a6f5009e"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 156,
+            "materialIndex": 0
+          },
+          {
+            "start": 156,
+            "count": 96,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 176,
+        "triangles": 84,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.6039998385906244,
+          "0,0,-1": 5.083999799251558,
+          "0,0,1": 5.083999799251558,
+          "0,1,0": 2.6039998385906244,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        -0.8,
+        34.2,
+        -145.5,
+        6.2,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "fabebf282e7c4d418119103a2b145dd536266950b6c74c18850727c8a96d54aa",
+            "prefixBytes": 288,
+            "prefixSHA": "fabebf282e7c4d418119103a2b145dd536266950b6c74c18850727c8a96d54aa"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.6039998385906244,
+          "0,0,-1": 5.083999799251558,
+          "0,0,1": 5.083999799251558,
+          "0,1,0": 2.6039998385906244,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2112,
+            "sha256": "8c236eb1f764042b5fd79588ca88ed566331e6551a9be2bbaa9241b8ce969d7c",
+            "prefixBytes": 288,
+            "prefixSHA": "fabebf282e7c4d418119103a2b145dd536266950b6c74c18850727c8a96d54aa"
+          },
+          "normal": {
+            "bytes": 2112,
+            "sha256": "994ab378f76963251bb5a126aee591ddfbb355481d46073b08536deb1b5b19cc",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1408,
+            "sha256": "0145b0c4a6f4f1cd1be899ecced355d97e4ff9e6280da55281838a7dd542102b",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 504,
+            "sha256": "54e8c237b6a9c8f38d48f1656737feea1a29c64fdfb7a260e25bddc6a6f5009e",
+            "prefixBytes": 504,
+            "prefixSHA": "54e8c237b6a9c8f38d48f1656737feea1a29c64fdfb7a260e25bddc6a6f5009e"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 156,
+            "materialIndex": 0
+          },
+          {
+            "start": 156,
+            "count": 96,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 176,
+        "triangles": 84,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.6039998385906244,
+          "0,0,-1": 5.083999799251558,
+          "0,0,1": 5.083999799251558,
+          "0,1,0": 2.6039998385906244,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        36,
+        -26,
+        7.2,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "1770c049f76e57a7a423081cb371deec15a1a2eaebf6ccf1db0e2cac27f9bc85",
+            "prefixBytes": 288,
+            "prefixSHA": "1770c049f76e57a7a423081cb371deec15a1a2eaebf6ccf1db0e2cac27f9bc85"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.0239998254776026,
+          "0,0,-1": 5.903999792099,
+          "0,0,1": 5.903999792099,
+          "0,1,0": 3.0239998254776026,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2304,
+            "sha256": "467f93c72c3e6292f38fc8d194a5e6567e321700d30e6ed3dd2b8bbba2bd8503",
+            "prefixBytes": 288,
+            "prefixSHA": "1770c049f76e57a7a423081cb371deec15a1a2eaebf6ccf1db0e2cac27f9bc85"
+          },
+          "normal": {
+            "bytes": 2304,
+            "sha256": "6340ec078ef3cb9f9c7b9369891c3bf83cf3863ef9c29048acfe40218c30d5aa",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1536,
+            "sha256": "907f27eb2c9eda5c3d55f82417d099f3349f7be27fd7a52bb8b72b0390d85de8",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 552,
+            "sha256": "ee540b05eb01af3142a7e1bffb2510896e8ac520ded5f6ab669bee119f16bf95",
+            "prefixBytes": 552,
+            "prefixSHA": "ee540b05eb01af3142a7e1bffb2510896e8ac520ded5f6ab669bee119f16bf95"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 156,
+            "materialIndex": 0
+          },
+          {
+            "start": 156,
+            "count": 120,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 192,
+        "triangles": 92,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.0239998254776026,
+          "0,0,-1": 5.903999792099003,
+          "0,0,1": 5.903999792099003,
+          "0,1,0": 3.0239998254776026,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        37.2,
+        -96.5,
+        6.8,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "6ff6ae59931b1c802d2bf48c334861a47977578f997efa1effb25e40cf14efa9",
+            "prefixBytes": 288,
+            "prefixSHA": "6ff6ae59931b1c802d2bf48c334861a47977578f997efa1effb25e40cf14efa9"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.8559999909400915,
+          "0,0,-1": 5.576000107765196,
+          "0,0,1": 5.576000107765196,
+          "0,1,0": 2.8559999909400915,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2232,
+            "sha256": "42dc524813908e5ed84affbd42b6d2e2686ce1cc4a58128fbde8c6c1058482a4",
+            "prefixBytes": 288,
+            "prefixSHA": "6ff6ae59931b1c802d2bf48c334861a47977578f997efa1effb25e40cf14efa9"
+          },
+          "normal": {
+            "bytes": 2232,
+            "sha256": "ada3b12f2ac99411cef6dd2644477e1c4f9f7e3498957a1e1195c72d3c59c7f4",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1488,
+            "sha256": "54e05347b7d30e5078c3e55ea8ed4bdf182d47aae131266b953489b6b9965583",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 516,
+            "sha256": "2c7e5affe99dbd1cbd8629b3c003c57be83c8a7563b5900420645576faf36b28",
+            "prefixBytes": 516,
+            "prefixSHA": "2c7e5affe99dbd1cbd8629b3c003c57be83c8a7563b5900420645576faf36b28"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 150,
+            "materialIndex": 0
+          },
+          {
+            "start": 150,
+            "count": 108,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 186,
+        "triangles": 86,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.8559999909400915,
+          "0,0,-1": 5.576000107765197,
+          "0,0,1": 5.576000107765197,
+          "0,1,0": 2.8559999909400915,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        46.22,
+        -249.5,
+        4.6,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "8536ca6977d42620a1430697ac251bec00a8c8eea4c068ef0099b04ba29bca27",
+            "prefixBytes": 288,
+            "prefixSHA": "8536ca6977d42620a1430697ac251bec00a8c8eea4c068ef0099b04ba29bca27"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 1.9319998996257794,
+          "0,0,-1": 3.771999888896943,
+          "0,0,1": 3.771999888896943,
+          "0,1,0": 1.9319998996257794,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 1728,
+            "sha256": "6c6be13d9d566a03c083c7c064404e7070bbc26ac50f3c51fcb1f473b0c6c008",
+            "prefixBytes": 288,
+            "prefixSHA": "8536ca6977d42620a1430697ac251bec00a8c8eea4c068ef0099b04ba29bca27"
+          },
+          "normal": {
+            "bytes": 1728,
+            "sha256": "0477bb209ecff25fbcb8d52679d9513c9084330ae698c8645c7d8061ee9e31a6",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1152,
+            "sha256": "3f04a2a03f6ac02b882d420f918a40ef403a6650d9b24360f57d2ed744fd3fc2",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 408,
+            "sha256": "b119ba4e1858ad874309e62f2f1b0b5a355b15f5bcddbad7b8c00b4f672d4f8e",
+            "prefixBytes": 408,
+            "prefixSHA": "b119ba4e1858ad874309e62f2f1b0b5a355b15f5bcddbad7b8c00b4f672d4f8e"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 132,
+            "materialIndex": 0
+          },
+          {
+            "start": 132,
+            "count": 72,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 144,
+        "triangles": 68,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 1.9319998996257794,
+          "0,0,-1": 3.7719998888969424,
+          "0,0,1": 3.7719998888969424,
+          "0,1,0": 1.9319998996257794,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        44,
+        -33.5,
+        7.6,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "d78d33a1ac4ef33de78b754c4b2c461c348373f614c256395285e6e8f39d6ff8",
+            "prefixBytes": 288,
+            "prefixSHA": "d78d33a1ac4ef33de78b754c4b2c461c348373f614c256395285e6e8f39d6ff8"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.191999860286714,
+          "0,0,-1": 6.231999867439271,
+          "0,0,1": 6.231999867439271,
+          "0,1,0": 3.191999860286714,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2400,
+            "sha256": "0ab61f0ff0706a877f8d1d39626df0c628792b35452560fb6990abf2fe0e7ebf",
+            "prefixBytes": 288,
+            "prefixSHA": "d78d33a1ac4ef33de78b754c4b2c461c348373f614c256395285e6e8f39d6ff8"
+          },
+          "normal": {
+            "bytes": 2400,
+            "sha256": "c3632863da4092e684255513f8317bd50e4c1fb0e3df2a7db8801d9377cd5c61",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1600,
+            "sha256": "4266a977c29d95e709a8dc66831e4dba4d8dd91c5251599f44349655d97d7e4e",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 576,
+            "sha256": "4855143d57f3bef90cc930305181d1bfd5b22c91acf1c1ecd5c4f82ed0b4968a",
+            "prefixBytes": 576,
+            "prefixSHA": "4855143d57f3bef90cc930305181d1bfd5b22c91acf1c1ecd5c4f82ed0b4968a"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 168,
+            "materialIndex": 0
+          },
+          {
+            "start": 168,
+            "count": 120,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 200,
+        "triangles": 96,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.191999860286714,
+          "0,0,-1": 6.231999867439274,
+          "0,0,1": 6.231999867439274,
+          "0,1,0": 3.191999860286714,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        46,
+        -102,
+        5.4,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "ef2c2aa28e12e2659472cc85da6bf66de12d6a553f30f8c07a8db1aff752b7c5",
+            "prefixBytes": 288,
+            "prefixSHA": "ef2c2aa28e12e2659472cc85da6bf66de12d6a553f30f8c07a8db1aff752b7c5"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.267999969244002,
+          "0,0,-1": 4.4280000395774834,
+          "0,0,1": 4.4280000395774834,
+          "0,1,0": 2.267999969244002,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 1920,
+            "sha256": "f394b3e72e38411638ebe4a1e9655e6f0a915e694b73018a6b67427d250ffb2d",
+            "prefixBytes": 288,
+            "prefixSHA": "ef2c2aa28e12e2659472cc85da6bf66de12d6a553f30f8c07a8db1aff752b7c5"
+          },
+          "normal": {
+            "bytes": 1920,
+            "sha256": "79027b1433fac71852dd85101b1c054906c15529b0364e93f17c10db79435c7e",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1280,
+            "sha256": "674abb596b8d6263baffff6db38581dad745743f80bedc97091a9e13337c14bd",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 456,
+            "sha256": "4273473ab567f5d0013ebf75dfb3aa40ca22d0b252ac1947fb44342b979ee047",
+            "prefixBytes": 456,
+            "prefixSHA": "4273473ab567f5d0013ebf75dfb3aa40ca22d0b252ac1947fb44342b979ee047"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 132,
+            "materialIndex": 0
+          },
+          {
+            "start": 132,
+            "count": 96,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 160,
+        "triangles": 76,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.267999969244002,
+          "0,0,-1": 4.4280000395774834,
+          "0,0,1": 4.4280000395774834,
+          "0,1,0": 2.267999969244002,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        45.62,
+        -136.5,
+        5.6,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "7aa84deb22eb30879781490b37fc653bf466c2b7d33096f93c0bed8c8213c3c0",
+            "prefixBytes": 288,
+            "prefixSHA": "7aa84deb22eb30879781490b37fc653bf466c2b7d33096f93c0bed8c8213c3c0"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.3519998865127576,
+          "0,0,-1": 4.5919998817443854,
+          "0,0,1": 4.5919998817443854,
+          "0,1,0": 2.3519998865127576,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 1920,
+            "sha256": "5831197de93f8054e3a754cfe4b167b9baefa34c36c8fedfee44bd2dfcdc3bf6",
+            "prefixBytes": 288,
+            "prefixSHA": "7aa84deb22eb30879781490b37fc653bf466c2b7d33096f93c0bed8c8213c3c0"
+          },
+          "normal": {
+            "bytes": 1920,
+            "sha256": "79027b1433fac71852dd85101b1c054906c15529b0364e93f17c10db79435c7e",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1280,
+            "sha256": "6f742927d31499960210d4916cd3eb48cded888790f2eb19b2750ecdc4fc4097",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 456,
+            "sha256": "4273473ab567f5d0013ebf75dfb3aa40ca22d0b252ac1947fb44342b979ee047",
+            "prefixBytes": 456,
+            "prefixSHA": "4273473ab567f5d0013ebf75dfb3aa40ca22d0b252ac1947fb44342b979ee047"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 132,
+            "materialIndex": 0
+          },
+          {
+            "start": 132,
+            "count": 96,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 160,
+        "triangles": 76,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 2.3519998865127576,
+          "0,0,-1": 4.5919998817443854,
+          "0,0,1": 4.5919998817443854,
+          "0,1,0": 2.3519998865127576,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    },
+    {
+      "placement": [
+        0,
+        53.8,
+        -274.5,
+        7.2,
+        0
+      ],
+      "baseline": {
+        "fields": {
+          "position": {
+            "bytes": 288,
+            "sha256": "1770c049f76e57a7a423081cb371deec15a1a2eaebf6ccf1db0e2cac27f9bc85",
+            "prefixBytes": 288,
+            "prefixSHA": "1770c049f76e57a7a423081cb371deec15a1a2eaebf6ccf1db0e2cac27f9bc85"
+          },
+          "normal": {
+            "bytes": 288,
+            "sha256": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 192,
+            "sha256": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 72,
+            "sha256": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898",
+            "prefixBytes": 72,
+            "prefixSHA": "7d2c65fffb490f18b89d5d949a36ac6fe37f052789bdc3ad49759abb3ecd0898"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 6,
+            "materialIndex": 0
+          },
+          {
+            "start": 6,
+            "count": 6,
+            "materialIndex": 1
+          },
+          {
+            "start": 12,
+            "count": 6,
+            "materialIndex": 2
+          },
+          {
+            "start": 18,
+            "count": 6,
+            "materialIndex": 3
+          },
+          {
+            "start": 24,
+            "count": 6,
+            "materialIndex": 4
+          },
+          {
+            "start": 30,
+            "count": 6,
+            "materialIndex": 5
+          }
+        ],
+        "vertices": 24,
+        "triangles": 12,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.0239998254776026,
+          "0,0,-1": 5.903999792099,
+          "0,0,1": 5.903999792099,
+          "0,1,0": 3.0239998254776026,
+          "1,0,0": 0.3443999862432481
+        }
+      },
+      "candidate": {
+        "fields": {
+          "position": {
+            "bytes": 2304,
+            "sha256": "467f93c72c3e6292f38fc8d194a5e6567e321700d30e6ed3dd2b8bbba2bd8503",
+            "prefixBytes": 288,
+            "prefixSHA": "1770c049f76e57a7a423081cb371deec15a1a2eaebf6ccf1db0e2cac27f9bc85"
+          },
+          "normal": {
+            "bytes": 2304,
+            "sha256": "6340ec078ef3cb9f9c7b9369891c3bf83cf3863ef9c29048acfe40218c30d5aa",
+            "prefixBytes": 288,
+            "prefixSHA": "cf38d80691f04d52b9686807b830aec77584c7ecdc0ceed56144923548dd5593"
+          },
+          "uv": {
+            "bytes": 1536,
+            "sha256": "907f27eb2c9eda5c3d55f82417d099f3349f7be27fd7a52bb8b72b0390d85de8",
+            "prefixBytes": 192,
+            "prefixSHA": "9acbda3fe508de1f96b8f061ef5888cfba15a3e6ae752467e73665e4dfe3182a"
+          },
+          "index": {
+            "bytes": 552,
+            "sha256": "ee540b05eb01af3142a7e1bffb2510896e8ac520ded5f6ab669bee119f16bf95",
+            "prefixBytes": 552,
+            "prefixSHA": "ee540b05eb01af3142a7e1bffb2510896e8ac520ded5f6ab669bee119f16bf95"
+          }
+        },
+        "groups": [
+          {
+            "start": 0,
+            "count": 156,
+            "materialIndex": 0
+          },
+          {
+            "start": 156,
+            "count": 120,
+            "materialIndex": 1
+          }
+        ],
+        "vertices": 192,
+        "triangles": 92,
+        "faceAreas": {
+          "-1,0,0": 0.3443999862432481,
+          "0,-1,0": 3.0239998254776026,
+          "0,0,-1": 5.903999792099003,
+          "0,0,1": 5.903999792099003,
+          "0,1,0": 3.0239998254776026,
+          "1,0,0": 0.3443999862432481
+        }
+      }
+    }
+  ],
+  "scope": "Exact actual source r175 CPU/native geometry bytes from original source and current candidate, not browser-native result."
+}

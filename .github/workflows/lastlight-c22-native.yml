@@ -1,0 +1,170 @@
+name: LastLight exact 1.22 native visual, healthy core and active terminal regression
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/lastlight-c22-native.yml'
+      - 'tests/e2e/lastlight-c22/portable-c22-visual.mjs'
+      - 'tests/e2e/lastlight-c22/portable-c22-native.mjs'
+      - 'tests/e2e/lastlight-c22/portable-c22-active-loss.mjs'
+      - 'tests/e2e/lastlight-c22/portable-c22-expected-manifest.json'
+      - 'tests/e2e/lastlight-c22/vault-warning-observer.mjs'
+      - 'tests/e2e/lastlight-c22/expected-authored-cases.json'
+      - 'tests/e2e/lastlight-c22/expected-city-buckets.json'
+      - 'tests/e2e/lastlight-c22/expected-vault-pins.json'
+      - 'tests/e2e/lastlight-c22/prepare-c22-pair.mjs'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lastlight-native-visual-core:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Verify exact independent C22 diagnostic pins
+        run: |
+          sha256sum -c <<'PINS'
+          fa471e8fb8fe4819de319fe70b6f0bb7119cc7d242dc402a2713b3c17ffc08dd  tests/e2e/lastlight-c22/portable-c22-native.mjs
+          167251366fa5a79d5d086a11e3e7864310d555fed614ea89e64757f3d2234df3  tests/e2e/lastlight-c22/portable-c22-active-loss.mjs
+          44dd9e1970f632e93fc4592c26876fc3dcd1a916b608ace3ea057b4cc625bf58  tests/e2e/lastlight-c22/portable-c22-visual.mjs
+          8ffe95c3d794067bf0fdb682b8b939d1f722525b936a313ad2e8fe81c80db91c  tests/e2e/lastlight-c22/portable-c22-expected-manifest.json
+          f32d406b14dd60531092eab738455927b142691ab8fc2079c7680da6329b99c9  tests/e2e/lastlight-c22/prepare-c22-pair.mjs
+          05d481549ca4562887330124dee6749c69322718d977ffdaf675ec151682753d  tests/e2e/lastlight-c22/vault-warning-observer.mjs
+          57a4d2383d46dffe19f6c903dae92502d97758d05216069a71b630fd1a4eb2c6  tests/e2e/lastlight-c22/expected-authored-cases.json
+          c235499c254afc45f5f15a23f3b200a5d3e0c470a2661b0416975869d57f2f85  tests/e2e/lastlight-c22/expected-city-buckets.json
+          b234635138c952f5acf450c8fb67a6e4d8cd713cbc9405c2b9c067357cc01985  tests/e2e/lastlight-c22/expected-vault-pins.json
+          PINS
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-lastlight-c22" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-lastlight-c22/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Extract exact verified LastLight 1.21 source for baseline
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=dcd1d6f213d2adbee35879d1cf304be00004be73
+          git fetch --no-tags --depth=1 origin "$BASE"
+          test "$(git rev-parse FETCH_HEAD)" = "$BASE"
+          mkdir -p "$RUNNER_TEMP/c22-baseline-extract" "$RUNNER_TEMP/c22-baseline-adapter"
+          git archive "$BASE" -- games/last-light-rooftop-run | tar -x -C "$RUNNER_TEMP/c22-baseline-extract"
+          OGH_C22_BASELINE_COMMIT="$BASE" \
+          OGH_C22_BASELINE_SRC="$RUNNER_TEMP/c22-baseline-extract/games/last-light-rooftop-run" \
+          OGH_C22_BASELINE_ADAPTER="$RUNNER_TEMP/c22-baseline-adapter" \
+          OGH_C22_PAIR_CONFIG="$RUNNER_TEMP/c22-pair.json" \
+          node tests/e2e/lastlight-c22/prepare-c22-pair.mjs
+      - name: Exact published 1.22 controlled matched native close vault visual acquisition
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c22/node_modules/playwright" \
+          OGH_C22_PAIR_CONFIG="$RUNNER_TEMP/c22-pair.json" \
+          OGH_C22_RUN_NATIVE=1 \
+          OGH_C22_RESULT_DIR="$RUNNER_TEMP/lastlight-c22-visual" \
+          timeout --signal=TERM --kill-after=15s 480s node tests/e2e/lastlight-c22/portable-c22-visual.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c22-visual.log"
+      - name: Exact published 1.22 native compact desktop core diagnostic
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c22/node_modules/playwright" \
+          OGH_LASTLIGHT_REPORT="$RUNNER_TEMP/lastlight-c22-native-report.json" \
+          timeout --signal=TERM --kill-after=15s 600s node tests/e2e/lastlight-c22/portable-c22-native.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c22-native.log"
+      - name: Preserve all eight matched native images and core evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lastlight-c22-native-visual-core-report
+          path: |
+            ${{ runner.temp }}/lastlight-c22-visual/visual-pair-report.json
+            ${{ runner.temp }}/lastlight-c22-visual/*.png
+            ${{ runner.temp }}/lastlight-c22-visual.log
+            ${{ runner.temp }}/lastlight-c22-native-report.json
+            ${{ runner.temp }}/lastlight-c22-native.log
+          if-no-files-found: warn
+          retention-days: 7
+
+  lastlight-active-terminal-vault:
+    if: github.repository == 'vkop007/OpenGameHub' && github.event.repository.private == false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      CI: 'true'
+      STRICT_GAME_BUILD: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.33.2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - name: Verify exact independent C22 diagnostic pins
+        run: |
+          sha256sum -c <<'PINS'
+          fa471e8fb8fe4819de319fe70b6f0bb7119cc7d242dc402a2713b3c17ffc08dd  tests/e2e/lastlight-c22/portable-c22-native.mjs
+          167251366fa5a79d5d086a11e3e7864310d555fed614ea89e64757f3d2234df3  tests/e2e/lastlight-c22/portable-c22-active-loss.mjs
+          44dd9e1970f632e93fc4592c26876fc3dcd1a916b608ace3ea057b4cc625bf58  tests/e2e/lastlight-c22/portable-c22-visual.mjs
+          8ffe95c3d794067bf0fdb682b8b939d1f722525b936a313ad2e8fe81c80db91c  tests/e2e/lastlight-c22/portable-c22-expected-manifest.json
+          f32d406b14dd60531092eab738455927b142691ab8fc2079c7680da6329b99c9  tests/e2e/lastlight-c22/prepare-c22-pair.mjs
+          05d481549ca4562887330124dee6749c69322718d977ffdaf675ec151682753d  tests/e2e/lastlight-c22/vault-warning-observer.mjs
+          57a4d2383d46dffe19f6c903dae92502d97758d05216069a71b630fd1a4eb2c6  tests/e2e/lastlight-c22/expected-authored-cases.json
+          c235499c254afc45f5f15a23f3b200a5d3e0c470a2661b0416975869d57f2f85  tests/e2e/lastlight-c22/expected-city-buckets.json
+          b234635138c952f5acf450c8fb67a6e4d8cd713cbc9405c2b9c067357cc01985  tests/e2e/lastlight-c22/expected-vault-pins.json
+          PINS
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile --ignore-scripts
+      - name: Strict exact production build
+        run: |
+          pnpm build
+          pnpm test:e2e
+      - name: Install pinned test-only browser
+        run: |
+          npm install --prefix "$RUNNER_TEMP/ogh-lastlight-c22-active" --no-save --ignore-scripts playwright@1.66.1
+          node "$RUNNER_TEMP/ogh-lastlight-c22-active/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Targeted active native controlled restore and terminal vault warning pagehide
+        shell: bash
+        run: |
+          set -o pipefail
+          OGH_PLAYWRIGHT_MODULE="$RUNNER_TEMP/ogh-lastlight-c22-active/node_modules/playwright" \
+          OGH_LASTLIGHT_LOSS_REPORT="$RUNNER_TEMP/lastlight-c22-active-loss-report.json" \
+          timeout --signal=TERM --kill-after=15s 360s node tests/e2e/lastlight-c22/portable-c22-active-loss.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c22-active-loss.log"
+      - name: Preserve targeted active terminal regression evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lastlight-c22-active-terminal-vault-report
+          path: |
+            ${{ runner.temp }}/lastlight-c22-active-loss-report.json
+            ${{ runner.temp }}/lastlight-c22-active-loss.log
+          if-no-files-found: warn
+          retention-days: 7
