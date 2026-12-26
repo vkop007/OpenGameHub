@@ -115,3 +115,27 @@ export function binInstanceTransforms(matrices, cellSize = 32) {
   }
   return Array.from(bins.values());
 }
+
+/**
+ * Exterior visibility is a separate conservative draw-only optimization.
+ * A graph query that sees no exterior is necessary but not sufficient:
+ * findRoomAt's radial approximation overlaps a little beyond the true
+ * hexagonal wall faces. Also require the camera to be safely inside all six
+ * half-spaces, above the floor and below the ceiling. On any seam, unknown
+ * room, aerial view, moving/open external portal, or invalid input, keep
+ * the complete exterior rendered. Never use this to change simulation.
+ */
+export function shouldRenderExterior(query, camera, room, roomRadius, wallHeight, wallThickness) {
+  if (!query || query.disabled || query.maySeeExterior !== false || !room || !camera ||
+      !query.visible?.has(room.key) ||
+      ![camera.x,camera.y,camera.z,roomRadius,wallHeight,wallThickness].every(Number.isFinite)) return true;
+  if (camera.y < .08 || camera.y > wallHeight - .12) return true;
+  const apothem=roomRadius*Math.sqrt(3)*.5;
+  const safetyMargin=wallThickness*.5+.20;
+  const dx=camera.x-room.center.x,dz=camera.z-room.center.z;
+  for(let dir=0;dir<6;dir++){
+    const angle=-Math.PI*.5+dir*Math.PI/3;
+    if(dx*Math.cos(angle)+dz*Math.sin(angle)>apothem-safetyMargin)return true;
+  }
+  return false;
+}

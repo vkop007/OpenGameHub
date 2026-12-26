@@ -15,17 +15,18 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
-  HEX_RADIUS, ENTRANCE_KEY, EXIT_KEY, ENTRY_DOOR_DIR, EXIT_DOOR_DIR,
+  HEX_RADIUS, WALL_HEIGHT, WALL_THICKNESS, ENTRANCE_KEY, EXIT_KEY, ENTRY_DOOR_DIR, EXIT_DOOR_DIR,
   buildMazeGraph, buildMaze3D, resolvePlayerCollisions, findRoomAt, getDoorWorldFrame,
   setDoorImmediate, updateDoors
-} from './maze.js?v=26';
+} from './maze.js?v=27';
 import { HorrorAudio } from './audio.js?v=24';
-import { WaterBoundarySystem } from './water.js?v=24';
+import { WaterBoundarySystem } from './water.js?v=25';
 import { HorrorCharacterAI } from './monster.js?v=27';
 import { HorrorAIDirector, TERRITORY_CONFIGS } from './ai-director.js?v=14';
-import { createDoorVisibility, binInstanceTransforms } from './visibility.js?v=2';
+import { createDoorVisibility, binInstanceTransforms, shouldRenderExterior } from './visibility.js?v=3';
 import {createHorrorAtmosphere,patchHorrorAtmosphere,createFlashlightCookie} from './horror-atmosphere.js?v=2';
 import {NoiseField} from './noise-field.js?v=1';
+import {createRoomDressing} from './room-dressing.js?v=1';
 
 if (location.protocol === 'file:') {
   document.getElementById('file-warning').style.display = 'flex';
@@ -39,6 +40,8 @@ const initialView = params.get('view') ? parseInt(params.get('view'), 10) : null
 const cleanMode = params.get('clean') === '1';
 const benchmarkMode = params.get('bench') === '1';
 const atmosphereEnabled = params.get('atmosphere') !== '0';
+const exteriorPortalCulling = params.get('portalExterior') !== '0';
+const roomDressingEnabled = params.get('dressing') !== '0';
 const cookieEnabled = params.get('cookie') === '1' || (params.get('cookie') !== '0' && atmosphereEnabled);
 
 if (cleanMode || inspectId || initialView) {
@@ -234,7 +237,7 @@ function mulberry32(seed) {
 }
 
 async function init() {
-  const manifestRes = await fetch('assets/manifest.json?v=23');
+  const manifestRes = await fetch('assets/manifest.json?v=24');
   const manifest = await manifestRes.json();
 
   const pmrem = new THREE.PMREMGenerator(renderer);
@@ -306,7 +309,7 @@ async function init() {
     );
   });
 
-  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf] =
+  const [wallMat, floorMat, forestMat, doorLeafMat, firModel, trunkModel, boulderModel, lanternModel, barrelModel, creatureGltf, girlGltf, butcherGltf, nurseGltf, woodenDoorGltf, crocodileGltf, pipeLampModel, utilityBoxModel] =
     await Promise.all([
       loadPBRMaterial(manifest.textures.castle_brick_07, 2.2, 1.7, { color: new THREE.Color(0xbec4ce), roughness: 0.90 }),
       loadPBRMaterial(manifest.textures.cobblestone_05, 1.0, 1.0, { color: new THREE.Color(0xaeb5bf), roughness: 0.85 }),
@@ -322,7 +325,9 @@ async function init() {
       loadRawGltf(manifest.models.the_butcher.path),
       loadRawGltf(manifest.models.the_nurse.path),
       manifest.models.wooden_horror_door ? loadRawGltf(manifest.models.wooden_horror_door.path) : Promise.resolve(null),
-      manifest.models.horror_crocodile ? loadRawGltf(`${manifest.models.horror_crocodile.path}?v=22`) : Promise.resolve(null)
+      manifest.models.horror_crocodile ? loadRawGltf(`${manifest.models.horror_crocodile.path}?v=22`) : Promise.resolve(null),
+      roomDressingEnabled ? loadModelAsset('industrial_pipe_lamp',manifest.models.industrial_pipe_lamp) : Promise.resolve(null),
+      roomDressingEnabled ? loadModelAsset('utility_box_01',manifest.models.utility_box_01) : Promise.resolve(null)
     ]);
 
   const ceilingMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.96, metalness: 0.1 });
@@ -346,7 +351,7 @@ async function init() {
     ceiling: ceilingMat,
     doorLeaf: doorLeafMat,
     doorFrame: doorFrameMat
-  }, woodenDoorGltf);
+  }, woodenDoorGltf,{facilityMarkers:roomDressingEnabled});
   scene.add(mazeGroup);
   const queryDoorVisibility = createDoorVisibility(mazeGraph, doors, (x,z)=>findRoomAt(x,z,mazeGraph), HEX_RADIUS);
 
@@ -474,6 +479,11 @@ async function init() {
   const spawnYaw = Math.atan2(entryFrame.normal.x, entryFrame.normal.z);
   const spawnPitch = -0.04;
 
+  // Only geometry lives here; keep all original light nodes outside the
+  // render-only group to avoid changing light counts or shader programs.
+  const exteriorProps = new THREE.Group(); exteriorProps.name='ExteriorStaticRenderProps';
+  scene.add(exteriorProps);
+
   // Entrance Lantern mounted right beside the Entry Door so the door is clearly framed on spawn
   const entLanternPos = entryFrame.center.clone()
     .addScaledVector(entryFrame.normal, 1.05)
@@ -483,18 +493,18 @@ async function init() {
     new THREE.MeshStandardMaterial({ color: 0x3b2d22, roughness: 0.9 })
   );
   postMesh.position.set(entLanternPos.x, 1.175, entLanternPos.z);
-  scene.add(postMesh);
+  exteriorProps.add(postMesh);
 
   const entranceLantern = lanternModel.clone();
   entranceLantern.position.set(entLanternPos.x, 2.35, entLanternPos.z);
-  scene.add(entranceLantern);
+  exteriorProps.add(entranceLantern);
 
   const lanternFlame = new THREE.Mesh(
     new THREE.SphereGeometry(0.075, 10, 10),
     new THREE.MeshBasicMaterial({ color: 0xffd078 })
   );
   lanternFlame.position.set(entLanternPos.x, 2.53, entLanternPos.z);
-  scene.add(lanternFlame);
+  exteriorProps.add(lanternFlame);
 
   // Ultra-dim ember glow only right on the lantern/exit so flashlight remains the sole real light source
   const entranceGlow = new THREE.PointLight(0xff8c33, 1.6, 5.0, 2.0);
@@ -505,8 +515,18 @@ async function init() {
   exitLight.position.set(exitRoom.center.x, 3.0, exitRoom.center.z);
   scene.add(exitLight);
 
+  // Reuse the original dormant hub point-light slot. The only added lit
+  // fixture is in the safe entrance room, so dangerous-room flashlight
+  // gameplay remains unchanged and global light count stays constant.
+  const roomDressing=roomDressingEnabled?createRoomDressing(
+    scene,mazeGraph,colliders,{lamp:pipeLampModel,utility:utilityBoxModel},doorFrameMat
+  ):null;
   const hubLight = new THREE.PointLight(0xd92630, 0.0, 8, 2.0);
   hubLight.position.set(centerHub.center.x, 3.2, centerHub.center.z);
+  if(roomDressing?.lampPosition){
+    hubLight.color.setHex(0xffbc80);hubLight.intensity=2.5;hubLight.distance=3.2;
+    hubLight.position.copy(roomDressing.lampPosition);
+  }
   scene.add(hubLight);
 
   // Dense surrounding nighttime forest strictly on the solid outer forest landmass (NEVER inside or near any maze room!)
@@ -577,7 +597,7 @@ async function init() {
   // always submitting the aggregate forest. All transforms and colliders
   // stay unchanged.
   const PROP_CELL_SIZE = 32;
-  function scatterInstanced(model, transforms, castShadows = false) {
+  function scatterInstanced(model, transforms, castShadows = false, parent = scene) {
     if (!transforms.length) return;
     const batches=binInstanceTransforms(transforms, PROP_CELL_SIZE);
     model.updateMatrixWorld(true);
@@ -597,11 +617,11 @@ async function init() {
         inst.computeBoundingBox();
         inst.updateMatrix();
         inst.matrixAutoUpdate = false;
-        scene.add(inst);
+        parent.add(inst);
       }
     });
   }
-  scatterInstanced(firModel, treeMatrices, false);
+  scatterInstanced(firModel, treeMatrices, false, exteriorProps);
 
   // Framing boulders along the outer shoreline (dry land only)
   const boulderMats = [];
@@ -616,7 +636,7 @@ async function init() {
     dummy.updateMatrix();
     boulderMats.push(dummy.matrix.clone());
   }
-  scatterInstanced(boulderModel, boulderMats, false);
+  scatterInstanced(boulderModel, boulderMats, false, exteriorProps);
 
   // Fallen trunks on the eastern forest shore
   const trunkMats = [];
@@ -630,7 +650,7 @@ async function init() {
     dummy.updateMatrix();
     trunkMats.push(dummy.matrix.clone());
   }
-  scatterInstanced(trunkModel, trunkMats, false);
+  scatterInstanced(trunkModel, trunkMats, false, exteriorProps);
 
   // Wooden barrels tucked inside select maze rooms
   const barrelMats = [];
@@ -1123,6 +1143,20 @@ async function init() {
 
   const clock = new THREE.Clock();
   let fpsFrames = 0, fpsAccum = 0, currentFps = 60;
+  let exteriorRendered=true;
+  function syncExteriorRender(disableCulling=false){
+    const finalQuery=queryDoorVisibility(camera.position,disableCulling);
+    const cameraRoom=findRoomAt(camera.position.x,camera.position.z,mazeGraph);
+    exteriorRendered=!exteriorPortalCulling||shouldRenderExterior(
+      finalQuery,camera.position,cameraRoom,HEX_RADIUS,WALL_HEIGHT,WALL_THICKNESS
+    );
+    exteriorProps.visible=exteriorRendered;
+    waterSys.setExteriorRendered(exteriorRendered,camera.position,disableCulling);
+    // Only hide room fixtures from securely sealed unrelated rooms. On
+    // ambiguous seams, outdoor, open exterior and aerial views retain all.
+    if(roomDressing)for(const station of roomDressing.groups)
+      station.group.visible=exteriorRendered||finalQuery.disabled||finalQuery.visible?.has(station.roomKey);
+  }
 
   function animate() {
     requestAnimationFrame(animate);
@@ -1387,6 +1421,9 @@ async function init() {
       drawMinimap();
     }
 
+    // Query with the final post-movement camera and current doors, not the
+    // previous frame's seam position. Exterior rendering never drives physics.
+    syncExteriorRender(isAerialView);
     syncAtmosphere(flicker);
     renderer.info.reset();
     const frameStart = benchmarkMode ? performance.now() : 0;
@@ -1402,7 +1439,9 @@ async function init() {
         visibleDoors:doors.filter(d=>d.pivot.visible).length,
         visibleRooms:visibilityQuery.disabled?mazeGraph.rooms.size:visibilityQuery.visible.size,
         cameraFar:camera.far, fogDensity:scene.fog?.density, flashlightShadow:spotMain.castShadow,
-        atmosphere:atmosphere.honeyMode.value, atmosphereMaterials:atmosphereMaterials.size, cookie:!!spotMain.map, noise:noiseLabel
+        atmosphere:atmosphere.honeyMode.value, atmosphereMaterials:atmosphereMaterials.size, cookie:!!spotMain.map, noise:noiseLabel,
+        exteriorRendered, outdoorBatches:exteriorProps.children.length, crocsRendered:waterSys.crocodiles.filter(c=>c.root.visible).length,
+        dressing:roomDressingEnabled,dressingRooms:roomDressing?.groups.filter(x=>x.group.visible).length||0
       });
       if(samples.length>80) samples.shift();
     }
@@ -1423,6 +1462,7 @@ async function init() {
 
   // Apply the same conservative visible-room query before the expensive
   // initial compile and first render; do not submit every door at spawn.
+  syncExteriorRender(activePresetView === 4);
   syncAtmosphere(1);
   const initialVisibility = queryDoorVisibility(camera.position, activePresetView === 4);
   updateDoors(doors, 0, null, camera.position, activePresetView === 4, initialVisibility);

@@ -1,7 +1,7 @@
 {
   "name": "Honeycomb Horror",
-  "description": "Explore a 41-room honeycomb maze, use your flashlight and quiet movement to evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
-  "version": "1.0.2",
+  "description": "Explore a water-locked 41-room industrial horror maze, use your flashlight and quiet movement to evade roaming horrors, and find the western exit before the monsters or flooded passages claim you.",
+  "version": "1.0.3",
   "author": "vkop007",
   "engine": "threejs",
   "framework": "vanilla",
