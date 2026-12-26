@@ -1,5 +1,6 @@
 import type { Course } from "./course";
 import type { RaceSim } from "./sim";
+import { sectorCoach, type PracticeCoach } from "./practiceCoach.ts";
 
 export interface PracticeOption {
   startIndex:number;
@@ -8,6 +9,7 @@ export interface PracticeOption {
   goalLabel:string;
   spawn:{x:number;y:number;z:number;yaw:number;groundY:number};
   goalZ:number;
+  coach:PracticeCoach;
 }
 export interface PracticeView {
   startIndex:number;
@@ -19,10 +21,11 @@ export interface PracticeView {
   progress:number;
   remaining:number;
   nextStartIndex:number|null;
+  coach:PracticeCoach;
   splashes:number;
   zaps:number;
 }
-type PracticeCourse=Pick<Course,"checkpoints"|"startPositions"|"startZ"|"finishZ">;
+type PracticeCourse=Pick<Course,"checkpoints"|"startPositions"|"startZ"|"finishZ">&Partial<Pick<Course,"sections">>;
 const finite=(...values:number[])=>values.every(Number.isFinite);
 export function practiceLabel(option:PracticeOption){
   const from=option.startIndex===0?"Start":"CP"+option.startIndex+" "+option.startLabel;
@@ -44,7 +47,7 @@ export function practiceOptions(course:PracticeCourse):PracticeOption[]{
     const spawn=start?{x:start.x,y:start.y+.05,z:start.z-.6,yaw:start.yaw,groundY:start.y}:{...first,groundY:first.y};
     const goalZ=goal?.z??course.finishZ;
     if(!finite(spawn.x,spawn.y,spawn.z,spawn.yaw,spawn.groundY,goalZ)||spawn.z<=goalZ+(goal!==null ? .41 : 0))continue;
-    options.push({startIndex:start?.index??0,startLabel:start?.label??"Start",goalIndex:goal?.index??null,goalLabel:goal?.label??"Finish",spawn,goalZ});
+    options.push({startIndex:start?.index??0,startLabel:start?.label??"Start",goalIndex:goal?.index??null,goalLabel:goal?.label??"Finish",spawn,goalZ,coach:sectorCoach(spawn.z,goalZ,course.sections)});
   }
   return options;
 }
@@ -93,6 +96,6 @@ export class PracticeSession {
     const progress=this.complete?1:Math.max(0,Math.min(.98,(option.spawn.z-pos)/span));
     return {startIndex:option.startIndex,startLabel:option.startLabel,goalIndex:option.goalIndex,goalLabel:option.goalLabel,
       complete:this.complete,elapsed:this.result??(Number.isFinite(time)?Math.max(0,time):0),progress,
-      remaining:Math.round(pos-option.goalZ),nextStartIndex:this.nextStartIndex,splashes,zaps};
+      remaining:Math.round(pos-option.goalZ),nextStartIndex:this.nextStartIndex,coach:option.coach,splashes,zaps};
   }
 }

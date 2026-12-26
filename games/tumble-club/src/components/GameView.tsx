@@ -6,6 +6,7 @@ import { initialProgressView, type CourseId, type Medal, type ProgressView } fro
 import { gameBridge } from "@/game/bridge";
 import { startSignal, signalCount } from "@/game/racePresentation";
 import { practiceLabel } from "@/game/practice";
+import { practiceFeedback } from "@/game/practiceCoach";
 import { formatSplitDelta, type LiveSplit, type SplitSummary, type SplitRow } from "@/game/sessionSplits";
 
 const initialHud: HudState = {
@@ -532,7 +533,7 @@ export default function GameView() {
           <section role="dialog" aria-modal="true" aria-label="Sector practice" className="tc-practice-card w-[min(92vw,410px)] rounded-3xl border-4 border-white/80 bg-[var(--cream)] p-5 shadow-xl">
             <div className="tc-practice-kicker">UNRANKED PRACTICE</div>
             <h2 className="font-display text-3xl font-bold leading-none">Practice a sector</h2>
-            <p className="tc-practice-description mt-2 text-sm font-semibold text-[var(--navy)]/70">Reach the next real checkpoint. Checkpoint starts get brief respawn protection. No medals, bests, ghosts or splits.</p>
+            <p className="tc-practice-description mt-2 text-sm font-semibold text-[var(--navy)]/70">Reach the real goal. Checkpoint starts have brief protection. No medals, bests, ghosts or splits.</p>
             <label className="tc-practice-field mt-3 block">
               <span className="mb-1 block text-xs font-extrabold uppercase tracking-wider text-[var(--navy)]/65">{LEVELS[levelIdx].name}</span>
               <select autoFocus aria-label="Practice sector" value={selectedPractice?.startIndex??0} onChange={e=>setPracticeStart(Number(e.target.value))}
@@ -540,6 +541,10 @@ export default function GameView() {
                 {practiceChoices.map(o=><option key={o.startIndex} value={o.startIndex}>{practiceLabel(o)}</option>)}
               </select>
             </label>
+            {selectedPractice&&<aside className="tc-sector-coach" data-practice-coach={selectedPractice.coach.title} aria-label="Sector briefing" aria-live="polite">
+              <div className="tc-sector-coach-head"><span>Training focus · {selectedPractice.coach.title}</span><b>~{selectedPractice.coach.meters}m ahead</b></div>
+              <p>{selectedPractice.coach.tip}</p>
+            </aside>}
             <div className="tc-practice-actions mt-3 grid grid-cols-[1.5fr_1fr] gap-2">
               <button type="button" disabled={!selectedPractice} onClick={()=>selectedPractice&&startPractice(selectedPractice.startIndex)}
                 className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-3 py-2 font-display text-lg font-bold text-white disabled:opacity-40">Start practice</button>
@@ -759,6 +764,10 @@ export default function GameView() {
                 </button>
               )}
             </div>
+            {practice&&<aside className="tc-sector-coach" data-practice-coach={practice.coach.title} aria-label="Sector briefing">
+              <div className="tc-sector-coach-head"><span>Training focus · {practice.coach.title}</span></div>
+              <p>{practice.coach.tip}</p>
+            </aside>}
           </section>
         </div>
       )}
@@ -773,7 +782,8 @@ export default function GameView() {
               <span className="font-display text-2xl font-bold tabular-nums" data-practice-time={practice.elapsed}>{fmt(practice.elapsed)}</span>
               <span className="text-xs font-bold">{practice.splashes} falls · {practice.zaps} zaps</span>
             </div>
-            <p className="tc-practice-result-note mt-2 text-xs font-semibold text-[var(--navy)]/60">Practice never saves a medal, best time, ghost or split.</p>
+            <p className="tc-practice-feedback mt-2 text-xs font-extrabold" data-practice-feedback={practiceFeedback(practice.splashes,practice.zaps)}>{practiceFeedback(practice.splashes,practice.zaps)}</p>
+            <p className="tc-practice-result-note mt-1 text-xs font-semibold text-[var(--navy)]/60">Practice never saves a medal, best time, ghost or split.</p>
             <div className="tc-practice-actions mt-3 grid gap-2" style={{gridTemplateColumns:practice.nextStartIndex===null?"1.4fr 1fr":"1fr 1fr 1fr"}}>
               <button autoFocus type="button" onClick={restart} className="rounded-xl border-b-4 border-[var(--coral-dark)] bg-[var(--coral)] px-2 py-2 font-display font-bold text-white">Retry sector</button>
               {practice.nextStartIndex!==null&&<button type="button" onClick={()=>startPractice(practice.nextStartIndex!)} className="rounded-xl border-2 border-white bg-[var(--turquoise)] px-2 py-2 font-display font-bold text-white">Next sector</button>}
