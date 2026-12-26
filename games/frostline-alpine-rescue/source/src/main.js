@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createRescueAudio } from './rescue-audio.js';
+import {CABIN_FOV,CABIN_NEAR,EXTERIOR_NEAR} from './cockpit.js';
 import { createWorld } from './world.js';
 import { createVehicle } from './vehicle.js';
 import { createCinematic } from './cinematic.js';
@@ -373,6 +374,18 @@ function updateVehicle(dt, time) {
 }
 
 function updateCamera(dt, menu = false, time = 0) {
+  const inside=!menu&&cameraMode==='COCKPIT'&&vehicle.cabinAvailable;
+  vehicle.setCabinView?.(inside);
+  if(inside){
+    // Actual local cabin anchor follows the player's suspension/heading.
+    // Never interpolate a world-space eye through the solid vehicle walls.
+    vehicle.cabinPose(desiredEye,desiredLook,{steer,speed});
+    camera.position.copy(desiredEye);lookAt.copy(desiredLook);camera.lookAt(lookAt);
+    if(camera.near!==CABIN_NEAR||camera.fov!==CABIN_FOV){camera.near=CABIN_NEAR;camera.fov=CABIN_FOV;camera.updateProjectionMatrix();}
+    cameraYaw=yaw;snapCamera=false;return;
+  }
+  const leavingCabin=camera.near!==EXTERIOR_NEAR;
+  if(leavingCabin){camera.near=EXTERIOR_NEAR;camera.updateProjectionMatrix();}
   const isHood = cameraMode === 'HOOD' && !menu;
   const angle = menu ? yaw + Math.sin(time * .12) * .22 : yaw;
   cameraYaw += wrap(angle - cameraYaw) * (1 - Math.exp(-dt * (isHood ? 11 : 4)));
@@ -401,7 +414,7 @@ function updateCamera(dt, menu = false, time = 0) {
   camera.position.y = Math.max(camera.position.y, world.heightAt(camera.position.x, camera.position.z) + 1);
   camera.lookAt(lookAt);
   const targetFov = isHood ? 74 : 60 + clamp(Math.abs(speed) / MAX_SPEED, 0, 1) * 7;
-  const nextFov = damp(camera.fov, targetFov, 3, dt);
+  const nextFov = leavingCabin ? targetFov : damp(camera.fov, targetFov, 3, dt);
   if (Math.abs(nextFov - camera.fov) > .05) { camera.fov = nextFov; camera.updateProjectionMatrix(); }
 }
 
@@ -457,6 +470,11 @@ function updateInterface() {
   $game.dataset.skyProfile=cinema?.missionProfile||selectedProfile;
   $game.dataset.headlightCount=String(vehicle?.nightHeadlightStats?.()?.beamCount||1);
   $game.dataset.headlightCookie=String(vehicle?.nightHeadlightStats?.()?.cookie||false);
+  vehicle.updateCabinDisplay?.({speed,throttle,checkpoint:checkpoints,integrity:mission.integrity,profile:selectedProfile});
+  $game.dataset.camera=cameraMode;
+  $game.dataset.cabinActive=String(vehicle?.cabinStats?.()?.active||false);
+  $game.dataset.cabinDisplay=String(vehicle?.cabinStats?.()?.instruments?.active||false);
+  $game.dataset.cameraNear=String(camera.near);
 }
 
 function qualityTimerReset() {
@@ -496,7 +514,7 @@ function adapt(dt) {
 }
 
 function toggleCamera() {
-  cameraMode = cameraMode === 'CHASE' ? 'HOOD' : 'CHASE';
+  cameraMode = cameraMode === 'CHASE' ? 'HOOD' : cameraMode === 'HOOD' && vehicle.cabinAvailable ? 'COCKPIT' : 'CHASE';
   snapCamera = true;
   notify(cameraMode + ' CAMERA', 1.2);
   updateInterface();
