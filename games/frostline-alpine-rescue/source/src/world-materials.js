@@ -1,14 +1,16 @@
 import * as THREE from 'three';
+import {packBrowserWorldRoughnessRG8} from './roughness-rg8.js';
 
 const DIRECTORY = './world-assets/';
 const MAP_NAMES = ['snow_02','snow_05','asphalt_snow','rock_face_04','pine_bark','wood_planks','corrugated_metal','facade_concrete'];
-export async function loadWorldAssets({siteArt=true}={}) {
+export async function loadWorldAssets({siteArt=true,roughnessPacking=true}={}) {
   const loader = new THREE.TextureLoader();
   // Desktop keeps authored 2K material detail. Small/coarse-pointer devices
   // resize the decoded texture before upload, reducing GPU mip residency.
   const mobile=matchMedia('(pointer: coarse)').matches || Math.min(screen.width,screen.height)<460;
-  async function load(name, color = false, repeat = true,extension='.webp',mobileLimit=1024) {
-    const map = await loader.loadAsync(DIRECTORY + name + extension);
+  const roughnessMetrics=[];
+  async function load(name, color = false, repeat = true,extension='.webp',mobileLimit=1024,roughnessId=null) {
+    let map = await loader.loadAsync(DIRECTORY + name + extension);
     if(mobile && Math.max(map.image?.width||0,map.image?.height||0)>mobileLimit){
       const resized=document.createElement('canvas');
       const ratio=Math.min(1,mobileLimit/Math.max(map.image.width,map.image.height));
@@ -23,12 +25,18 @@ export async function loadWorldAssets({siteArt=true}={}) {
     map.anisotropy = 8;
     map.minFilter = THREE.LinearMipmapLinearFilter;
     map.magFilter = THREE.LinearFilter;
+    if(roughnessId){
+      const packed=roughnessPacking?packBrowserWorldRoughnessRG8(roughnessId,map):{texture:map,packed:false,id:roughnessId,reason:"disabled"};
+      const {texture,...metrics}=packed;roughnessMetrics.push(metrics);
+      // Exclusively owned original image texture, never uploaded/shared yet.
+      if(packed.packed){map.dispose();map=texture;}
+    }
     return map;
   }
   const maps = {};
   await Promise.all(MAP_NAMES.map(async (name) => {
     const [map, normalMap, roughnessMap] = await Promise.all([
-      load(name+'-diff',true),load(name+'-normal'),load(name+'-rough')
+      load(name+'-diff',true),load(name+'-normal'),load(name+'-rough',false,true,'.webp',1024,name)
     ]);
     maps[name] = {map,normalMap,roughnessMap};
   }));
@@ -41,6 +49,7 @@ export async function loadWorldAssets({siteArt=true}={}) {
       catch(error){console.warn('Optional cabin site material unavailable:',id,error?.message||error);}
     }));
   }
+  const sorted=roughnessMetrics.sort((a,b)=>a.id.localeCompare(b.id));maps.roughnessPacking={enabled:roughnessPacking,packed:sorted.filter(x=>x.packed).length,eligible:MAP_NAMES.length,estimatedMipBytesSaved:sorted.reduce((n,x)=>n+(x.estimatedSavedMipBytes||0),0),decodePackMs:sorted.reduce((n,x)=>n+(x.packMs||0),0),maps:sorted};
   return maps;
 }
 
