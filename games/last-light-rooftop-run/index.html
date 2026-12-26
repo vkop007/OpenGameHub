@@ -10,7 +10,9 @@
     <link rel="preload" href="./assets/fonts/jetbrains-mono-latin-variable.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="./assets/index-DK4tqX2F.css">
     <link rel="stylesheet" href="./assets/last-light-shell.css">
+    <link rel="stylesheet" href="./assets/last-light-session.css">
     <script type="module" src="./assets/last-light-shell.js"></script>
+    <script type="module" src="./assets/last-light-session.js"></script>
     <script id="last-light-engine" type="module" crossorigin src="./assets/index-BQozMYvA.js"></script>
   </head>
   <body>
@@ -81,6 +83,23 @@
 
           <p class="input-note" id="input-note">Keyboard &amp; mouse <span>·</span> Standard-mapped controller</p>
           <p class="touch-note">Touch-only play is not supported. Connect a keyboard and mouse or a compatible controller.</p>
+          <details id="course-briefing" class="course-briefing">
+            <summary>Route briefing <span id="course-brief-count" class="brief-count">5 gates</span></summary>
+            <div class="course-brief-body">
+              <p id="course-brief-text">Checkpoint gates lead to the final spire beacon.</p>
+              <ol id="course-gates" class="course-gates" aria-label="Checkpoint order"></ol>
+              <p id="course-brief-tip"></p>
+              <div class="course-brief-footer">
+                <span class="session-label">Session journal</span>
+                <span id="session-journal-line">No timed attempts yet.</span>
+                <span id="session-journal-last"></span>
+              </div>
+              <div class="scenic-entry">
+                <button id="btn-scenic-gallery" type="button" class="btn-ghost">SCENIC GALLERY <span aria-hidden="true">›</span></button>
+                <p>Five authored camera angles and live lighting controls. Preview reloads the game, clearing this session’s attempts.</p>
+              </div>
+            </div>
+          </details>
           <div class="menu-controls-strip" aria-label="Basic controls">
             <span><strong>WASD</strong> Move</span>
             <span><strong>SHIFT</strong> Sprint</span>
@@ -112,6 +131,12 @@
               <span id="hud-pursuer-meters">12 m</span>
             </div>
             <div id="hud-checkpoint-indicator" class="hud-checkpoint">CP 0 / 5</div>
+            <div id="route-guide" class="route-guide hidden" aria-label="Checkpoint route guidance">
+              <div class="route-guide-header"><span>ROUTE</span><span id="route-guide-count" class="route-gates-count">0 / 5</span></div>
+              <ol id="route-segments" class="route-segments" aria-hidden="true"></ol>
+              <p class="route-next"><span>Next</span> <strong id="route-next-name" aria-live="polite">HVAC Terrace</strong></p>
+              <p id="route-delta" class="route-delta hidden" aria-live="polite"></p>
+            </div>
           </div>
         </div>
 
@@ -182,9 +207,15 @@
               <span>Post-Processing (Bloom &amp; SMAA)</span>
               <input id="set-postfx" type="checkbox" checked aria-describedby="postfx-hint" />
             </label>
+            <div>
+              <label class="auto-fx-row"><span>Adaptive visual effects (optional)</span><input id="auto-postfx" type="checkbox" aria-describedby="auto-fx-description auto-fx-status" /></label>
+              <p id="auto-fx-description" class="setting-hint">Auto reduces Bloom and SMAA after sustained slow frames and restores them after sustained smooth frames. Manual changes stop Auto. On displays above 1.5× pixel ratio, use manual mode: the original renderer may increase resolution with effects off.</p>
+              <p id="auto-fx-status" class="auto-fx-status" role="status">Manual mode</p>
+            </div>
+            <label class="route-guide-row"><span>Checkpoint route guidance</span><input id="show-route-guide" type="checkbox" checked /></label>
           </div>
 
-          <p id="postfx-hint" class="setting-hint">Turning off Bloom &amp; SMAA reduces rendering work on slower devices. Physics and course timing are unchanged.</p>
+          <p id="postfx-hint" class="setting-hint">Turning off Bloom &amp; SMAA removes effect passes. The original renderer can raise its native pixel-ratio cap on high-DPI displays; performance depends on your device. Physics settings are unchanged.</p>
           <p id="session-note" class="setting-hint hidden">In the embedded player, preferences and best times are available for this session only when browser storage is restricted.</p>
           <div class="controls-reference">
             <div class="controls-ref-title">PARKOUR CONTROLS</div>
@@ -217,6 +248,11 @@
             <span>PERSONAL BEST <strong id="finish-pb-time">--:--.--</strong></span>
           </div>
           <div id="finish-splits" class="finish-splits"></div>
+          <div class="session-finish" id="session-finish">
+            <span class="session-label">Session journal</span>
+            <p id="session-finish-summary">No timed attempts yet.</p>
+            <p id="session-finish-compare"></p>
+          </div>
           <div class="modal-buttons inline-buttons">
             <button id="btn-next-level" class="btn-primary hidden">NEXT LEVEL</button>
             <button id="btn-play-again" class="btn-primary">PLAY AGAIN</button>
@@ -224,6 +260,25 @@
           </div>
         </div>
       </div>
+      <section id="scenic-gallery" class="scenic-gallery hidden" aria-label="Scenic camera gallery">
+        <div class="scenic-panel">
+          <div class="scenic-heading">
+            <span class="scenic-kicker">LAST LIGHT / SCENIC GALLERY</span>
+            <span class="scenic-index" id="scenic-index">01 / 05</span>
+          </div>
+          <h2 id="scenic-view-title">Starting Rooftop &amp; Skyline</h2>
+          <p id="scenic-course-label">Golden Hour · authored camera view</p>
+          <div class="scenic-actions">
+            <button type="button" class="btn-ghost scenic-arrow" id="scenic-prev" aria-label="Previous camera angle">‹</button>
+            <button type="button" class="btn-ghost scenic-arrow" id="scenic-next" aria-label="Next camera angle">›</button>
+            <button type="button" class="btn-ghost" id="scenic-lighting" aria-pressed="false">LIGHTING LAB</button>
+            <button type="button" class="btn-ghost" id="scenic-hide">HIDE UI</button>
+            <button type="button" class="btn-primary" id="scenic-exit">RETURN</button>
+          </div>
+          <p id="scenic-instructions" class="scenic-instructions">← / → cameras · H hide interface. Lighting Lab opens the original renderer’s controls; sun direction refreshes on camera change. Return restores the authored mission.</p>
+        </div>
+        <button type="button" class="btn-ghost scenic-reveal hidden" id="scenic-reveal" aria-label="Show scenic gallery controls">UI</button>
+      </section>
       <div id="runtime-help" class="overlay modal-overlay hidden" role="alertdialog" aria-modal="true" aria-labelledby="runtime-help-title">
         <div class="modal-scrim"></div>
         <div class="modal-content runtime-content">

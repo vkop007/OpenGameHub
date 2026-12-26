@@ -1,0 +1,101 @@
+/* Last Light 1.2.0 session route accents: actual game checkpoint order,
+   no additional rendering effects or canvas overlays that obscure play. */
+:root { --route-accent:#f6b86e; --route-soft:#422f25; }
+body[data-active-course="2"] { --route-accent:#ffab88; --route-soft:#4a2c29; }
+body[data-active-course="3"] { --route-accent:#8aebff; --route-soft:#21404c; }
+.course-briefing{
+  border:1px solid var(--shell-border);border-radius:6px;background:rgba(23,19,25,.91);
+  color:#e7e0d7;overflow:hidden;font-size:12px;
+}
+.course-briefing summary{
+  display:flex;align-items:center;justify-content:space-between;gap:9px;padding:10px 12px;
+  cursor:pointer;list-style:none;min-height:36px;font-weight:600;color:#f1e9df;
+  font-size:11px;letter-spacing:.07em;text-transform:uppercase;
+}
+.course-briefing summary::-webkit-details-marker{display:none}
+.course-briefing summary::after{content:'+';color:var(--route-accent);font:600 17px var(--font-mono);line-height:1}
+.course-briefing[open] summary::after{content:'−'}
+.course-briefing summary:focus-visible{outline:2px solid var(--route-accent);outline-offset:-3px;border-radius:5px}
+.course-briefing .brief-count{margin-left:auto;font:500 10px var(--font-mono);color:var(--route-accent);letter-spacing:0}
+.course-brief-body{border-top:1px solid var(--shell-border);padding:12px;line-height:1.5}
+.course-brief-body p{margin:0 0 8px;color:#d8d0c6}
+.course-gates{list-style:none;display:grid;gap:6px;padding:0;margin:12px 0 10px}
+.course-gates li{display:flex;align-items:center;gap:9px;font-size:11px;line-height:1.4}
+.gate-index{font:500 10px var(--font-mono);color:var(--route-accent);display:inline-grid;place-items:center;
+  width:24px;height:22px;border:1px solid var(--route-soft);border-radius:4px;background:var(--route-soft);flex:none}
+.course-brief-footer{display:flex;flex-direction:column;gap:4px;border-top:1px solid var(--shell-border);padding-top:9px;color:#e8d9c7;font-size:11px}
+.session-label{font:600 10px var(--font-mono);letter-spacing:.07em;text-transform:uppercase;color:var(--route-accent)}
+#session-journal-line{font-size:11px;color:#f4e7d7;font-variant-numeric:tabular-nums}
+.route-guide{margin-top:7px;padding-top:6px;border-top:1px solid rgba(247,212,162,.2);min-width:0;max-width:162px;text-align:right}
+.route-guide-header{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:5px}
+.route-guide-header span{font:600 9px var(--font-mono);letter-spacing:.08em;color:var(--route-accent)}
+.route-guide-header .route-gates-count{font-size:10px;color:#f4e7d8;letter-spacing:0}
+.route-segments{display:flex;gap:3px;list-style:none;margin:0 0 6px;padding:0}
+.route-segments li{height:3px;flex:1;min-width:5px;border-radius:2px;background:#6b6367}
+.route-segments li.reached{background:var(--route-accent)}
+.route-segments li.next{background:#f8efdf;box-shadow:0 0 0 1px #efe5d44f}
+.route-next{font-size:10px;color:#f5e7da;font-weight:600;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
+.route-next span{display:inline;color:#bfb8ae;font:500 9px var(--font-mono);letter-spacing:0;margin-right:4px}
+.route-delta{margin-top:4px;font:500 10px var(--font-mono);font-variant-numeric:tabular-nums;color:#e9d7c5;line-height:1.25}
+.route-delta.ahead{color:#96ecc1}.route-delta.behind{color:#ffb9a2}
+.session-finish{margin:14px 0 0;padding:10px;border:1px solid var(--shell-border);border-radius:5px;background:#201a1c;text-align:left}
+.session-finish p{margin:4px 0 0;color:#eee0d1;font-size:11px;line-height:1.35}
+.auto-fx-row,.route-guide-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;color:#e3d9cc;font-size:13px;line-height:1.35}
+.auto-fx-row input,.route-guide-row input{width:18px;height:18px;accent-color:var(--route-accent);cursor:pointer}
+.auto-fx-status{font:500 11px var(--font-mono);color:var(--route-accent);min-height:15px;letter-spacing:0;margin-top:5px}
+@media(max-height:540px){.course-briefing summary{min-height:30px;padding:6px 8px;font-size:10px}
+.course-brief-body{padding:8px}.course-gates{gap:3px;margin:7px 0}.course-gates li{font-size:10px}.gate-index{height:19px;width:21px}
+}
+@media(max-height:400px){.route-guide{margin-top:4px;padding-top:4px;max-width:142px}.route-guide-header{margin-bottom:3px}
+.route-segments{margin-bottom:3px;gap:2px}.route-segments li{height:2px}.route-next,.route-delta{font-size:9px}}
+@media(max-width:400px){.route-guide{max-width:108px}.route-guide-header span{font-size:8px}.route-guide-header .route-gates-count{font-size:8px}
+.route-next{font-size:9px}.route-delta{font-size:8px}.auto-fx-row,.route-guide-row{font-size:12px}}
+
+/* Dedicated actual-engine scenic viewer. The original 3D scene occupies the
+   screen; overlays are discreet and optionally removable for capture. */
+.scenic-entry{border-top:1px solid var(--shell-border);margin-top:10px;padding-top:10px}
+.scenic-entry button{min-height:35px;font-size:10px;padding:7px 11px}
+.scenic-entry p{margin:6px 0 0;font-size:11px;line-height:1.4;color:#d8cfc1}
+.scenic-gallery{
+  position:fixed;left:max(16px,env(safe-area-inset-left));bottom:max(15px,env(safe-area-inset-bottom));
+  z-index:25;max-width:calc(100% - 32px);pointer-events:none;color:var(--ink)
+}
+.scenic-panel{
+  pointer-events:auto;width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 30px);
+  overflow-y:auto;background:linear-gradient(115deg,rgba(17,13,19,.96),rgba(25,20,26,.9));
+  border:1px solid #e9cbb23b;border-left:2px solid var(--route-accent);
+  border-radius:7px;padding:13px 16px;box-shadow:0 15px 40px #0007;
+}
+.scenic-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}
+.scenic-kicker{font:600 10px var(--font-mono);letter-spacing:.12em;color:var(--route-accent)}
+.scenic-index{font:600 11px var(--font-mono);color:#f5dcae}
+.scenic-panel h2{font:600 clamp(17px,2.4vw,25px) var(--font-sans);color:#fff2e1;letter-spacing:-.025em;line-height:1.15}
+.scenic-panel p{font-size:11px;color:#d3c5b5;line-height:1.4;margin-top:4px}
+.scenic-actions{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.scenic-actions button{font-size:10px;min-height:34px;padding:7px 10px;letter-spacing:.04em}
+.scenic-actions .scenic-arrow{width:36px;font-size:18px;padding:4px}
+.scenic-actions button[aria-pressed="true"]{border-color:var(--route-accent);color:var(--route-accent)}
+.scenic-panel .scenic-instructions{margin-top:9px;font-size:10px;line-height:1.35;color:#d6c7b9}
+.scenic-gallery.scenic-minimal .scenic-panel{display:none}
+.scenic-reveal{pointer-events:auto;opacity:.32;min-height:30px;padding:4px 8px;font:600 10px var(--font-mono)}
+.scenic-reveal:hover,.scenic-reveal:focus-visible{opacity:1}
+/* Existing lil-gui panel retains its controls/event handlers and is themed
+   only in this dedicated clean camera preview. */
+body[data-scenic="true"] .lil-gui.root.autoPlace{
+  --width:280px;--background-color:#18141cea;--title-background-color:#241b24;
+  --text-color:#e9ded2;--title-text-color:#ffe3c4;--widget-color:#322934;--hover-color:#473744;--focus-color:#4e3a41;
+  --number-color:#f7c281;--string-color:#8ceaff;--font-size:11px;--input-font-size:11px;--font-family:Inter,system-ui,sans-serif;
+  top:12px;right:12px;width:min(280px,calc(100vw - 24px));max-height:calc(100dvh - 24px);
+  overflow:auto;border:1px solid #f1d4b534;border-radius:8px;box-shadow:0 10px 26px #0007
+}
+body[data-scenic="true"] .lil-gui.root.autoPlace>.title{
+  min-height:28px;letter-spacing:.055em;font-size:11px;padding:5px 8px 5px 16px
+}
+@media(max-width:680px) and (max-height:400px){
+ .scenic-gallery{left:9px;bottom:9px;max-width:calc(100% - 18px)}
+ .scenic-panel{width:min(440px,calc(100vw - 18px));padding:9px 10px}
+ .scenic-panel h2{font-size:16px}.scenic-kicker{font-size:9px}
+ .scenic-actions{gap:4px;margin-top:6px}.scenic-actions button{min-height:30px;padding:5px 7px;font-size:9px}
+ .scenic-panel .scenic-instructions{font-size:9px;margin-top:5px}
+ body[data-scenic="true"] .lil-gui.root.autoPlace{right:6px;top:6px;width:min(240px,calc(100vw - 12px));max-height:calc(100dvh - 12px)}
+}

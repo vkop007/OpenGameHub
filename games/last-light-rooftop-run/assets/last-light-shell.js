@@ -33,8 +33,14 @@ function activeOverlay() {
   return overlays.find(shown) ?? null;
 }
 
+function mayFocus() {
+  // Opaque iframes prohibit focus-without-user-activation. Before a real
+  // action, normal Tab/click navigation is available without stealing focus.
+  return navigator.userActivation ? navigator.userActivation.hasBeenActive : document.hasFocus();
+}
+
 function focusElement(element) {
-  if (!element || element.classList.contains('hidden') || element.disabled) return;
+  if (!mayFocus() || !element || element.classList.contains('hidden') || element.disabled) return;
   try { element.focus(); } catch { /* older browser fallback */ }
 }
 
@@ -52,7 +58,7 @@ function synchronizeFocus() {
   previousOverlay = current;
   if (!current) {
     // No menu/modal is now visible. Let keyboard actions go to the game view.
-    if (window.__READY && ['ready', 'running'].includes(gameState())) {
+    if (mayFocus() && window.__READY && ['ready', 'running'].includes(gameState())) {
       try { canvas.focus({ preventScroll: true }); } catch { canvas.focus(); }
     }
     return;
