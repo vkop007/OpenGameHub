@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import {bendFirNormals,installFirCanopyNormals} from "./fir-lighting.js";
 import { gridHeightSampler, makeSurfaceProjector } from "./surface-projection.js";
 import { createSnowTracks } from "./snow-tracks.js";
 import {loadMeasuredRelief,routeDistanceForRelief,reliefBlend,PRESERVE_RADIUS,BLEND_END} from "./measured-terrain.js";
@@ -361,7 +362,7 @@ function evergreenGeometry(distant = false, variant=0, ultra=false) {
   const geo=new THREE.BufferGeometry();
   geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));
   geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
-  return geo;
+  return bendFirNormals(geo);
 }
 function buildNature(scene, road,maps,contactField,scannedBoulder=null) {
   const random = rng(46871), pine = [], trunks = [], rock = [];
@@ -422,6 +423,7 @@ function buildNature(scene, road,maps,contactField,scannedBoulder=null) {
   }
   const treeMat=new THREE.MeshStandardMaterial({map:maps.fir,color:"#ffffff",roughness:.93,metalness:0,side:THREE.DoubleSide,alphaTest:.28,alphaToCoverage:true});
   treeMat.shadowSide=THREE.DoubleSide;
+  installFirCanopyNormals(treeMat);
   const trunkChunks=chunks(trunks,new THREE.CylinderGeometry(.43,1,1,8),trunkMat,false);
   const detail=pine.filter(p=>p.distance<82);
   const shaded=detail.filter(p=>p.distance<42), middle=detail.filter(p=>p.distance>=42);
