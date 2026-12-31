@@ -207,6 +207,21 @@ export async function runDiscoveryUnitTests(): Promise<number> {
     assert.equal(godotGame.status, "unsupported");
     assert.ok(godotGame.issues.some((i) => i.code === "UNSUPPORTED_PROJECT_TYPE"));
 
+    // Only a complete, explicitly declared, single-threaded Web export is playable.
+    fs.unlinkSync(path.join(godotDir, "project.godot"));
+    fs.writeFileSync(path.join(godotDir, "index.pck"), "");
+    assert.equal(inspectGameFolder(godotDir).status, "unsupported");
+    fs.writeFileSync(path.join(godotDir, "opengamehub.json"), JSON.stringify({ engine: "godot" }));
+    fs.writeFileSync(path.join(godotDir, "index.js"), "");
+    assert.equal(inspectGameFolder(godotDir).status, "unsupported");
+    fs.writeFileSync(path.join(godotDir, "index.wasm"), "");
+    const webExport = inspectGameFolder(godotDir);
+    assert.equal(webExport.status, "supported");
+    assert.equal(webExport.engine, "godot");
+    assert.equal(webExport.buildAdapter, "static");
+    fs.writeFileSync(path.join(godotDir, "index.worker.js"), "");
+    assert.equal(inspectGameFolder(godotDir).status, "unsupported");
+
     // Symlink rejection test
     const symlinkDir = path.join(tmpRoot, "symlink-game");
     fs.mkdirSync(symlinkDir, { recursive: true });

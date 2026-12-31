@@ -1,0 +1,37 @@
+{
+  "name": "Stormwake Arena",
+  "description": "Hit Play for an instant bot match. Dash across platforms, grab weapons and outshoot your rivals in four pixel-art arenas. Choose Free for All, Team Deathmatch or Last Stand in Match Setup.",
+  "version": "1.0.2",
+  "author": "vkop007",
+  "engine": "godot",
+  "framework": "vanilla",
+  "buildAdapter": "static",
+  "entry": "index.html",
+  "thumbnail": "thumbnail.png",
+  "category": "shooter",
+  "tags": [
+    "2d",
+    "pixel-art",
+    "arena",
+    "deathmatch",
+    "bots",
+    "touch"
+  ],
+  "controls": [
+    "A / D to Move",
+    "Space / W to Jump",
+    "S to Drop through a platform",
+    "Shift to Dash",
+    "Mouse to Aim",
+    "Left click / J to Fire",
+    "R to Reload",
+    "E to Pick up a weapon",
+    "Q to Pick up or swap",
+    "Right click to Swap weapons",
+    "G to Drop a weapon",
+    "Esc to Pause",
+    "Left thumb to Move, push up to jump or down to drop",
+    "Right thumb to Aim or drag farther to fire"
+  ],
+  "aspectRatio": "16:9"
+}

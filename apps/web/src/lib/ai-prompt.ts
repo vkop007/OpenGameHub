@@ -16,7 +16,7 @@ Follow these strict engineering steps and constraints:
 
 ## 2. INSPECT THE EXISTING GAME
 1. Inspect the folder structure, package.json (if present), lockfiles, and build configuration (vite.config.*, etc.).
-2. Identify the game engine (threejs, react-three-fiber, babylonjs, playcanvas, phaser, pixijs, canvas2d, or none) and UI framework (vanilla, react, vue, svelte).
+2. Identify the game engine (threejs, react-three-fiber, babylonjs, playcanvas, phaser, pixijs, godot, canvas2d, or none) and UI framework (vanilla, react, vue, svelte).
 3. Locate the entry HTML file (must be index.html at the root of the game folder or explicitly configured via "entry" in opengamehub.json).
 4. Inspect all referenced assets (textures, models, audio, stylesheets, scripts, fonts).
 
@@ -27,7 +27,9 @@ OpenGameHub V1 supports two build adapters:
 2. Vite Build Adapter ("vite"):
    - Used for projects built with Vite (Three.js, React Three Fiber, Babylon.js, PlayCanvas, Phaser, PixiJS, React, Vue, Svelte, or Vanilla TS/JS).
 
-Note: Unity WebGL, Godot Web, native desktop/mobile games, and server-dependent games (Node/Express/WebSocket backends) are excluded from OpenGameHub V1.
+Godot requires a single-threaded Web export, "engine": "godot" in opengamehub.json, the static adapter, and matching .html, .js, .wasm and .pck files. Use persistentPaths: [] in the iframe.
+
+Unity WebGL, raw Godot projects, native desktop/mobile games, and server-dependent games (Node/Express/WebSocket backends) are excluded from OpenGameHub V1.
 
 ## 4. ENSURE NESTED STATIC URL COMPATIBILITY
 In production on OpenGameHub, your built game is served from a nested path inside a sandboxed iframe (sandbox="allow-scripts allow-pointer-lock"):

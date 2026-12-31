@@ -52,7 +52,7 @@ const STEPS = [
 /** Prefer a deliberately curated pick, then a game with custom cover art. */
 function pickFeaturedGame(games: PublishedGameEntry[]) {
   return (
-    games.find((game) => game.id === "tumble-club") ??
+    games.find((game) => game.id === "stormwake-arena") ??
     games.find((game) => /\.(png|jpe?g|webp|avif)$/i.test(game.thumbnail)) ??
     games[0]
   );
@@ -163,7 +163,7 @@ export default function HomePage() {
           {[
             { icon: Globe2, title: "Play in your browser", description: "No downloads or installations" },
             { icon: ShieldCheck, title: "Isolated gameplay", description: "Games run in sandboxed frames" },
-            { icon: Braces, title: "Built in the open", description: "Community-driven, MIT licensed" }
+            { icon: Braces, title: "Built in the open", description: "MIT-licensed platform" }
           ].map(({ icon: Icon, title, description }, index) => (
             <li key={title} className={`flex items-center gap-3 py-4 sm:gap-3.5 sm:py-5 ${index > 0 ? "sm:pl-6 lg:pl-8" : ""}`}>
               <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-line bg-panel text-accent">

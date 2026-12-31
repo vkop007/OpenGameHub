@@ -14,7 +14,7 @@ import { Breadcrumbs } from "@/components/page-header";
 import { ShareButton } from "@/components/share-button";
 import { GameCard, formatBundleSize } from "@/components/game-card";
 import { buttonStyles } from "@/components/ui/button";
-import { ArrowRight, ArrowUpRight, Code2, Keyboard, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Code2, FileText, Keyboard, ShieldCheck } from "lucide-react";
 
 const REPO_URL = "https://github.com/vkop007/OpenGameHub";
 
@@ -74,6 +74,9 @@ export default async function GameDetailsPage({
   const engineDisplay = ENGINE_LABELS[game.engine] ?? game.engine;
   const frameworkDisplay = FRAMEWORK_LABELS[game.framework] ?? game.framework;
   const sourceHref = `${REPO_URL}/tree/main/games/${game.id}`;
+  const licenseHref = game.id === "stormwake-arena"
+    ? `${REPO_URL}/blob/main/games/${game.id}/LICENSE.txt`
+    : undefined;
 
   const details: { label: string; value: React.ReactNode }[] = [
     { label: "Engine", value: engineDisplay },
@@ -83,6 +86,7 @@ export default async function GameDetailsPage({
     { label: "Aspect ratio", value: game.aspectRatio },
     { label: "Version", value: `v${game.version}` }
   ];
+  if (licenseHref) details.push({ label: "License", value: "Proprietary" });
 
   return (
     <div className="page-shell pb-16 pt-6 sm:pb-20 sm:pt-8">
@@ -121,13 +125,16 @@ export default async function GameDetailsPage({
         <div className="flex flex-wrap items-center gap-2">
           <ShareButton title={`${game.name} on OpenGameHub`} />
           <a
-            href={sourceHref}
+            href={licenseHref ?? sourceHref}
             target="_blank"
             rel="noreferrer"
             className={buttonStyles({ variant: "secondary", size: "md" })}
           >
-            <Code2 className="size-4 text-muted" aria-hidden="true" />
-            Source code
+            {licenseHref ? (
+              <><FileText className="size-4 text-muted" aria-hidden="true" />Game license</>
+            ) : (
+              <><Code2 className="size-4 text-muted" aria-hidden="true" />Source code</>
+            )}
             <ArrowUpRight className="size-3.5 text-subtle" aria-hidden="true" />
           </a>
         </div>

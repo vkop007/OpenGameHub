@@ -37,6 +37,7 @@ export const ENGINE_LABELS: Record<string, string> = {
   phaser: "Phaser",
   pixijs: "PixiJS",
   canvas2d: "HTML5 Canvas",
+  godot: "Godot Web",
   none: "Standard Web"
 };
 

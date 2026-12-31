@@ -1,40 +1,6 @@
 {
-  "generatedAt": "2026-12-26T16:18:23.065Z",
+  "generatedAt": "2026-12-31T01:56:57.853Z",
   "games": [
-    {
-      "id": "frostline-alpine-rescue",
-      "name": "Frostline — Alpine Rescue",
-      "description": "Drive an alpine rescue rover through a cinematic winter mountain pass. Locate a stranded crew, stop to load relief supplies, manage icy-road hazards and vehicle condition, then deliver everyone safely. Three replayable mission profiles with distinct weather, handling, and deadlines.",
-      "author": "vkop007",
-      "engine": "threejs",
-      "framework": "vanilla",
-      "buildAdapter": "static",
-      "category": "racing",
-      "tags": [
-        "3d",
-        "driving",
-        "simulation",
-        "rescue",
-        "time-trial",
-        "adventure",
-        "threejs"
-      ],
-      "thumbnail": "/games-thumbnails/frostline-alpine-rescue.jpg",
-      "playUrl": "/_games/frostline-alpine-rescue/2.22.0/index.html",
-      "version": "2.22.0",
-      "status": "published",
-      "controls": [
-        "WASD / Arrow Keys to Drive",
-        "Space to Brake and Hold Position",
-        "R to Recover (Time and Condition Penalty)",
-        "C to Change Camera",
-        "P or Esc to Pause",
-        "M to Toggle Sound",
-        "Touch Driving Controls"
-      ],
-      "aspectRatio": "16:9",
-      "bundleSizeBytes": 35751256
-    },
     {
       "id": "honeycomb-horror",
       "name": "Honeycomb Horror",
@@ -109,37 +75,44 @@
       "bundleSizeBytes": 43881621
     },
     {
-      "id": "tumble-club",
-      "name": "Tumble Club",
-      "description": "Race four colorful 3D obstacle worlds including Sunset Sprint’s bounce pads and moving belts, earn medals, chase a session replay ghost, practice unranked, or take the original three-course Club Tour.",
+      "id": "stormwake-arena",
+      "name": "Stormwake Arena",
+      "description": "Hit Play for an instant bot match. Dash across platforms, grab weapons and outshoot your rivals in four pixel-art arenas. Choose Free for All, Team Deathmatch or Last Stand in Match Setup.",
       "author": "vkop007",
-      "engine": "threejs",
-      "framework": "react",
-      "buildAdapter": "vite",
-      "category": "action",
+      "engine": "godot",
+      "framework": "vanilla",
+      "buildAdapter": "static",
+      "category": "shooter",
       "tags": [
-        "3d",
-        "arcade",
-        "obstacle-course",
-        "racing",
-        "threejs"
+        "2d",
+        "pixel-art",
+        "arena",
+        "deathmatch",
+        "bots",
+        "touch"
       ],
-      "thumbnail": "/games-thumbnails/tumble-club.png",
-      "playUrl": "/_games/tumble-club/1.27.0/index.html",
-      "version": "1.27.0",
+      "thumbnail": "/games-thumbnails/stormwake-arena.png",
+      "playUrl": "/_games/stormwake-arena/1.0.2/index.html",
+      "version": "1.0.2",
       "status": "published",
       "controls": [
-        "WASD / Arrow Keys to Move",
-        "Space to Jump",
-        "Shift to Dive",
-        "K to Kick",
-        "Enter to Start or Restart",
-        "Esc / P to Pause or Resume",
-        "Optional personal ghost in the course menu or results",
-        "On-screen touch controls"
+        "A / D to Move",
+        "Space / W to Jump",
+        "S to Drop through a platform",
+        "Shift to Dash",
+        "Mouse to Aim",
+        "Left click / J to Fire",
+        "R to Reload",
+        "E to Pick up a weapon",
+        "Q to Pick up or swap",
+        "Right click to Swap weapons",
+        "G to Drop a weapon",
+        "Esc to Pause",
+        "Left thumb to Move, push up to jump or down to drop",
+        "Right thumb to Aim or drag farther to fire"
       ],
       "aspectRatio": "16:9",
-      "bundleSizeBytes": 2503446
+      "bundleSizeBytes": 34009737
     }
   ],
   "failedGames": []

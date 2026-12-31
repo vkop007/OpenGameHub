@@ -6,6 +6,7 @@ export type GameEngine =
   | "phaser"
   | "pixijs"
   | "canvas2d"
+  | "godot"
   | "none";
 
 export type GameFramework =

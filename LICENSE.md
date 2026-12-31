@@ -19,3 +19,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+## Scope
+
+The MIT license above covers the OpenGameHub platform. The original Stormwake
+Arena game content distributed in `games/stormwake-arena/` starting with Web
+release 1.0.2 and its game thumbnail in `apps/web/public/games-thumbnails/`
+are governed separately by the [Stormwake Arena license](games/stormwake-arena/LICENSE.txt).
+Third-party components retain their own licenses. This notice does not change
+permissions previously granted for earlier releases.

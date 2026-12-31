@@ -31,7 +31,7 @@ body:
     attributes:
       label: Steps to reproduce
       placeholder: |
-        1. Open /games/tumble-club
+        1. Open /games/stormwake-arena
         2. Click Fullscreen
         3. ...
     validations:
@@ -40,7 +40,7 @@ body:
     id: game
     attributes:
       label: Game slug (if a specific game)
-      placeholder: tumble-club
+      placeholder: stormwake-arena
   - type: input
     id: environment
     attributes:

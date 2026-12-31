@@ -173,13 +173,17 @@ export default function DocsPage() {
                 detail: <>Phaser (<code>phaser</code>), PixiJS (<code>pixi.js</code>), HTML5 Canvas 2D</>
               },
               {
+                term: "Godot Web",
+                detail: <>Use a single-threaded static Web export with matching HTML, JS, WASM and PCK files. Set <code>{'"engine": "godot"'}</code> in the manifest.</>
+              },
+              {
                 term: "App frameworks",
                 detail: "Vanilla HTML, JS or TS, React with Vite, Vue with Vite, Svelte with Vite"
               }
             ]} />
             <div className="flex items-start gap-3 rounded-lg border border-line bg-panel px-4 py-3.5 text-sm leading-relaxed text-muted">
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-warn" aria-hidden="true" />
-              <p><span className="font-semibold text-fg">Not supported in V1:</span> Unity WebGL, Godot Web, native binaries and server-dependent games.</p>
+              <p><span className="font-semibold text-fg">Not supported in V1:</span> Unity WebGL, raw Godot projects, native binaries and server-dependent games.</p>
             </div>
           </DocSection>
 
@@ -223,7 +227,7 @@ export default function DocsPage() {
             <DefinitionList items={[
               {
                 term: "Slug naming",
-                detail: <>Folder names in <code>/games</code> use lowercase kebab-case (<code>a-z0-9-</code>, 2 to 64 characters), for example <code>games/tumble-club/</code>.</>
+                detail: <>Folder names in <code>/games</code> use lowercase kebab-case (<code>a-z0-9-</code>, 2 to 64 characters), for example <code>games/stormwake-arena/</code>.</>
               },
               {
                 term: "Relative asset paths",

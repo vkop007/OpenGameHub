@@ -40,8 +40,8 @@ const UNSUPPORTED_SIGNATURES: Array<{
     reason: "Unity WebGL and Unity projects are explicitly excluded in OpenGameHub V1."
   },
   {
-    check: (files) => files.some((f) => f === "project.godot" || f.endsWith(".pck")),
-    reason: "Godot Web projects are explicitly excluded in OpenGameHub V1."
+    check: (files) => files.some((f) => path.basename(f) === "project.godot"),
+    reason: "Export the Godot project for Web before adding it to OpenGameHub."
   },
   {
     check: (_files, deps) => Boolean(deps["express"] || deps["fastify"] || deps["socket.io"] || deps["ws"] || deps["koa"] || deps["@nestjs/core"]),
@@ -369,6 +369,20 @@ export function inspectGameFolder(folderPath: string): DiscoveredGame {
   const finalFramework: GameFramework = manifest?.framework ?? detectedFramework;
   const finalEngine: GameEngine = manifest?.engine ?? detectedEngine;
   const finalAdapter: BuildAdapterType = manifest?.buildAdapter ?? detectedAdapter;
+
+  // The static player can load a prebuilt Godot export without running the editor
+  // or enabling cross-origin isolation for every game on the site.
+  if (finalEngine === "godot" || files.some((file) => file.endsWith(".pck"))) {
+    const base = entryRel.replace(/\.html$/, "");
+    const complete = [".js", ".wasm", ".pck"].every((ext) => files.includes(base + ext));
+    if (finalEngine !== "godot" || finalAdapter !== "static" || !complete || files.includes(base + ".worker.js")) {
+      issues.push({
+        code: "UNSUPPORTED_PROJECT_TYPE",
+        severity: "error",
+        message: 'Godot requires a single-threaded static Web export with engine "godot" in opengamehub.json and matching .html, .js, .wasm and .pck files.'
+      });
+    }
+  }
 
   if (finalAdapter === "unsupported") {
     issues.push({

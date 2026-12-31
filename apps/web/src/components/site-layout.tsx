@@ -347,7 +347,7 @@ export function SiteFooter() {
 
         <div className="mt-10 flex flex-col gap-3 border-t border-line pt-5 text-[13px] leading-relaxed text-subtle sm:flex-row sm:items-center sm:justify-between">
           <p>
-            OpenGameHub is <a href={`${REPO_URL}/blob/main/LICENSE.md`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg hover:underline">MIT licensed</a>.
+            The OpenGameHub platform is <a href={`${REPO_URL}/blob/main/LICENSE.md`} target="_blank" rel="noopener noreferrer" className="text-muted hover:text-fg hover:underline">MIT licensed</a>. Game licenses may vary.
           </p>
           <p className="inline-flex items-center gap-2">
             <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-success" />

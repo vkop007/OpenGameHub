@@ -14,6 +14,7 @@ export const VALID_ENGINES: readonly GameEngine[] = [
   "phaser",
   "pixijs",
   "canvas2d",
+  "godot",
   "none"
 ];
 

@@ -322,18 +322,30 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
       await assertNoOverflow(page);
       if (game.id === featured.id) {
         const fullscreen = page.getByTestId("player-fullscreen-button");
+        const playingFrame = await iframe.elementHandle();
         await fullscreen.click();
-        await page.waitForFunction(() => document.querySelector('[data-testid="player-fullscreen-button"]')?.getAttribute("aria-pressed") === "true");
-        await fullscreen.click();
-        await page.waitForFunction(() => document.querySelector('[data-testid="player-fullscreen-button"]')?.getAttribute("aria-pressed") === "false");
+        await fullscreen.waitFor({ state: "hidden" });
+        assert.equal(await page.getByTestId("player-restart-button").isVisible(), false);
+        await assertVisible(page, "game-iframe");
+        if (await page.evaluate(() => Boolean(document.fullscreenElement))) {
+          await page.evaluate(() => document.exitFullscreen());
+        } else {
+          await page.getByRole("button", { name: "Exit fullscreen" }).click();
+        }
+        await fullscreen.waitFor({ state: "visible" });
+        assert.ok(await playingFrame?.evaluate((frame) => frame.isConnected), "Fullscreen must preserve gameplay");
       }
       await open(page, `${server.url}/play/${game.id}`);
       assert.equal(new URL(page.url()).pathname, `/games/${game.id}`, "Legacy play link must redirect");
     }
 
-    const bridgePage = await context.newPage();
+    await context.close();
+    // Keep the bridge fixture isolated from the fullscreen window and running games.
+    const bridgePage = await browser.newPage({
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce"
+    });
     await preparePage(bridgePage);
-    await bridgePage.setViewportSize({ width: 390, height: 844 });
     bridgePage.setDefaultTimeout(12000);
     bridgePage.setDefaultNavigationTimeout(25000);
     try {
@@ -341,7 +353,6 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
     } finally {
       await bridgePage.close();
     }
-    await context.close();
     const mobileContext = await browser.newContext({
       viewport: { width: 375, height: 812 },
       isMobile: true,
@@ -395,6 +406,14 @@ export async function runLiveBrowserTests(games: PublishedGameEntry[]) {
       await assertNoOverflow(mobile);
       await capture(mobile, file);
     }
+    // Simulate browsers that lack fullscreen on arbitrary elements.
+    await mobile.evaluate(() => Object.defineProperty(Element.prototype, "requestFullscreen", { value: undefined }));
+    await mobile.getByTestId("player-fullscreen-button").click();
+    await assertVisible(mobile, "game-iframe");
+    assert.equal(await mobile.getByTestId("player-preview").count(), 0);
+    assert.equal(await mobile.getByTestId("player-restart-button").isVisible(), false);
+    await mobile.getByRole("button", { name: "Exit fullscreen" }).click();
+    await assertVisible(mobile, "player-restart-button");
     await mobileContext.close();
     console.log("✔ Live browser: desktop and mobile navigation, search/filter/sort/reset, full-prompt copy, 404, player controls, strict sandbox, bundles, redirects, decoded game artwork and responsive layouts");
   } finally {

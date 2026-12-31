@@ -30,13 +30,14 @@
 | **3D Engine** | PlayCanvas | `playcanvas` dependency | `vite` or `static` | Supported (Detection & Adapter Verified) |
 | **2D Engine** | Phaser | `phaser` dependency / `Phaser.Game` | `vite` or `static` | Supported & Runtime Verified |
 | **2D Engine** | PixiJS | `pixi.js` / `@pixi/core` | `vite` or `static` | Supported (Detection & Adapter Verified) |
+| **Godot Web** | Single-threaded Web export | `"engine": "godot"` and matching HTML, JS, WASM and PCK | `static` | Supported |
 | **2D Canvas** | HTML5 Canvas 2D | `getContext("2d")` / manifest | `static` or `vite` | Supported & Runtime Verified |
 | **Web Framework** | Vanilla HTML / JS / TS | `index.html` + JS/TS | `static` or `vite` | Supported & Runtime Verified |
 | **Web Framework** | React + Vite | `react` + `vite` | `vite` | Supported & Runtime Verified |
 | **Web Framework** | Vue + Vite | `vue` + `vite` | `vite` | Supported (Detection & Adapter Verified) |
 | **Web Framework** | Svelte + Vite | `svelte` + `vite` | `vite` | Supported (Detection & Adapter Verified) |
 
-*Explicitly Excluded in V1*: Unity WebGL, Godot Web, native desktop/mobile games, and server-dependent backends (Express, Socket.io, WebSockets).
+*Explicitly Excluded in V1*: Unity WebGL, raw Godot projects and threaded exports, native desktop/mobile games, and server-dependent backends (Express, Socket.io, WebSockets).
 
 ---
 
@@ -163,6 +164,6 @@ When importing the monorepo into Vercel:
 - Contributed games are treated as untrusted input.
 - Every game executes inside `<iframe sandbox="allow-scripts allow-pointer-lock" referrerPolicy="no-referrer">` without `allow-same-origin`, preventing access to parent DOM, cookies, or web storage.
 - Pull request validation workflows run with `permissions: contents: read` and never use `pull_request_target` or expose deployment secrets.
-- Licensed under the **MIT License**. See [LICENSE.md](./LICENSE.md).
+- The platform uses the [MIT License](./LICENSE.md). Stormwake Arena Web 1.0.2 and later ship under a [separate proprietary game license](./games/stormwake-arena/LICENSE.txt).
 - Report vulnerabilities privately, as described in [SECURITY.md](./SECURITY.md).
 - Everyone taking part is expected to follow the [Code of Conduct](./CODE_OF_CONDUCT.md).

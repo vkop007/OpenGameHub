@@ -1,0 +1,35 @@
+Stormwake Arena - Proprietary Web Game License
+Copyright (c) 2026 vkop007. All rights reserved except as stated below.
+
+Scope
+
+This license covers the original Stormwake Arena game content owned by
+vkop007 in the accompanying Web release, starting with version 1.0.2.
+It includes the original game logic, artwork, audio, maps and branding.
+It does not change rights already granted for earlier releases.
+
+Playing the game
+
+You may play the game for personal, noncommercial use on OpenGameHub or
+another site authorized by vkop007. Your browser may download and cache
+the files needed to play. You may share links to the authorized game page.
+
+Hosting and redistribution
+
+vkop007 authorizes OpenGameHub and its service providers to store, build,
+test, back up and deliver this release as part of operating OpenGameHub.
+Except as authorized here, by applicable law or by a separate agreement,
+you need written permission from vkop007 to redistribute or rehost the
+game, sell or sublicense it, publish modified versions, or extract and
+reuse its original code or assets.
+
+Other rights
+
+The OpenGameHub platform's MIT license does not cover the proprietary
+content described above. Godot Engine and other third-party components
+retain their own licenses. See GODOT-LICENSE.txt for the engine notices.
+This license leaves intact any rights granted under those licenses,
+GitHub's terms for public repositories, and applicable law.
+
+For permission requests, contact vkop007 through
+https://github.com/vkop007/OpenGameHub/issues

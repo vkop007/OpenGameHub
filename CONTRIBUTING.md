@@ -5,7 +5,8 @@ Welcome to **OpenGameHub**! Our core contribution rule is simple:
 > **ONE GAME = ONE FOLDER INSIDE `/games`.**
 
 By taking part you agree to follow our [Code of Conduct](./CODE_OF_CONDUCT.md). Contributions are
-released under the project's [MIT License](./LICENSE.md). To report a security problem, see
+released under the project's [MIT License](./LICENSE.md), subject to the explicit
+[Stormwake Arena exception](./games/stormwake-arena/LICENSE.txt). To report a security problem, see
 [SECURITY.md](./SECURITY.md).
 
 The recommended workflow is AI-assisted and end to end. Give the prompt below to
@@ -65,7 +66,7 @@ choice, or a product decision that cannot be inferred is required.
    - Guard browser storage access where the sandbox can reject it.
    - Do not add `preinstall`, `install`, or `postinstall` scripts.
 7. Remove symlinks and do not introduce server-side dependencies. Unity WebGL,
-   Godot Web, native apps, and games requiring a custom backend are not supported.
+   raw Godot projects, native apps, and games requiring a custom backend are not supported.
 
 ## 3. Validate and test the actual game
 
@@ -179,11 +180,15 @@ your project dependencies and configuration automatically:
 
 - **3D game engines**: Three.js, React Three Fiber, Babylon.js, PlayCanvas.
 - **2D game engines**: Phaser, PixiJS, HTML5 Canvas 2D.
+- **Godot Web**: Export a single-threaded release before contributing. Set
+  `"engine": "godot"` in `opengamehub.json` and use the static adapter. Include
+  matching `.html`, `.js`, `.wasm` and `.pck` files. The iframe does not have
+  persistent storage, so set `persistentPaths: []` in the engine configuration.
 - **Web frameworks**: Vanilla HTML/JS/TS, React + Vite, Vue + Vite, Svelte + Vite.
 
 ### Explicitly excluded in V1
 
-- Unity WebGL and Godot Web exports
+- Unity WebGL, raw Godot projects and threaded Godot exports
 - Native desktop or mobile applications
 - Server-dependent games requiring custom Node/Express/WebSocket backends
 

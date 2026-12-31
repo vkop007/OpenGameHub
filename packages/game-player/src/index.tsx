@@ -129,25 +129,17 @@ export function UniversalGamePlayer({
     setHasStarted(true);
   }, []);
 
-  const handleFullscreenToggle = useCallback(async () => {
-    const el = containerRef.current;
-    if (!el) return;
-    if (isExpanded) {
-      setIsExpanded(false);
-      fullscreenButtonRef.current?.focus();
-      return;
-    }
+  const exitExpanded = useCallback(() => {
+    setIsExpanded(false);
+    requestAnimationFrame(() => fullscreenButtonRef.current?.focus());
+  }, []);
 
-    if (document.fullscreenElement) {
-      if (el.contains(document.fullscreenElement)) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          // Keep the current fullscreen state if the browser denies exit.
-        }
-      }
-      return;
-    }
+  const enterFullscreen = useCallback(async () => {
+    const el = containerRef.current;
+    if (!el || document.fullscreenElement || isExpanded) return;
+    // Fullscreen is also an explicit play action from the poster.
+    if (!hasStarted) handleStart();
+    else focusGame();
 
     try {
       if (!el.requestFullscreen) {
@@ -159,7 +151,7 @@ export function UniversalGamePlayer({
       // Offer an in-page expanded player when native fullscreen is unavailable.
       if (!document.fullscreenElement) setIsExpanded(true);
     }
-  }, [isExpanded]);
+  }, [focusGame, handleStart, hasStarted, isExpanded]);
 
   const requestFullscreenFromGame = useCallback(async () => {
     const el = containerRef.current;
@@ -191,10 +183,7 @@ export function UniversalGamePlayer({
     // Elevate its stacking context during expanded mode so no chrome covers play.
     if (pageMain) pageMain.style.zIndex = "80";
     const handleKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setIsExpanded(false);
-        fullscreenButtonRef.current?.focus();
-      }
+      if (event.key === "Escape") exitExpanded();
     };
     document.addEventListener("keydown", handleKey);
     return () => {
@@ -202,7 +191,7 @@ export function UniversalGamePlayer({
       if (pageMain) pageMain.style.zIndex = previousMainZIndex;
       document.removeEventListener("keydown", handleKey);
     };
-  }, [isExpanded]);
+  }, [exitExpanded, isExpanded]);
 
   const handleMessagePayload = useCallback(
     (validated: GameToPlatformMessage) => {
@@ -360,10 +349,19 @@ export function UniversalGamePlayer({
       >
         <div className={`relative flex min-w-0 items-center justify-center overflow-hidden bg-black ${isImmersive ? "min-h-0 flex-1" : ""}`}>
           <div
-            className="relative w-full max-h-full overflow-hidden bg-black"
+            className={`relative w-full overflow-hidden bg-black ${
+              // Keep touch controls clear of the sticky header and toolbar on short screens.
+              !isImmersive && game.engine === "godot"
+                ? "landscape:pointer-coarse:[@media(max-height:600px)]:max-h-[calc(100dvh-8.5rem)]"
+                : "max-h-full"
+            }`}
             style={{
               aspectRatio: ratio,
-              ...(isImmersive ? { width: `min(100%, calc((100dvh - 4.5rem) * ${ratio}))` } : {})
+              ...(isImmersive
+                ? game.engine === "godot"
+                  ? { height: "100%" }
+                  : { width: `min(100%, calc(100dvh * ${ratio}))` }
+                : {})
             }}
           >
             {hasStarted && !errorMessage && <iframe
@@ -425,7 +423,7 @@ export function UniversalGamePlayer({
                 <div className="relative z-10 flex max-w-full flex-col items-center gap-3 p-3 text-center">
                   <Loader2 className="size-6 animate-spin text-[var(--color-accent)] sm:size-7" aria-hidden="true" />
                   <p className="text-sm font-medium text-white/90">Starting {game.name}…</p>
-                  {slowStart && <p className="max-w-xs text-xs text-white/70">Taking longer than usual? You can restart from the controls below.</p>}
+                  {slowStart && <p className="max-w-xs text-xs text-white/70">Taking longer than usual? {isImmersive ? "Exit fullscreen to restart." : "You can restart from the controls below."}</p>}
                   {loadingProgress !== null && (
                     <div
                       role="progressbar"
@@ -466,17 +464,29 @@ export function UniversalGamePlayer({
           </div>
         </div>
 
+        {/* Browsers without native fullscreen need an in-page way out on touch screens. */}
+        {isExpanded && (
+          <button
+            type="button"
+            aria-label="Exit fullscreen"
+            onClick={exitExpanded}
+            className="absolute right-[max(15%,env(safe-area-inset-right))] top-[max(0.25rem,env(safe-area-inset-top))] z-30 grid size-11 place-items-center rounded-full bg-black/50 text-white hover:bg-black/80 focus-visible:outline-2"
+          >
+            <Minimize2 className="size-5" aria-hidden="true" />
+          </button>
+        )}
+
         <div
           role="group"
           aria-label="Player controls"
-          className="flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line-strong bg-panel px-2 py-1 text-fg sm:px-3"
+          className={isImmersive ? "hidden" : "flex min-h-14 shrink-0 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-line-strong bg-panel px-2 py-1 text-fg sm:px-3"}
         >
           <div className="flex min-w-0 flex-wrap items-center gap-1">
             <button type="button" onClick={handleRestart} data-testid="player-restart-button" className={toolbarButton}>
               <RotateCcw className="size-4" aria-hidden="true" />
               Restart
             </button>
-            {!isImmersive && !showHeader && !showControlsFooter && game.controls.length > 0 && (
+            {!showHeader && !showControlsFooter && game.controls.length > 0 && (
               <a href="#controls-title" className={toolbarButton}>
                 <Keyboard className="size-4" aria-hidden="true" />
                 Controls
@@ -496,22 +506,13 @@ export function UniversalGamePlayer({
           <button
             ref={fullscreenButtonRef}
             type="button"
-            onClick={() => void handleFullscreenToggle()}
+            onClick={() => void enterFullscreen()}
             data-testid="player-fullscreen-button"
             aria-pressed={isImmersive}
             className={toolbarButton}
           >
-            {isImmersive ? (
-              <>
-                <Minimize2 className="size-4" aria-hidden="true" />
-                Exit fullscreen
-              </>
-            ) : (
-              <>
-                <Maximize2 className="size-4" aria-hidden="true" />
-                Fullscreen
-              </>
-            )}
+            <Maximize2 className="size-4" aria-hidden="true" />
+            Fullscreen
           </button>
         </div>
       </div>

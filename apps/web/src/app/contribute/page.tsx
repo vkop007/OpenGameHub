@@ -167,14 +167,14 @@ export default function ContributePage() {
               <p className="text-xs font-semibold uppercase tracking-[0.1em] text-subtle">Example folder</p>
               <span className="rounded-md border border-line-strong bg-panel px-2 py-1 text-[11px] font-medium text-muted">Vite + Three.js</span>
             </div>
-            <CodeWindow title="games/tumble-club" preClassName="text-xs leading-7 sm:text-[13px]">
+            <CodeWindow title="games/your-slug" preClassName="text-xs leading-7 sm:text-[13px]">
               <span className="text-subtle">opengamehub/</span>
               {"\n"}
               <span className="text-subtle">└── </span>
               <span className="text-fg">games/</span>
               {"\n"}
               <span className="text-subtle">    └── </span>
-              <span className="font-semibold text-accent">tumble-club/</span>
+              <span className="font-semibold text-accent">your-slug/</span>
               {"\n"}
               <span className="text-subtle">        ├── </span>package.json
               {"\n"}
