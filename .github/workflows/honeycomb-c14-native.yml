@@ -54,7 +54,7 @@ jobs:
           timeout --signal=TERM --kill-after=15s 480s node tests/e2e/honeycomb-c14/portable-c14-honeycomb-native.mjs 2>&1 | tee "$RUNNER_TEMP/honeycomb-c14-native.log"
       - name: Preserve bounded diagnostic evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: honeycomb-c14-native-report
           path: |

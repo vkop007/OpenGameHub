@@ -54,7 +54,7 @@ jobs:
           timeout --signal=TERM --kill-after=15s 600s node tests/e2e/lastlight-c16/portable-c16-native.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c16-native.log"
       - name: Preserve bounded diagnostic evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lastlight-c16-native-report
           path: |

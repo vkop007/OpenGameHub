@@ -62,7 +62,7 @@ jobs:
           timeout --signal=TERM --kill-after=15s 480s node tests/e2e/lastlight-c14/portable-c14-native.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c14-native.log"
       - name: Preserve native matched image pair and core evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lastlight-c14-native-visual-core-report
           path: |

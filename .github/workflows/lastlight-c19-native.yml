@@ -63,7 +63,7 @@ jobs:
           timeout --signal=TERM --kill-after=15s 600s node tests/e2e/lastlight-c19/portable-c19-native.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c19-native.log"
       - name: Preserve all eight matched native images and core evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lastlight-c19-native-visual-core-report
           path: |
@@ -113,7 +113,7 @@ jobs:
           timeout --signal=TERM --kill-after=15s 360s node tests/e2e/lastlight-c19/portable-c19-active-loss.mjs 2>&1 | tee "$RUNNER_TEMP/lastlight-c19-active-loss.log"
       - name: Preserve targeted active terminal regression evidence
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lastlight-c19-active-terminal-grade-report
           path: |

@@ -76,7 +76,7 @@ jobs:
           timeout --signal=TERM --kill-after=15s 480s node tests/e2e/honeycomb-focus22/portable-focus22-core.mjs 2>&1 | tee "$RUNNER_TEMP/honeycomb-focus22-core.log"
       - name: Preserve both bounded native diagnostic reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: honeycomb-focus22-native-report
           path: |
